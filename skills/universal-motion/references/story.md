@@ -22,6 +22,8 @@ What is the mark here? The label of the record. The photo in the passport. The o
 - Give the film a `mark: q => svg`, drawn around 0,0. The engine adds it at the centre of every shot, so no shot can move it. Leave the middle 260 x 260 clear. `{ bare: true }` leaves it out of a shot.
 - Mark one shot `{ alive: true }`, normally the last. Only there may it blink, smile or wink.
 - Stock scenes, wide size only: `line say photo record filmstrip sheet wave selected passport calendar lighthouse window cards screens tug end`, and in 3D `documents city tunnel`. Use them to fill gaps, not to carry the film.
+- Five scenes are made from the mark itself: `pattern` `orbit` `contours` `wheel` `wall`. Use two or three of them, where the crowd of marks shows how still the real one is.
+- **After the last fast shot, hold.** The mark alone on one flat colour for a second and a half, and then it does one small thing: a blink, a look, a smile. People watch to the end for that.
 - Mix flat and deep. Every four or five flat shots, use one lit 3D shot and hold it for 16 to 20 frames.
 - Each shot lands with a small kick. `{ calm: true }` turns it off. `pixels(q, colours)` makes a picture arrive in blocks, once per film.
 - Each cut plays one soft note. `tune.notes` are steps of a five-note scale, so nothing clashes: go up through the build and come home at the end.
@@ -52,3 +54,5 @@ Pick five or six strong flat colours, with near-black and off-white between them
 ### Pace
 
 Nine frames is quick but fair. Under seven, people see flicker and not pictures, and it starts to be unkind to anyone sensitive to flashing. Words need more: nine frames for one word, twenty for a short line.
+
+**Sound:** `mallet` plays one note on every cut. Give the mark one note of its own that never changes, and stop the music for the twist.

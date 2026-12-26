@@ -11,7 +11,7 @@ window.frame = async f => {
   const s = FILM.shots[i], q = (f - CUTS[i]) / 30, before = FILM.shots[i - 1], turn = before && s.enter ? s.enterFrames ?? 14 : 0, held = FILM.mark && !s.alive;
   // With a mark that holds still, the world lands with a small kick and settles. The mark is outside it.
   const kick = held && !s.calm ? 1 + .07 * Math.exp(-q * 13) : 1; let world = s.draw(q);
-  if (f - CUTS[i] < turn) { if (!enter[s.enter]) throw new Error(`No way to enter called '${s.enter}'. Use one of: ${Object.keys(enter).join(', ')}`); world = enter[s.enter](before.draw(before.frames / 30 + q), world, (f - CUTS[i] + 1) / (turn + 1), s.enterColour); }
+  if (f - CUTS[i] < turn) { if (!enter[s.enter]) throw new Error(`No way to enter called '${s.enter}'. Use one of: ${Object.keys(enter).join(', ')}`); world = enter[s.enter](before.draw(before.frames / 30 + q), world, (Math.floor(f - CUTS[i]) + 1) / (turn + 1), s.enterColour); }
   page.innerHTML = `<g transform="translate(${W / 2} ${H / 2}) scale(${kick}) translate(${-W / 2} ${-H / 2})">${world}</g>` + (FILM.mark && !s.bare ? `<g transform="translate(${W / 2} ${H / 2})">${FILM.mark(s.alive ? q : null)}</g>` : '');
   await Promise.all([...page.querySelectorAll('image')].map(x => x.decode?.().catch(() => {})));
   return i;
@@ -26,7 +26,7 @@ window.ready = (async () => {
   for (const [name, src] of Object.entries(MEDIA.pictures ?? {})) PICTURES.set(name, await open(src));
   for (const [name, list] of Object.entries(MEDIA.clips ?? {})) CLIPS.set(name, await Promise.all(list.map(open)));
   await frame(0);
-  return { total: TOTAL, width: W, height: H, mark: !!FILM.mark, cuts: CUTS, music: FILM.music, shots: FILM.shots.map(({ name, frames, alive, thump, quiet }) => ({ name, frames, alive: !!alive, thump: !!thump, quiet: !!quiet })), tune: FILM.tune ?? {} };
+  return { total: TOTAL, width: W, height: H, mark: !!FILM.mark, cuts: CUTS, music: FILM.music, shots: FILM.shots.map(({ name, frames, alive, thump, quiet, sound, music, blur }) => ({ name, frames, sound, music, blur: blur === true ? 99 : blur ?? 0, alive: !!alive, thump: !!thump, quiet: !!quiet })), tune: FILM.tune ?? {} };
 })();
 ready.catch(e => { document.getElementById('name').textContent = e.message; });
 if (!location.hash.includes('render')) {

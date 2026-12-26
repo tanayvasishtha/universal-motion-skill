@@ -16,16 +16,16 @@ const last = q => { const x = mix(-60, W + 700, go(q, -.25, 1.5, ease.both)); re
 
 film({
   font: 'G, sans-serif', fonts: [['G', '../filegizmo/space-grotesk-latin-700-normal.woff2', '700']],
-  tune: { style: 'drive', bpm: 96, root: 174, notes: [0, 1, 0, 0, 5, 3, 4, 7] },
+  tune: { style: 'cinema', bpm: 96, root: 174, lead: { play: 'flute' } },
   shots: [
-    shot('it breaks', beat(0, 2), painted(sight.clouds('exp(-max(t - .3, 0.) * 5.) * step(.3, t)', true), { cut: .38, hard: .5, zoom: q => 1 + q * .08 }), { thump: true }),
-    shot('the sea', beat(2, 5), painted(sight.sea(1.15, .12, '.13 * sin(t * 1.7)'), { cut: .3, hard: .55, zoom: q => 1.05 + q * .05 })),
-    shot('someone is out there', beat(5, 8), drawn(ride(-60, 1.25, .8), { under: sight.sea(1, .1), look: 'night', cut: .32, hard: .7, zoom: q => 1 + q * .07 })),
+    shot('it breaks', beat(0, 2), painted(sight.clouds('exp(-max(t - .3, 0.) * 5.) * step(.3, t)', true), { cut: .38, hard: .5, zoom: q => 1 + q * .08 }), { thump: true, music: { energy: 1, chord: 0 }, sound: [['thunder', .3, 1.1], ['rain', 0, .5]] }),
+    shot('the sea', beat(2, 5), painted(sight.sea(1.15, .12, '.13 * sin(t * 1.7)'), { cut: .3, hard: .55, zoom: q => 1.05 + q * .05 }), { music: { energy: 3, chord: 0 }, sound: [['sea', 0, 1], ['wind', 0, .7]] }),
+    shot('someone is out there', beat(5, 8), drawn(ride(-60, 1.25, .8), { under: sight.sea(1, .1), look: 'night', cut: .32, hard: .7, zoom: q => 1 + q * .07 }), { music: { energy: 3, chord: 5, lead: '4 - - 5 4 -' }, sound: [['creak', .2, .8], ['sea', 0, .8], ['rain', 0, .4]] }),
     // Everything stops. One small light.
-    shot('dark', beat(8, 9.5), drawn((c, t) => boat(c, 0, 60 - Math.sin(t * 2.3) * 20, .5, Math.cos(t * 2.3) * .1, .8 - t * .5), { ground: '#000', look: 'night', hard: .7, grain: .12 }), { quiet: true }),
-    shot('the lamp', beat(9.5, 11.5), painted(sight.lens('smoothstep(.02, .3, t)'), { look: 'heat', zoom: q => 1 + q * .2 }), { thump: true }),
-    shot('the lighthouse', beat(11.5, 15.5), painted(sight.lighthouse('3.6 - t * .62'), { cut: .36, hard: .55, zoom: q => 1.12 - q * .04 })),
-    shot('found', beat(15.5, 18), drawn(ride(-40, 1.5, 1), { under: sight.sea(.8, '.25 + .75 * smoothstep(.2, .7, t)'), look: 'heat', cut: .4, zoom: q => 1.05 + q * .06 })),
-    shot('keep it on', 96, last, { thump: true }),
+    shot('dark', beat(8, 9.5), drawn((c, t) => boat(c, 0, 60 - Math.sin(t * 2.3) * 20, .5, Math.cos(t * 2.3) * .1, .8 - t * .5), { ground: '#000', look: 'night', hard: .7, grain: .12 }), { music: 0, sound: [['wind', 0, .5], ['creak', .1, .5], ['piano', .45, { note: 4, gain: .7, wet: .9 }]] }),
+    shot('the lamp', beat(9.5, 11.5), painted(sight.lens('smoothstep(.02, .3, t)'), { look: 'heat', zoom: q => 1 + q * .2 }), { thump: true, music: { energy: 1, chord: 2 }, sound: [['switch', .05, 1], ['glow', .08, { tone: [0, 1, 2, 3], gain: 1.6 }]] }),
+    shot('the lighthouse', beat(11.5, 15.5), painted(sight.lighthouse('3.6 - t * .62'), { cut: .36, hard: .55, zoom: q => 1.12 - q * .04 }), { music: { energy: 3, chord: [5, 6] }, sound: [['horn', .5, .9], ['rain', 0, .5], ['sea', 0, .4]] }),
+    shot('found', beat(15.5, 18), drawn(ride(-40, 1.5, 1), { under: sight.sea(.8, '.25 + .75 * smoothstep(.2, .7, t)'), look: 'heat', cut: .4, zoom: q => 1.05 + q * .06 }), { music: { energy: 4, chord: 2, lead: '7 - 6 7 9' }, sound: [['sea', 0, .6]] }),
+    shot('keep it on', 96, last, { thump: true, music: { energy: 2, chord: 2 }, sound: [['glow', 0, { tone: [0, 2, 4], gain: 1.2 }]] }),
   ],
 });

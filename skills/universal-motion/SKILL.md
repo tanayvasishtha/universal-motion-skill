@@ -1,6 +1,6 @@
 ---
 name: universal-motion
-description: Makes motion graphics videos from code, footage and screenshots. Five styles - a cinematic edit (real clips or painted scenes in ink black and white or heat colours, with echo trails, matched shapes and cuts on the beat), a product film (moving type, a 3D camera over real screenshots, buttons that grow into windows, rolling numbers), moving words (every word acts out what it says), a data story (one question and true numbers, drawn as the thing itself), and a still-mark film (the logo never moves while the world cuts around it, and the ending says why). Use when someone wants a launch video, teaser, brand film, hype edit, logo video, animated chart or feature clip, wants to cut their own footage to music in a strong style, or shares a motion clip and wants something like it. Any size - wide, tall, portrait or square. Needs only Node 22, Google Chrome and ffmpeg. Not for talking-head edits, captions or long explainers.
+description: "Makes motion graphics videos from code, footage and screenshots, with music and sound effects. Ten styles - launch reveal in 3D, product film, cinematic edit, aesthetic film, moving words, data story, logo film, pencil explainer, pixel game and cut paper story. Use when someone wants a launch video, teaser, promo, brand film, explainer, hype edit, logo animation, kinetic typography, animated chart or feature clip, wants their footage cut to music in a strong style, or shares a motion clip and wants something like it, and has not picked a style. Any size - wide, tall, portrait or square. Needs only Node 22, Google Chrome and ffmpeg. Not for talking-head edits, captions or long videos."
 ---
 
 # Universal Motion
@@ -9,17 +9,29 @@ description: Makes motion graphics videos from code, footage and screenshots. Fi
 
 ## 1. Pick the style
 
-| they have, or want | style | read |
-|---|---|---|
-| video clips, a song, a mood, "make it hit" | cinematic edit | `references/edit.md` |
-| an app or site, a new feature, a number | product film | `references/product.md` |
-| a quote, a slogan, a list, a lyric they wrote | moving words | `references/words.md` |
-| figures, a report, a fact worth sharing | data story | `references/data.md` |
-| a logo or mascot, and a promise that never changes | still mark | `references/story.md` |
+| they have, or want | style | read | starter |
+|---|---|---|---|
+| a new product, "make it look premium" | launch reveal | `references/launch.md` | `launch` |
+| an app or site, a new feature | product film | `references/product.md` | `product` |
+| clips, a song, "make it hit" | cinematic edit | `references/edit.md` | `edit` |
+| a mood, a place, something calm and beautiful | aesthetic film | `references/aesthetic.md` | `aesthetic` |
+| a quote, a slogan, a lyric they wrote | moving words | `references/words.md` | `words` |
+| figures, a report, a fact worth sharing | data story | `references/data.md` | `data` |
+| a logo or mascot, and a promise that never changes | logo film | `references/story.md` | `still` |
+| "how does it work?" | pencil explainer | `references/pencil.md` | `pencil` |
+| something funny, retro or playful | pixel game | `references/pixel.md` | `pixel` |
+| people, seasons, a warm story | cut paper story | `references/paper.md` | `paper` |
 
-Choose for them and say which in one line. Styles mix: a product film can open on two inked shots.
+Choose for them and say which in one line. Styles mix: a product film can open on a launch reveal. If two would fit, take the one their rivals would never use.
 
 **Write one sentence before you draw: what should the viewer feel or know at the end?** Every shot moves towards it or goes. Look at their site or repo first. Use only true claims and numbers they can prove. Never invent users, reviews or results, and never put sample numbers on screen without saying so.
+
+**Then find the idea. This is most of the work, so do it before any code.**
+
+1. Write down what they already own: the shape of their logo, the one control people touch, what it is made of, the verb, the moment it works, how they talk.
+2. Write three ideas of three different kinds: one real task from start to finish, a joke with a character, an object seen like a film star, a world that changes round one still thing, words that act, a game.
+3. Cover the name. If a rival could use the film, that idea is out. So is the first thing the name makes everybody think of.
+4. Say the winner in one line, and name its one big moment. That shot gets the most work, and it should be worth a screenshot.
 
 If they share somebody else's film, take the idea of why it works and not its shots.
 
@@ -28,7 +40,7 @@ Then **open the example film for that style** in `examples/` and read it before 
 ## 2. Make it
 
 ```
-MOTION new my-film edit     copies a starter into my-film/, in the folder you are in. Or: product, words, data, still
+MOTION new my-film launch   copies a starter into my-film/, in the folder you are in. Starters are in the table above
 MOTION beats song.mp3       speed and first beat of a song they have the right to use
 ```
 
@@ -49,22 +61,40 @@ film({
 
 The style's starter already has a size, so change it if they asked for another. Places in the kit follow `W` and `H`.
 
+**Make each shot cause the next.** The last picture of one is the start of the other: a press floods the page, a lamp becomes a sun, a full stop rolls away and is a wheel. A plain cut is good too, when it lands in the middle of a movement and the eye finds something in the same place. What never works is a row of slides that each start from nothing.
+
+**Spend it once.** One hero in each picture. One huge thing in a film, with small and quiet things around it. Hold almost still and silent for about a second before the big moment, with `music: 0`, and the moment feels twice as big. A held picture still breathes: light, grain, a slow drift.
+
+**Never put these on screen:** a name or label in the corner, scene counters, time codes, corner brackets, progress bars, a headline on the left with a card on the right, a stat card with a made-up number, three one-word sentences in a row. They are what a film looks like when nobody decided anything.
+
 **Everything is worked out from `q`.** No timers, no `Math.random()`: use `rnd(n)`. Then any frame can be drawn alone and always looks the same.
 
 What is in the kit:
 
-- **Looks**, `look.js`: `footage(clip, o)` for real video, `painted(glsl, o)` for scenes in GLSL, `drawn((c, q) => {}, o)` for canvas drawing. Options: `look` ('ink' 'heat' 'night' 'none'), `echo` (0 to 6), `gap`, `zoom`, `turn`, `shift`, `smear`, `flip` (negative), `cut` (where black becomes white), `hard`, `grain`, `keep` (strong colours stay), `fade`, `ramp` (your own five colours), `trail`. Clips also take `from`, `speed`, `back`. Any of them except `keep`, `ramp` and `trail` can be a function of `q`.
+- **Looks**, `look.js`: `footage(clip, o)` for real video, `painted(glsl, o)` for scenes in GLSL, `drawn((c, q) => {}, o)` for canvas drawing. Options: `look` ('ink' 'heat' 'night' 'none'), `echo` (0 to 6), `gap`, `zoom`, `turn`, `shift`, `smear`, `flip` (negative), `cut` (where black becomes white), `hard`, `grain`, `keep` (strong colours stay), `fade`, `ramp` (your own five colours), `trail`. Painted and drawn scenes also take `print`: `'dither'` for woven squares like an old screen, `'dots'` for a newspaper, and `size`. Clips also take `from`, `speed`, `back`. Any of them except `keep`, `ramp` and `trail` can be a function of `q`.
 - **Sights**, `sights.js`: ready painted scenes for those looks, from a stormy sea to a planet. `references/edit.md` lists them.
+- **3D studio**, `sights.js`: `glsl(studio({ shape, colour, shine, side, glow }), q, colours)` lights any object in a dark room, with a table that mirrors it. Read the comment above it.
+- **By hand**, `handmade.js`: `pen.line` `pen.scribble` `pen.tremble` for pencil, `paper.sheet` `paper.round` `paper.torn` `paper.grain` for cut paper, `pixel(g => ...)` for big pixels, with `g.fade` for skies.
+- **Sound**, `sound.mjs`: fourteen bands that follow the film, and instruments and effects that things on screen can play. See step 3.
 - **Type**, `moves.js`: `say.rise`, `say.drop`, `say.swap`, `say.marker`, `say.strike`. Lines shrink to fit the page.
 - **Numbers**: `show.count`, `show.chart` (bars that become a line).
 - **Product**: `ui.screen` (3D camera over a screenshot), `ui.phone` (a phone to draw on when there is none), `ui.grow`, `ui.type`, `ui.click`.
 - **Timing**: `go`, `spring`, `track`, `ease`. Arrive with `ease.out`, leave with `ease.in` and faster, travel with `ease.both`.
+- **Motion blur**: `{ blur: true }` on a shot, or `{ blur: 1.2 }` for its first 1.2 seconds. Use it when something large crosses the page or the camera flies. It makes fast moves look filmed. It takes six times as long to draw, so mark only those shots, and leave it off pixels, stop motion and anything that hardly moves. You see it in the render and not in the sheet.
 - **Between shots**: `{ enter: 'push' | 'lift' | 'iris' | 'zoom' | 'slab' }`. Most cuts should be plain cuts.
 - **Shapes and stock scenes**, `kit.js`: `bg box dot path word image cursor`, `glsl()` for lit 3D, and `scene.*`.
 
-Read the short comment above a helper before you use it. If the kit has nothing for a shot, draw it: the best shot in a film is usually one nobody else could have.
+Read the short comment above a helper before you use it. If the kit has nothing for a shot, draw it: the best shot in a film is usually one nobody else could have. The engine already uses short names such as `show`, `page`, `shot` and `word`, so give your own helpers longer ones.
 
-## 3. Look hard
+## 3. Score it
+
+**Read `references/sound.md` before you write a single sound.** The film conducts: give every shot a `music` energy from 0 to 4 and its own chord on the cut, and let what is on screen play notes. Find one idea that only sound can do, such as music that goes under water with the picture. A tune that ignores the story makes good pictures look cheap.
+
+```js
+shot('it wakes', beat(4, 8), draw, { thump: true, music: { energy: 3, chord: 5, muffle: [300, 20000, .8] }, sound: [['switch', .1], ['box', .4, { note: [0, 2, 4, 7], gap: .1 }]] })
+```
+
+## 4. Look hard
 
 ```
 MOTION sheet my-film        every shot in one picture
@@ -80,18 +110,23 @@ The sheet shows each shot at 80% of its length. The strip shows how it moves, so
 4. Does the eye have somewhere to land after the cut? Match a shape, a place or a direction.
 5. Would it still work with a rival's name on it? Then it is not theirs yet.
 6. Is it a real drawing, or a blob? Redraw it before you move on.
+7. **Would somebody send this shot to a friend?** At least one has to earn that. If none does, throw out the safest shot and make the one you were not sure you could.
+
+8. **Make the sheet as small as a phone.** Can you still tell every shot apart, and read the words?
 
 Fix one shot at a time and look again. Do at least two rounds.
 
-## 4. Render and check
+## 5. Render, listen and check
 
 ```
 MOTION render my-film       out/film.mp4 with sound
-MOTION check my-film        flashing, words cut off or too small, length, ending, and whether a still mark moved
+MOTION sound my-film        new sound under the same pictures, in seconds
+MOTION listen my-film       out/listen.png: the film, its loudness and every pitch in one picture
+MOTION check my-film        flashing, sound level, words cut off or too small, length, ending, and whether a still mark moved
 ```
 
-Every `FIX` has to go, or be explained. The last shot has to hold for 1.5 seconds. If words break up or leave the page on purpose, mark that shot `{ loose: true }`. A render takes one to four minutes, so run it in the background. For flashing, look at the shots around the time it names. Usually short bright and dark shots take turns there. Join two of them, make them longer, put two dark ones side by side, or dim the bright one with `fade`. It is a rough guide and not a medical test, so say so if they ask.
+Every `FIX` has to go, or be explained. The last shot has to hold for 1.5 seconds. If words break up or leave the page on purpose, mark that shot `{ loose: true }`. A render takes one to five minutes, so run it in the background. For flashing, look at the shots around the time it names. Usually short bright and dark shots take turns there. Join two of them, make them longer, put two dark ones side by side, or dim the bright one with `fade`. It is a rough guide and not a medical test, so say so if they ask.
 
-You cannot hear the sound. Tell them that, and ask them to play it once.
+You cannot hear the sound, so look at `listen.png` and answer every `LOOK` in its table. Do at least two rounds of `sound` and `listen`. Then tell them you cannot hear, and ask them to play it once.
 
 Hand over the video, the one sentence, and anything on screen that was sample data.

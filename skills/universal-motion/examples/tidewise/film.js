@@ -18,13 +18,13 @@ const app = q => { const t = day(q), X = 40, high = m => .5 + .5 * Math.cos(m * 
 
 film({
   font: 'G, sans-serif', fonts: [['G', '../filegizmo/space-grotesk-latin-700-normal.woff2', '700']],
-  tune: { style: 'drive', bpm: 104, root: 233, notes: [0, 2, 4, 5, 7] },
+  tune: { style: 'folk', bpm: 104, root: 208, chords: [0, 3, 4, 0], lead: { play: 'flute', line: '4 . 5 7 - . 5 4 2 . 4 5 4 - . .' } },
   shots: [
     // You planned a walk. The sea had other plans.
-    shot('high tide', beat(0, 4), q => sand() + walk(q, -.6, 5) + say.rise('Nice day', { y: 480, size: 200, c: DEEP, from: -.15 })(q) + say.rise('for a walk.', { y: 690, size: 200, c: DEEP, from: 0 })(q) + water(mix(1980, 860, go(q, .75, 1.3, ease.both)), q)),
-    shot('oh', beat(4, 6), q => bg(DEEP) + water(mix(700, -160, go(q, 0, .5, ease.out)), q) + say.drop('Oh.', { y: 1080, size: 420, c: FOAM, from: .05 })(q), { thump: true }),
-    shot('the app', beat(6, 11.5), q => bg(CORAL) + ui.phone(app, { y: t => mix(H + 800, 960, spring(t, -.05, { stiff: 90, damp: 15 })), w: 790, turn: t => mix(9, -3, spring(t, 0, { stiff: 70, damp: 11 })) })(q), { enter: 'lift', enterFrames: 10 }),
+    shot('high tide', beat(0, 4), q => sand() + walk(q, -.6, 5) + say.rise('Nice day', { y: 480, size: 200, c: DEEP, from: -.15 })(q) + say.rise('for a walk.', { y: 690, size: 200, c: DEEP, from: 0 })(q) + water(mix(1980, 860, go(q, .75, 1.3, ease.both)), q), { music: { energy: 3, muffle: [20000, 5000] }, sound: [['wave', .6, { gain: 1.1, time: 1.9 }]] }),
+    shot('oh', beat(4, 6), q => bg(DEEP) + water(mix(700, -160, go(q, 0, .5, ease.out)), q) + say.drop('Oh.', { y: 1080, size: 420, c: FOAM, from: .05 })(q), { blur: true, thump: true, music: { energy: 3, muffle: 260, volume: .28 }, sound: [['splash', .05, .8], ['deep', 0, 1]] }),
+    shot('the app', beat(6, 11.5), q => bg(CORAL) + ui.phone(app, { y: t => mix(H + 800, 960, spring(t, -.05, { stiff: 90, damp: 15 })), w: 790, turn: t => mix(9, -3, spring(t, 0, { stiff: 70, damp: 11 })) })(q), { blur: 1.4, enter: 'lift', enterFrames: 10, music: { energy: 3, muffle: [400, 20000, .9], volume: [.35, 1, 1.6] }, sound: [['whoosh', .1, .5], ['ding', 1.65, .8]] }),
     // The water leaves, and the name is under it.
-    shot('low tide', 105, q => sand() + word(C, 760, fit('Tidewise', 260, W * .86), 'Tidewise', DEEP) + word(C, 900, 74, 'Know when the', DEEP) + word(C, 990, 74, 'beach is yours.', DEEP) + walk(q, 1.3, 4) + word(C, 1850, 44, 'Imaginary app, sample times', DEEP) + water(mix(-140, 2050, go(q, .05, 1.35, ease.both)), q), { thump: true }),
+    shot('low tide', 105, q => sand() + word(C, 760, fit('Tidewise', 260, W * .86), 'Tidewise', DEEP) + word(C, 900, 74, 'Know when the', DEEP) + word(C, 990, 74, 'beach is yours.', DEEP) + walk(q, 1.3, 4) + word(C, 1850, 44, 'Imaginary app, sample times', DEEP) + water(mix(-140, 2050, go(q, .05, 1.35, ease.both)), q), { thump: true, music: { energy: 3, lead: '. . . . 4 5 7 - - -' }, sound: [['wave', 0, { gain: 1, time: 1.8 }], ...[0, 1, 2, 3].map(i => ['step', 1.35 + i * .13, .5])] }),
   ],
 });

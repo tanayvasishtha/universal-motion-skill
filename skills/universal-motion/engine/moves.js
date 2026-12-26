@@ -85,6 +85,15 @@ const ui = {
     const p = spring(q, from, { stiff: 110, damp: 17 }), [x, y, w, h] = a.map((v, i) => mix(v, b[i], p)), room = go(q, from + .32, .3);
     return shadow(x, y, w, h, r[1], clamp(.35 + p * .65)) + box(x, y, w, h, c, mix(r[0], r[1], clamp(p))) + (p < .5 && label ? at(x + w / 2, y + h / 2 + 18, word(0, 0, 52, label, WHITE), { fade: 1 - p * 3 }) : '') + (room ? mask(x, y, w, h, `<g opacity="${room}" transform="translate(${b[0]} ${b[1] + (1 - room) * 30})">${inside(q - from - .32)}</g>`, r[1]) : '');
   },
+  /**
+   * One thing turns into the next, with no cut: a word grows a border and is a button, the button closes into an icon, the icon opens into a bar.
+   * steps are [seconds, { w, h, x, y, r, c, line, inside }]. x and y are the middle, c the fill ('none' for a bare word), line a border that draws itself,
+   * and inside(q) is drawn around 0,0. Leave out what stays the same. Press a step with ui.click, and give each change a sound.
+   */
+  become: (steps, { stiff = 190, damp = 17 } = {}) => { const all = []; for (const [t, s] of steps) all.push([t, { x: W / 2, y: H / 2, w: 400, h: 160, r: 40, c: 'none', ...all.at(-1)?.[1], ...s }]);
+    return q => { let i = all.length - 1; while (i && all[i][0] > q) i--; const [t, b] = all[i], a = i ? all[i - 1][1] : b, p = i ? spring(q, t, { stiff, damp }) : 1, v = k => mix(a[k], b[k], p), w = Math.max(4, v('w')), h = Math.max(4, v('h')), x = v('x'), y = v('y'), r = Math.min(v('r'), w / 2, h / 2), part = (s, on) => (s.c === 'none' ? '' : `<g opacity="${on}">${box(x - w / 2, y - h / 2, w, h, s.c, r)}</g>`), come = i && a.inside !== b.inside ? go(q, t + .1, .22) : 1, left = i ? 1 - go(q, t, .12) : 0;
+      return (p < 1.2 && i ? part(a, a.c === b.c ? 1 : 1 - clamp(p * 1.5 - .5)) : '') + part(b, i ? clamp(p * 2.5) : 1) + (b.line ? `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${r}" fill="none" stroke="${b.line}" stroke-width="12" pathLength="1" stroke-linecap="round" stroke-dasharray="${a.line ? 1 : go(q, t, .4, ease.both)} 2"/>` : '')
+        + (left && a.inside !== b.inside ? at(x, y, a.inside?.(q) ?? '', { fade: left, k: .7 + left * .3 }) : '') + (come ? at(x, y, b.inside?.(q) ?? '', { fade: come, k: .82 + come * .18 }) : ''); }; },
   /** A box you type in. `speed` is letters a second: give the shot time for the whole line. Real product words only. */
   type: (text, { w = Math.min(1240, W * .86), x = (W - w) / 2, y = H / 2 - 75, h = 150, c = WHITE, ink = INK, from = .35, speed = 22, hint = '' } = {}) => q => {
     const open = spring(q, 0, { stiff: 150, damp: 17 }), n = clamp(Math.floor((q - from) * speed), 0, text.length), size = fit(text, h * .42, w - h * 1.3), now = mix(h, w, open), left = x + (w - now) / 2, shown = text.slice(0, n), tx = left + h * .92;

@@ -17,7 +17,7 @@ Real clips, or scenes painted in code, crushed into very few colours and cut on 
 | 3 to 9 | The world, one idea per shot, two beats each. Bring in the thing that moves |
 | 9 to 11 | Two one-beat shots that rhyme |
 | 11 to 14 | The peak, with the most movement and the longest echo |
-| 14 to 16 | Quiet. Almost nothing on screen, `{ quiet: true }` |
+| 14 to 16 | Quiet. Almost nothing on screen, and `music: 0` |
 | 16 to 19 | The biggest picture, `{ thump: true }` |
 | 19 on | Up to four words, then the name |
 
@@ -42,4 +42,12 @@ Then paint what only this film needs. `painted` is for light, water, sky, skin a
 
 ## Sound
 
-If they have a song, run `MOTION beats` and cut to it. Without one, `tune: { style: 'drive', bpm: 120, notes: [...] }` makes a heartbeat, a low string that changes with each cut, and air that gathers before every `thump`.
+**End where you began.** If the last picture is the first one, the film plays in a circle and people watch it twice before they notice. Open through a shape, such as an eye or an eclipse, and close back into it. `check` says when a film loops. For a seamless one, make everything that sways fit the length exactly, as `examples/goodnight` does.
+
+**One colour is enough.** Black and a single strong red hold ten wild shots together better than ten good colours do.
+
+**Print it.** `{ print: 'dither', ramp: ['#0b0a12', '#5a1712', '#ff5b1f', '#ffb3dc', '#ffffff'] }` turns a painted sea or sunset into the brand's own five colours in small squares, and `print: 'dots'` into a newspaper. One look for the whole film, or one shot that stands out. Keep `size` at 10 or more, or video sites turn it to mush.
+
+**Give every cut its own sound**, not the same whoosh. A thorn, a door and an eye do not sound alike.
+
+If they have a song, run `MOTION beats` and cut to it. Without one, use `drive` for tension or `cinema` for a story, put a new `chord` on the best cuts, and let people hear what they see: `sea`, `rain`, `thunder`, `wind`. See `references/sound.md`.

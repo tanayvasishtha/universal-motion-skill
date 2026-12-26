@@ -8,11 +8,11 @@ const RING = `vec3 scene(vec2 p, float t) { float r = length(p), a = atan(p.y, p
 const ball = (c, t) => { c.beginPath(); c.arc(-900 + t * 1900, 200 - Math.abs(Math.sin(t * 5)) * 420, 130, 0, TAU); c.fill(); };
 
 film({
-  tune: { style: 'drive', bpm: 120, root: 220, notes: [0, 3, 1, 0] },
+  tune: { style: 'drive', bpm: 120, root: 220 },
   shots: [
-    shot('sun', beat(0, 2), painted(SUN, { look: 'heat', zoom: q => 1 + q * .15 })),
-    shot('leap', beat(2, 4), drawn(ball, { look: 'ink', echo: 6 })),
-    shot('eclipse', beat(4, 6), painted(RING, { look: 'heat' }), { thump: true }),
-    shot('end', 60, q => bg(INK) + say.rise('Your name', { y: 600, size: 220, c: WHITE })(q)),
+    shot('sun', beat(0, 2), painted(SUN, { look: 'heat', zoom: q => 1 + q * .15 }), { music: { energy: 2, chord: 0, muffle: [400, 20000, .8] } }),
+    shot('leap', beat(2, 4), drawn(ball, { look: 'ink', echo: 6 }), { music: { energy: 3, chord: 5 }, sound: [['whoosh', .35, .6]] }),
+    shot('eclipse', beat(4, 6), painted(RING, { look: 'heat' }), { thump: true, music: { energy: 4, chord: 6 }, sound: [['choir', 0, { note: [-1, 1, 3, 6], gap: 0, vowel: 'ah', rise: .2 }]] }),
+    shot('end', 60, q => bg(INK) + say.rise('Your name', { y: 600, size: 220, c: WHITE })(q), { music: { energy: 3, chord: 0 } }),
   ],
 });

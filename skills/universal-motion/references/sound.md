@@ -1,0 +1,112 @@
+# Sound
+
+Half of what people feel comes from here. The film conducts and the band follows, so write the music to the story, shot by shot. Everything is made in code, so there is nothing to license.
+
+## 1. Find the idea
+
+Before you pick a style, ask what the sound can do that the picture cannot. One idea is enough, and it should be easy to say:
+
+- The video is on mute, so the music is muffled until the tool opens (`examples/tour`).
+- A button turns off the music in the house, and the film's own music stops (`examples/goodnight`).
+- The sea covers the page and the tune carries on under water (`examples/tidewise`).
+- The question ends one note short of home. The answer plays the same tune and takes the last step (`examples/sky`).
+- Eight planets, eight notes: one octave (`examples/sunlight`).
+- Everything goes up in pitch, except the bun that costs the same (`examples/pennybun`).
+- One melody through four seasons. In winter only the piano knows it (`examples/bench`).
+- Every word sounds like what it says (`examples/words`).
+
+## 2. Pick the band
+
+```js
+film({ tune: { style: 'folk', bpm: 104, root: 208 } })
+```
+
+| style | feels like | good for | speed |
+|---|---|---|---|
+| `neon` | electric, opens like a door | reveals, technology | 110 to 124 |
+| `pulse` | bright and even | product films | 108 to 122 |
+| `house` | late, stylish, simple | fashion, design, modern brands | 116 to 124 |
+| `drive` | a heartbeat, low strings that never stop | edits, tension | 100 to 130 |
+| `cinema` | strings in a great hall, huge drums | stories, trailers | 72 to 100 |
+| `beat` | broken drums, deep sliding bass | moving words, sport | 84 to 112 |
+| `space` | far voices and small bells | facts, numbers, wonder | 80 to 104 |
+| `lofi` | warm electric piano, a dusty record | explainers, tutorials | 72 to 88 |
+| `calm` | a felt piano in a quiet room | mood, wellness, homes | 66 to 84 |
+| `folk` | plucked strings, feet on wood | people, craft, seasons | 92 to 116 |
+| `waltz` | a small carousel, three beats to the bar | shops, sweets, charm | 130 to 180 |
+| `jazz` | a walking bass, brushes, vibraphone | dry humour, clever titles | 116 to 150 |
+| `chip` | an old games machine | pixel films, jokes | 126 to 160 |
+| `mallet` | one note on each cut | still marks, quick cuts | follows the cuts |
+| `none` | effects only | when the pictures are enough | |
+
+`root` is the home note in Hz: lower is heavier. `mood: 'dark'` or `'bright'` changes the scale. `chords: [0, 5, 3, 4]` are steps of the scale, one for each bar. `room` is `dry`, `room`, `hall` or `sky`. Call `tempo()` with the same speed, so the cuts land on the beat.
+
+## 3. Conduct it, shot by shot
+
+```js
+shot('dark', beat(0, 4), draw, { music: 1 })
+shot('it opens', beat(4, 8), draw, { music: { energy: 3, chord: 5, muffle: [300, 20000, .8] }, thump: true })
+```
+
+| | |
+|---|---|
+| `energy` | 0 silence, 1 held notes, 2 bass and tune, 3 drums (the normal one), 4 everything. `music: 1` is short for it |
+| `chord` | A step of the scale. It changes **on the cut**, which is what makes a cut feel meant. A list shares the shot: `[5, 3]` |
+| `muffle` | The highest pitch let through, in Hz. 250 is under water or behind a door. `[250, 20000, .8]` opens it in .8 seconds |
+| `volume` | 1 is normal. Also `[from, to, seconds]` |
+| `lead` | A tune for this shot (below). `null` keeps the film's own tune out |
+| `style`, `mood`, `key` | Another band, another scale, or this many semitones up, for this shot |
+
+**Draw the shape first.** Write one number for each shot, such as `1 1 2 0 4 3 2`, and look at it. A flat line is a loop. A good one has a low start, a real silence or near silence just before the big moment, one 4, and a soft landing.
+
+`{ thump: true }` is a hit on the cut. The drums hold their breath before it, a chord swells into it, and the bar begins again there. After silence there is no swell, only the hit.
+
+**In a major scale**, chords 0, 3 and 4 are bright, 1 and 5 are tender, and 4 wants to go home to 0. **In a minor scale**, 0 and 3 are dark, 2 and 5 are hope. End dark films on 2 or 5 and they end with light. Put the best chord change on the best cut.
+
+## 4. Write a tune
+
+```js
+tune: { style: 'folk', bpm: 104, lead: { play: 'flute', line: '4 . 5 7 - . 5 4' } }
+```
+
+Each mark is half a beat. A number is a step of the scale (0 is home, 7 is home an octave up), `-` holds the note, `.` is a rest. Four to eight notes that can be hummed are enough. Move mostly by neighbours, with one jump. Leave rests. Say it once, then bring it back at the end, changed. A question stops on 1, 4 or 6. An answer ends on 0 or 7.
+
+## 5. Let the picture play
+
+```js
+{ sound: [['wind', 0, .5], ['box', .4, { note: [7, 5, 4, 2], gap: .15 }]] }   // name, seconds into the shot, loudness or options
+```
+
+**Any instrument can be played by something on screen**, always in key: leaves fall as falling notes, dots land as a rising run. Work the times out from the same numbers the drawing uses: `HITS.map(t => ['box', t, { note: 7 }])`. `note` is a step of the scale, or a list. `tone` is a note of the chord playing at that moment, so it always fits. Also `gap`, `time`, `gain`, `octave`, `pan` (-1 to 1) and `echo`. These play even when the music is at 0.
+
+- **Instruments:** `piano` `keys` `mallet` `vibes` `bell` `box` (music box) `string` (plucked) `flute` `pluck` `pulse` `bow` (short strings) `strings` `choir` `brass` `saws` `pad` `bass` `sub` `upright` `triangle`
+- **Drums:** `kick` `snare` `clap` `snap` `hat` `shaker` `brush` `rim` `wood` `tom` `taiko` `stomp` `crash`
+- **Moves:** `whoosh` `rise` `swell` (a chord backwards, ends on the moment) `hit` `slide` (a tone that travels from the first note to the last) `paper` `pencil`
+- **Things:** `click` `switch` `notch` `typing` `tick` `clock` `shutter` `ding` `shimmer` `spoon` `creak` `horn` `glow` (light, as a chord)
+- **Weather and water:** `rain` `sea` `wave` `splash` `deep` `wind` `thunder` `fire`
+- **Living:** `birds` `crickets` `wings` `step` `whisper`
+- **Games and dust:** `coin` `jump` `zap` `burst` `crackle`
+
+`whoosh` peaks on the moment you give, and `rise` and `swell` end on it. Weather, `typing`, `pencil`, `clock` and held notes last until the shot ends, unless you give a `time`.
+
+## 6. Look at it
+
+You cannot hear, so look:
+
+```
+MOTION sound my-film      new sound under a rendered film, in seconds
+MOTION listen my-film     out/listen.png: the film, its loudness and every pitch, with a line on each cut
+```
+
+Read the picture from left to right with the film above it. The big moment should look like one. When something falls on screen, a line should fall below it. A silence is black. Then read the table and answer every `LOOK`. Turn things by their numbers, and do at least two rounds.
+
+## Rules
+
+- **Only sound what people can see.** A press clicks and a wave breaks. An effect with no cause is noise.
+- Three effects in a shot at most, one of them loud. The same effect three times in a film is a habit.
+- One silence in every film.
+- High, sharp sounds tire people quickly. Keep `birds`, `crickets`, `tick` and `coin` under 1.
+- Levels are mixed for you: energy is always heard, and every film ends up as loud as video sites play. Do not turn things up to be noticed.
+- Their own song: `music: { file: 'song.mp3', from: .62, effects: .6 }`. Things on screen still play over it, so set `root` to its key.
+
+`MOTION sounds my-sounds` writes every style and effect as a file. At the end, ask them to listen once: only a person can say if it is good.

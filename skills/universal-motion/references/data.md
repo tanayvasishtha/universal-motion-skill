@@ -31,3 +31,5 @@ Light takes hours to reach Neptune, so the bar is a beam of light. Queue times c
 - Label the thing itself. A legend makes the eye travel.
 - Let the number and the picture arrive together, then keep both still. Counting up takes under a second.
 - Highlight one value. The rest stay quiet.
+
+**Sound:** let the numbers play. Each value is a note, higher for more, so people hear the shape before they read it. `space` or `lofi`.

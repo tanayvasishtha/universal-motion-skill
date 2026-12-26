@@ -36,17 +36,33 @@ function paintGL(code, q, colours, passes = 2) {
   if (!GL) { const canvas = document.createElement('canvas'); GL = canvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: false }); if (!GL) throw new Error('This Chrome has no WebGL.'); GL.bindBuffer(GL.ARRAY_BUFFER, GL.createBuffer()); GL.bufferData(GL.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), GL.STATIC_DRAW); GL.enableVertexAttribArray(0); GL.vertexAttribPointer(0, 2, GL.FLOAT, false, 0, 0); }
   if (GL.canvas.width !== W || GL.canvas.height !== H) { GL.canvas.width = W; GL.canvas.height = H; GL.viewport(0, 0, W, H); }
   let p = PROGRAMS.get(code + passes);
-  if (!p) { p = GL.createProgram(); for (const [type, text] of [[GL.VERTEX_SHADER, 'attribute vec2 v; void main() { gl_Position = vec4(v, 0., 1.); }'], [GL.FRAGMENT_SHADER, GLSL + code + '\nvoid main() { vec3 k = vec3(0.); for (int i = 0; i < ' + passes + '; i++) k += scene((2. * (gl_FragCoord.xy + vec2(.25, .25) * (float(i) * 2. - 1.)) - size) / size.y, t); gl_FragColor = vec4(k / ' + passes + '. + (hash(dot(gl_FragCoord.xy, vec2(.13, .71)) + t) - .5) * .03, 1.); }']]) { const s = GL.createShader(type); GL.shaderSource(s, text); GL.compileShader(s); if (!GL.getShaderParameter(s, GL.COMPILE_STATUS)) throw new Error(GL.getShaderInfoLog(s)); GL.attachShader(p, s); } GL.bindAttribLocation(p, 0, 'v'); GL.linkProgram(p); PROGRAMS.set(code + passes, p); }
+  if (!p) { p = GL.createProgram(); for (const [type, text] of [[GL.VERTEX_SHADER, 'attribute vec2 v; void main() { gl_Position = vec4(v, 0., 1.); }'], [GL.FRAGMENT_SHADER, GLSL + code + '\nvoid main() { vec3 k = vec3(0.); for (int i = 0; i < ' + passes + '; i++) { float n = float(i); vec2 o = ' + (passes > 2 ? 'n < .5 ? vec2(-.375, -.125) : n < 1.5 ? vec2(.125, -.375) : n < 2.5 ? vec2(.375, .125) : vec2(-.125, .375)' : 'vec2(.25) * (n * 2. - 1.)') + '; k += scene((2. * (gl_FragCoord.xy + o) - size) / size.y, t); } gl_FragColor = vec4(k / ' + passes + '. + (hash(dot(gl_FragCoord.xy, vec2(.13, .71)) + t) - .5) * .03, 1.); }']]) { const s = GL.createShader(type); GL.shaderSource(s, text); GL.compileShader(s); if (!GL.getShaderParameter(s, GL.COMPILE_STATUS)) throw new Error(GL.getShaderInfoLog(s)); GL.attachShader(p, s); } GL.bindAttribLocation(p, 0, 'v'); GL.linkProgram(p); PROGRAMS.set(code + passes, p); }
   GL.useProgram(p); GL.uniform2f(GL.getUniformLocation(p, 'size'), W, H); GL.uniform1f(GL.getUniformLocation(p, 't'), q);
   ['a', 'b', 'c', 'd'].forEach((n, i) => GL.uniform3f(GL.getUniformLocation(p, n), ...[1, 3, 5].map(k => parseInt(colours[i].slice(k, k + 2), 16) / 255)));
   GL.drawArrays(GL.TRIANGLES, 0, 3);
 }
-const glsl = (code, q, colours) => { paintGL(code, q, colours); return `<image width="${W}" height="${H}" href="${GL.canvas.toDataURL('image/jpeg', .95)}"/>`; };
+/** passes: 4 gives the smoothest edges, for a hero object. It takes twice as long. */
+const glsl = (code, q, colours, passes = 2) => { paintGL(code, q, colours, passes); return `<image width="${W}" height="${H}" href="${GL.canvas.toDataURL('image/jpeg', .95)}"/>`; };
 // The picture arrives in blocks. Put it last in a shot.
 const pixels = (q, colours, size = 120, time = .4) => q > time ? '' : many(Math.ceil(W / size) * Math.ceil(H / size), i => { const w = Math.ceil(W / size); return rnd(i + 3) > q / time ? box(i % w * size, Math.floor(i / w) * size, size + 1, size + 1, colours[i * 7 % colours.length]) : ''; });
 
 // Stock scenes. In each one the mark has a job. Use a few, and write the rest yourself.
 const scene = {
+  // Five that are made from the film's own mark. It is one of the crowd, and it is the one that holds still.
+  /** Wallpaper made of the mark. Every other row slides the other way, and the middle one stays. */
+  pattern: (on, gap = 330) => q => bg(on) + many(5, r => many(9, c => { const y = 540 + (r - 2) * gap * .82, x = 960 + (c - 4) * gap + (r === 2 ? 0 : (r % 2 ? 1 : -1) * q * 130 + (r % 2 ? gap / 2 : 0)); return r === 2 && c === 4 ? '' : at(x, y, FILM.mark(null), { k: .62 }); })),
+  /** Rings of the mark, turning round the one in the middle. */
+  orbit: on => q => bg(on) + [[330, 10, .5], [560, 16, -.36], [800, 22, .28], [1050, 28, -.2]].map(([r, n, v], j) => many(n, i => { const a = i / n * TAU + q * v; return at(960 + Math.cos(a) * r, 540 + Math.sin(a) * r, FILM.mark(null), { k: .34 + j * .1, turn: a * 180 / Math.PI + 90 }); })).join(''),
+  /** Lines that spread from the mark like rings in water. */
+  contours: (on, line) => q => bg(on) + many(24, i => { const r = 150 + ((i + q * 3) % 24) * 46, d = Array.from({ length: 73 }, (_, k) => { const a = k / 72 * TAU, w = r * (1 + .12 * Math.sin(a * 3 + r * .004 + 1) + .07 * Math.sin(a * 5 - r * .006)); return `${k ? 'L' : 'M'}${(960 + Math.cos(a) * w).toFixed(1)} ${(540 + Math.sin(a) * w).toFixed(1)}`; }).join(''); return `<path d="${d}z" fill="none" stroke="${line}" stroke-width="20"/>`; }),
+  /** A list of words rolls past beside the mark, and it stops at the last one. */
+  wheel: (words, c, hot, on, step = .16) => q => { const p = words.slice(1).reduce((n, _, i) => n + spring(q, .1 + i * step, { stiff: 320, damp: 24 }), 0); return bg(on) + words.map((t, i) => { const d = i - p, near = clamp(1 - Math.abs(d)); return at(1130, 540 + d * 170, word(0, 52, 150, t, near > .5 ? hot : c, 'start'), { fade: clamp(1.15 - Math.abs(d) * .36) }); }).join(''); },
+  /** A brand on one wall: its name, its letters, its colours, and the mark in every light. */
+  wall: (name, colours, on = '#ffffff') => q => { const [a, b, c, d] = colours, t = (x, y, w, h, f, inside = '') => box(x, y, w, h, f, 30) + `<svg x="${x}" y="${y}" width="${w}" height="${h}">${inside}</svg>`, m = (x, y, k, turn = 0) => at(x, y, FILM.mark(null), { k, turn }); return bg(on)
+    + t(30, 30, 720, 330, a, word(360, 215, fit(name, 170, 620), name, INK)) + t(780, 30, 360, 330, b, word(180, 240, 210, 'Aa', INK)) + t(1170, 30, 720, 330, INK, many(5, i => m(90 + i * 150 + q * 20, 165, .5, i * 14)))
+    + t(30, 390, 345, 300, INK, m(172, 150, .8)) + t(405, 390, 345, 300, c, m(172, 150, 1.25, -12)) + t(780, 390, 360, 300, on === '#ffffff' ? PAPER : on) + t(1170, 390, 345, 300, d, m(172, 150, .55) ) + t(1545, 390, 345, 300, b, m(172, 330, 2))
+    + t(30, 720, 540, 330, a, [a, b, c, d].map((f, i) => box(i * 135, 0, 135, 330, f)).join('')) + t(600, 720, 540, 330, d, many(12, i => m(40 + (i % 4) * 155, 50 + Math.floor(i / 4) * 125, .34))) + t(1170, 720, 720, 330, c, word(360, 205, fit(name, 120, 600), name, WHITE)); },
+
   // The two halves of a line, with the mark as the word in between.
   line: (left, right, c, on, size = 220) => () => bg(on) + word(785, 540 + size * .33, size, left, c, 'end') + word(1135, 540 + size * .33, size, right, c, 'start'),
   // One line above, one below. For the lines people must read.

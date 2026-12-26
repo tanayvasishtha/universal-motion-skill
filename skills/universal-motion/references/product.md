@@ -35,3 +35,7 @@ Better still, let the whole film do what the product does. In `tidewise` the wat
 ## Phone size
 
 Put `size('tall')` first. Keep words between 12% and 80% of the height, since the app covers the rest. Break lines in two and make them bigger. Use `W` and `H` for places, not 1920 and 1080.
+
+**Let one thing carry the whole film.** The strongest product films hardly cut. A word grows a border and is a button, a press closes it into an icon, and the icon opens into a bar: `ui.become`. The eye never has to look for the subject again. Use the real buttons and words of the product, and let the world behind it answer each press. See `examples/goodnight`.
+
+**Sound:** open small (`energy: 1`), let the band in when the product appears, and give every press its click. `examples/tour` is on mute until the tool opens.

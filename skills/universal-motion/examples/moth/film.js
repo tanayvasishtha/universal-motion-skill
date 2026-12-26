@@ -19,19 +19,19 @@ const wing = `
     k = mix(k, .05, fill(r - .66 - .03 * w, .03)); k = mix(k, .95 + .1 * scales, fill(r - .57 - .02 * w, .02)); k = mix(k, .42 + .3 * scales, fill(r - .43 - .03 * w, .02)); k = mix(k, .0, fill(r - .27, .02)); k += .9 * fill(length(q - vec2(-.08, .11)) - .055, .02); return vec3(k); }`;
 
 film({
-  tune: { style: 'drive', bpm: 120, root: 220, notes: [0, 0, 0, 3, 3, 1, 1, 0, 0, 3, 5, 4, 0] },
+  tune: { style: 'drive', bpm: 120, root: 220 },
   shots: [
-    shot('it wakes', beat(0, 2), painted(sight.eye('smoothstep(.12, .42, t)', '.2 - .05 * smoothstep(.4, .8, t)'), { zoom: q => 1 + q * .1, keep: true })),
-    shot('it sees', beat(2, 3), painted(sight.eye('1.', '.3 - .2 * smoothstep(.05, .3, t)'), { zoom: q => 1.45 + q * .5, keep: true })),
-    shot('sun', beat(3, 5), painted(sight.sunset(), { look: 'heat', zoom: q => 1 + q * .14, grain: .3 })),
-    shot('first flight', beat(5, 7), drawn(flying, { echo: 6, gap: .06 })),
-    shot('moon', beat(7, 9), drawn(crossing, { under: sight.moon(), look: 'night', zoom: q => 1 + q * .12 })),
-    shot('wing', beat(9, 10), painted(wing, { look: 'heat', zoom: q => 1.25 - q * .4, turn: q => q * 10, grain: .3 })),
-    shot('eye again', beat(10, 11), painted(sight.eye('1.', '.12 + .16 * smoothstep(.1, .4, t)'), { zoom: q => 1.12 + q * .3, look: 'heat' })),
-    shot('all of them', beat(11, 14), drawn(swarm, { echo: 5, gap: .04, zoom: q => 1 + q * .16 })),
-    shot('they land', beat(14, 16), painted(sight.ripple(), { cut: .5, hard: .6 }), { quiet: true }),
-    shot('eclipse', beat(16, 19), painted(sight.eclipse(), { look: 'heat', zoom: q => 1 + q * .06 }), { thump: true }),
-    shot('make it move', beat(19, 21), q => bg(BONE) + say.rise('Make it move.', { y: 610, size: 230, c: NIGHT, gap: .1 })(q), { thump: true }),
-    shot('end', 84, q => bg(NIGHT) + say.rise('Universal Motion', { y: 540, size: 190, c: BONE })(q) + at(960, 660, word(0, 0, 56, 'An open source video skill for Claude Code', BONE), { fade: go(q, .5, .5) }) + at(960, 760, word(0, 0, 46, 'github.com/tanayvasishtha/universal-motion-skill', RED), { fade: go(q, .8, .5) })),
+    shot('it wakes', beat(0, 2), painted(sight.eye('smoothstep(.12, .42, t)', '.2 - .05 * smoothstep(.4, .8, t)'), { zoom: q => 1 + q * .1, keep: true }), { music: { energy: 1, chord: 0, muffle: [500, 9000] }, sound: [['wings', .3, { time: .5, gain: .7 }]] }),
+    shot('it sees', beat(2, 3), painted(sight.eye('1.', '.3 - .2 * smoothstep(.05, .3, t)'), { zoom: q => 1.45 + q * .5, keep: true }), { music: { energy: 2, chord: 0 } }),
+    shot('sun', beat(3, 5), painted(sight.sunset(), { look: 'heat', zoom: q => 1 + q * .14, grain: .3 }), { music: { energy: 3, chord: 5 } }),
+    shot('first flight', beat(5, 7), drawn(flying, { echo: 6, gap: .06 }), { music: { energy: 3, chord: 2 }, sound: [['wings', 0, 1], ['whoosh', .3, .5]] }),
+    shot('moon', beat(7, 9), drawn(crossing, { under: sight.moon(), look: 'night', zoom: q => 1 + q * .12 }), { music: { energy: 2, chord: 0, muffle: 5000 }, sound: [['wings', .1, .6], ['bell', .1, { note: 7 }]] }),
+    shot('wing', beat(9, 10), painted(wing, { look: 'heat', zoom: q => 1.25 - q * .4, turn: q => q * 10, grain: .3 }), { music: { energy: 3, chord: 5 } }),
+    shot('eye again', beat(10, 11), painted(sight.eye('1.', '.12 + .16 * smoothstep(.1, .4, t)'), { zoom: q => 1.12 + q * .3, look: 'heat' }), { music: { energy: 3, chord: 6 } }),
+    shot('all of them', beat(11, 14), drawn(swarm, { echo: 5, gap: .04, zoom: q => 1 + q * .16 }), { music: { energy: 4, chord: [3, 4] }, sound: [['wings', 0, 1.6], ['whoosh', .2, .6], ['whoosh', .9, .6]] }),
+    shot('they land', beat(14, 16), painted(sight.ripple(), { cut: .5, hard: .6 }), { music: 0, sound: [['wind', 0, .6], ['bell', .1, { note: 7, gain: .8 }], ['bell', .6, { note: 4, gain: .6 }]] }),
+    shot('eclipse', beat(16, 19), painted(sight.eclipse(), { look: 'heat', zoom: q => 1 + q * .06 }), { thump: true, music: { energy: 3, chord: 5 }, sound: [['choir', 0, { note: [-2, 0, 2, 5], gap: 0, vowel: 'ah', rise: .2, gain: 1.2 }]] }),
+    shot('make it move', beat(19, 21), q => bg(BONE) + say.rise('Make it move.', { y: 610, size: 230, c: NIGHT, gap: .1 })(q), { thump: true, music: { energy: 4, chord: 6 } }),
+    shot('end', 84, q => bg(NIGHT) + say.rise('Universal Motion', { y: 540, size: 190, c: BONE })(q) + at(960, 660, word(0, 0, 56, 'An open source video skill for Claude Code', BONE), { fade: go(q, .5, .5) }) + at(960, 760, word(0, 0, 46, 'github.com/tanayvasishtha/universal-motion-skill', RED), { fade: go(q, .8, .5) }), { music: { energy: 3, chord: 0 } }),
   ],
 });

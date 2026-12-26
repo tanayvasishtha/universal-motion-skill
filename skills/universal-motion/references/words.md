@@ -25,5 +25,6 @@ Not every word needs a trick. Set the plain words plainly and quickly, and spend
 - **Scale from the right place.** Stretch from the baseline, spin from a corner. Wrap it: `translate(x y) scale(sx sy)` with the word drawn at `0,0`.
 - **Watch the tails** of g, p and y. They need a fifth of the size below the line.
 - **Reading time.** One word needs .4 s before it starts to change. A line of four needs a full second at rest.
-- Loud, loud, quiet, loud. A `{ quiet: true }` shot in the middle makes the next one hit.
+- Loud, loud, quiet, loud. A silent shot (`music: 0`) in the middle makes the next one hit.
+- **Each word sounds like itself.** Falling is a `slide` down, heavy is `brass` and a `hit`, again is one note with `echo`, left and right use `pan`.
 - Only use lyrics or quotes you have the right to use, and name who said a quote.
