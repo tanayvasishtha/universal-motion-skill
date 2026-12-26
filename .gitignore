@@ -3,6 +3,7 @@ index.html
 kit.js
 moves.js
 look.js
+sights.js
 play.js
 !skills/universal-motion/engine/*
 .DS_Store

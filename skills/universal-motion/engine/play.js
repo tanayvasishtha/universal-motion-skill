@@ -16,8 +16,8 @@ window.frame = async f => {
   await Promise.all([...page.querySelectorAll('image')].map(x => x.decode?.().catch(() => {})));
   return i;
 };
-/** Words that touch the edge of the page or are too small to read, looked for once each shot has settled. */
-window.words = async () => { const found = []; for (let i = 0; i < CUTS.length; i++) { await frame(CUTS[i] + Math.floor(FILM.shots[i].frames * .8)); for (const t of page.querySelectorAll('text')) { const b = t.getBoundingClientRect(), o = +(t.closest('g[opacity]')?.getAttribute('opacity') ?? 1), low = H - b.bottom; if (!t.textContent.trim() || o < .5 || b.right < 0 || b.left > W || b.bottom < 0 || b.top > H) continue; if (b.left < -2 || b.right > W + 2) found.push([FILM.shots[i].name, t.textContent, 'runs off the side']); else if (b.height < Math.min(W, H) / 32) found.push([FILM.shots[i].name, t.textContent, 'is too small']); } } return found; };
+/** Words that touch the edge of the page or are too small to read, looked for once each shot has settled. A shot marked { loose: true } breaks them on purpose. */
+window.words = async () => { const found = []; for (let i = 0; i < CUTS.length; i++) { await frame(CUTS[i] + Math.floor(FILM.shots[i].frames * .8)); if (FILM.shots[i].loose) continue; for (const t of page.querySelectorAll('text')) { const b = t.getBoundingClientRect(), o = +(t.closest('g[opacity]')?.getAttribute('opacity') ?? 1), low = H - b.bottom; if (!t.textContent.trim() || o < .5 || b.right < 0 || b.left > W || b.bottom < 0 || b.top > H) continue; if (b.left < -2 || b.right > W + 2) found.push([FILM.shots[i].name, t.textContent, 'runs off the side']); else if (b.height < Math.min(W, H) / 32) found.push([FILM.shots[i].name, t.textContent, 'is too small']); } } return found; };
 window.ready = (async () => {
   if (location.hash.includes('needs')) return needs;
   await Promise.all((FILM.fonts ?? []).map(async ([family, url, weight = '400']) => document.fonts.add(await new FontFace(family, `url(${url})`, { weight }).load())));

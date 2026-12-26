@@ -1,6 +1,6 @@
 # The cinematic edit
 
-Real clips, or scenes painted in code, crushed into very few colours and cut on the beat. See `examples/moth/film.js`: 13 seconds, no footage, every picture painted.
+Real clips, or scenes painted in code, crushed into very few colours and cut on the beat. See `examples/moth/film.js`, one circle through every cut, and `examples/storm/film.js`, a small story. Neither uses footage.
 
 ## Why it works
 
@@ -32,7 +32,13 @@ Real clips, or scenes painted in code, crushed into very few colours and cut on 
 
 ## Without footage
 
-`painted` for light, water, sky, skin and anything with texture. `drawn` for silhouettes: draw half of a creature as one path and mirror it. Look at the real thing first. Moths have feathered antennae and long tails, and that is what turns a blob into a moth.
+**Start from `sight`**, in `engine/sights.js`: `eye sunset moon eclipse ripple clouds sea lighthouse lens`, and in colour, for `glsl()`: `star planet space`. They take times and strengths, so `sight.sea(1.1, 0, '.12 * sin(t)')` is a rough sea from a rolling deck. Give each a camera move with `zoom` or `shift`, and put your own silhouette in front with `drawn(..., { under: sight.sea() })`. Do not use two of them the same way.
+
+Keep `zoom` at 1 or more: below 1 the picture runs out and its edges are mirrored. `lighthouse` is for wide and square pages. On a tall or portrait page the tower stands off the right edge, so use the sea, the lamp or the moon there.
+
+**Tell a small story.** Somebody wants something, it looks lost, then it turns. A boat, the dark, a lamp. Mood without a story is a screensaver.
+
+Then paint what only this film needs. `painted` is for light, water, sky, skin and anything with texture. `fbm(p)` and `noise(p)` are ready inside. `drawn` for silhouettes: draw half of a creature as one path and mirror it. Look at the real thing first. Moths have feathered antennae and long tails, and that is what turns a blob into a moth.
 
 ## Sound
 

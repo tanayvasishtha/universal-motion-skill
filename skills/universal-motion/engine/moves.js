@@ -70,26 +70,32 @@ const show = {
       const turn = (10 + +t) * go(q, from + i * .06, time, p => 1 - (1 - p) ** 5), n = Math.floor(turn), f = turn - n; return mask(here - w / 2 - 4, y - k * .86, w + 8, k * 1.02, word(here, y - f * k, k, n % 10, c) + word(here, y + (1 - f) * k, k, (n + 1) % 10, c)); }).join('');
   },
   /** Bars stand up, slim down, and become a line through their own tops. The values never change. */
-  chart: (values, labels, { x = 260, y = 240, w = W - 520, h = 560, c = INK, hot = '#ff3b4f', from = 0, line = 1.5 } = {}) => q => {
+  chart: (values, labels, { x = Math.min(260, W * .09), y = H * .22, w = W - 2 * x, h = H * .52, c = INK, hot = '#ff3b4f', from = 0, line = 1.5 } = {}) => q => {
     const top = Math.max(...values), step = w / values.length, points = values.map((v, i) => [x + step * (i + .5), y + h - h * v / top]), drawn = go(q, line + .25, .9, ease.both);
     const curve = points.map(([a, b], i) => { if (!i) return `M${a} ${b}`; const [p, r] = points[i - 1], m = (p + a) / 2; return `C${m} ${r} ${m} ${b} ${a} ${b}`; }).join('');
-    return box(x, y + h, w, 5, c, 2) + values.map((v, i) => { const p = spring(q, from + i * .07, { stiff: 140, damp: 14 }), slim = go(q, line + i * .04, .4, ease.both), bw = mix(step * .62, 6, slim), bh = Math.max(0, h * v / top * p); return box(points[i][0] - bw / 2, y + h - bh, bw, bh, i === values.length - 1 ? hot : c, Math.min(18, bw / 2), `opacity="${1 - slim * .75}"`) + word(points[i][0], y + h + 62, 40, labels[i] ?? '', c); }).join('')
+    return box(x, y + h, w, 5, c, 2) + values.map((v, i) => { const p = spring(q, from + i * .07, { stiff: 140, damp: 14 }), slim = go(q, line + i * .04, .4, ease.both), bw = mix(step * .62, 6, slim), bh = Math.max(0, h * v / top * p); return box(points[i][0] - bw / 2, y + h - bh, bw, bh, i === values.length - 1 ? hot : c, Math.min(18, bw / 2), `opacity="${1 - slim * .75}"`) + word(points[i][0], y + h + 62, 40, labels[i] ?? '', c) + at(points[i][0], y + h - bh - 44, word(0, 0, 54, v.toLocaleString('en-US'), i === values.length - 1 ? hot : c), { fade: Math.min(1, p) * (i === values.length - 1 ? 1 : 1 - slim) }); }).join('')
       + (drawn ? `<path d="${curve}" pathLength="1" fill="none" stroke="${hot}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${drawn} 2"/>` + points.map(([a, b], i) => { const p = spring(q, line + .25 + .9 * (i + .5) / values.length, { stiff: 260, damp: 14 }); return p ? dot(a, b, 17 * p, WHITE, `stroke="${hot}" stroke-width="10"`) : ''; }).join('') : '');
   },
 };
 
 // ---- Product ----
 const ui = {
-  /** One thing grows into another: a button into a window. `inside` is drawn once there is room for it. */
+  /** One thing grows into another: a button into a window. `inside(q)` is drawn once there is room for it, with 0,0 at the window's own corner. */
   grow: (a, b, c, inside = () => '', { from = 0, r = [40, 28], label = '' } = {}) => q => {
     const p = spring(q, from, { stiff: 110, damp: 17 }), [x, y, w, h] = a.map((v, i) => mix(v, b[i], p)), room = go(q, from + .32, .3);
     return shadow(x, y, w, h, r[1], clamp(.35 + p * .65)) + box(x, y, w, h, c, mix(r[0], r[1], clamp(p))) + (p < .5 && label ? at(x + w / 2, y + h / 2 + 18, word(0, 0, 52, label, WHITE), { fade: 1 - p * 3 }) : '') + (room ? mask(x, y, w, h, `<g opacity="${room}" transform="translate(${b[0]} ${b[1] + (1 - room) * 30})">${inside(q - from - .32)}</g>`, r[1]) : '');
   },
-  /** A box you type in. Real product words only. */
-  type: (text, { x = W / 2 - 620, y = H / 2 - 75, w = 1240, h = 150, c = WHITE, ink = INK, from = .35, speed = 22, hint = '' } = {}) => q => {
+  /** A box you type in. `speed` is letters a second: give the shot time for the whole line. Real product words only. */
+  type: (text, { w = Math.min(1240, W * .86), x = (W - w) / 2, y = H / 2 - 75, h = 150, c = WHITE, ink = INK, from = .35, speed = 22, hint = '' } = {}) => q => {
     const open = spring(q, 0, { stiff: 150, damp: 17 }), n = clamp(Math.floor((q - from) * speed), 0, text.length), size = fit(text, h * .42, w - h * 1.3), now = mix(h, w, open), left = x + (w - now) / 2, shown = text.slice(0, n), tx = left + h * .92;
     return shadow(left, y, now, h, h / 2) + box(left, y, now, h, c, h / 2) + `<g fill="none" stroke="${ink}" stroke-width="9" stroke-linecap="round" transform="translate(${left + h * .5} ${y + h / 2})"><circle cx="-5" cy="-5" r="${h * .13}"/><path d="M${h * .08} ${h * .08}l${h * .1} ${h * .1}"/></g>` + (open > .8 ? word(tx, y + h / 2 + size * .34, size, shown || hint, ink, 'start', shown ? '' : 'opacity=".35"') + (q % .9 < .5 || (n && n < text.length) ? box(tx + wide(shown, size) + (shown.endsWith(' ') ? size * .22 : 6), y + h * .26, 7, h * .48, ink, 3) : '') : '');
   },
+  /**
+   * A phone. inside(q) draws its screen on a page 390 wide and 844 tall, 0,0 at the top left, and what falls outside is cut off.
+   * x and y are the middle of the phone, w its width on your page. Use it when there is no screenshot, and draw one clear thing on it.
+   */
+  phone: (inside, { x = W / 2, y = H / 2, w = 640, turn = 0, body = '#15161c', on = '#ffffff' } = {}) => q => { const k = w / 414, s = v => typeof v === 'function' ? v(q) : v;
+    return `<g transform="translate(${s(x)} ${s(y)}) rotate(${s(turn)}) scale(${k})">${shadow(-207, -434, 414, 868, 62, 1.1) + box(-207, -434, 414, 868, body, 64) + `<rect x="-205" y="-432" width="410" height="864" rx="62" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2"/>` + mask(-195, -422, 390, 844, `<g transform="translate(-195 -422)">${box(0, 0, 390, 844, on) + inside(q)}</g>`, 52) + box(-55, -410, 110, 30, '#000', 15)}</g>`; },
   /** A pointer travels, presses, and what it pressed answers. */
   click: (from, to, { start = 0, time = .7, c = '#ff3b4f' } = {}) => q => {
     const p = go(q, start, time, ease.both), x = mix(from[0], to[0], p), y = mix(from[1], to[1], p) - Math.sin(p * Math.PI) * 60, t = q - start - time, press = t > 0 && t < .16 ? .82 : 1;

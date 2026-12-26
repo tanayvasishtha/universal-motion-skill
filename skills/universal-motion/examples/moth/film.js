@@ -1,0 +1,37 @@
+// A moth, a light, and one circle that never leaves the middle of the picture. Everything here is painted in code.
+// The looks (ink, heat, echo) are the same ones you would put on real footage.
+tempo(120);
+const RED = '#ff4a1c', BONE = '#efebf0', NIGHT = '#0b0a0d';
+
+// A luna moth from above, one half drawn and then mirrored. Flapping squeezes the wings towards the body.
+const WINGS = new Path2D('M3-16C28-58 74-92 118-84C108-74 104-58 92-36C82-18 66-6 46 0C68 2 86 16 80 40C76 56 58 60 48 70C40 82 46 104 37 128C25 112 27 88 22 66C14 46 5 26 2 10z');
+const FEELER = new Path2D('M2-27C8-44 18-54 34-57M5-34l9 1M8-40l10 1M12-45l10 2M17-50l9 3M23-54l7 4M4-36l-2-7M8-42l-1-8M13-47l1-8M19-52l2-7M26-55l3-6');
+const moth = (c, x, y, k, turn, flap) => { c.save(); c.translate(x, y); c.rotate(turn); c.scale(k, k); c.beginPath(); c.ellipse(0, 4, 6.5, 26, 0, 0, TAU); c.ellipse(0, -21, 6, 7, 0, 0, TAU); c.fill(); c.lineWidth = 1.7; c.lineCap = 'round'; for (const side of [-1, 1]) { c.save(); c.scale(side, 1); c.stroke(FEELER); c.transform(flap, (1 - flap) * -.22, 0, 1, 0, 0); c.fill(WINGS); c.restore(); } c.restore(); };
+const beatOf = (t, speed) => .16 + .84 * (.5 + .5 * Math.cos(t * speed));
+
+const flying = (c, t) => { const x = u => -1150 + u * 2100, y = u => 250 - Math.sin(u * 3.6 + .3) * 330 + u * 60; moth(c, x(t), y(t), 2.3 + t * 1.3, Math.atan2(y(t + .02) - y(t), x(t + .02) - x(t)) + Math.PI / 2, beatOf(t, 21)); };
+const crossing = (c, t) => moth(c, 520 - t * 980, 250 - t * 480 - Math.sin(t * 7) * 40, 1.5 + t * .9, -1.0 + Math.sin(t * 7) * .16, beatOf(t, 24));
+const swarm = (c, t) => { for (let i = 0; i < 26; i++) { const far = .42 + 1.25 * rnd(i + 4), a = i * 2.4 + t * (1.2 + rnd(i) * .9) , k = .55 + 1.7 * rnd(i + 9) * far, x = Math.cos(a) * far * 660, y = Math.sin(a) * far * 420; moth(c, x, y, k, Math.atan2(Math.cos(a) * 420, -Math.sin(a) * 660) + Math.PI / 2, beatOf(t + i, 23)); } };
+
+// The mark on the wing is an eye too.
+const wing = `
+  vec3 scene(vec2 p, float t) { vec2 q = p; float r = length(q * vec2(1., 1.08)), th = atan(q.y, q.x), w = fbm(vec2(th * 6., r * 4.)); vec2 root = vec2(-2.6, -1.5); float a = atan(p.y - root.y, p.x - root.x), scales = noise(vec2(a * 210., length(p - root) * 26.)); float k = .52 + .3 * scales + .28 * sin(length(p - root) * 7. + w) * .5; k -= .7 * exp(-abs(sin(a * 17.)) * 14.) * smoothstep(.55, .9, r);
+    k = mix(k, .05, fill(r - .66 - .03 * w, .03)); k = mix(k, .95 + .1 * scales, fill(r - .57 - .02 * w, .02)); k = mix(k, .42 + .3 * scales, fill(r - .43 - .03 * w, .02)); k = mix(k, .0, fill(r - .27, .02)); k += .9 * fill(length(q - vec2(-.08, .11)) - .055, .02); return vec3(k); }`;
+
+film({
+  tune: { style: 'drive', bpm: 120, root: 220, notes: [0, 0, 0, 3, 3, 1, 1, 0, 0, 3, 5, 4, 0] },
+  shots: [
+    shot('it wakes', beat(0, 2), painted(sight.eye('smoothstep(.12, .42, t)', '.2 - .05 * smoothstep(.4, .8, t)'), { zoom: q => 1 + q * .1, keep: true })),
+    shot('it sees', beat(2, 3), painted(sight.eye('1.', '.3 - .2 * smoothstep(.05, .3, t)'), { zoom: q => 1.45 + q * .5, keep: true })),
+    shot('sun', beat(3, 5), painted(sight.sunset(), { look: 'heat', zoom: q => 1 + q * .14, grain: .3 })),
+    shot('first flight', beat(5, 7), drawn(flying, { echo: 6, gap: .06 })),
+    shot('moon', beat(7, 9), drawn(crossing, { under: sight.moon(), look: 'night', zoom: q => 1 + q * .12 })),
+    shot('wing', beat(9, 10), painted(wing, { look: 'heat', zoom: q => 1.25 - q * .4, turn: q => q * 10, grain: .3 })),
+    shot('eye again', beat(10, 11), painted(sight.eye('1.', '.12 + .16 * smoothstep(.1, .4, t)'), { zoom: q => 1.12 + q * .3, look: 'heat' })),
+    shot('all of them', beat(11, 14), drawn(swarm, { echo: 5, gap: .04, zoom: q => 1 + q * .16 })),
+    shot('they land', beat(14, 16), painted(sight.ripple(), { cut: .5, hard: .6 }), { quiet: true }),
+    shot('eclipse', beat(16, 19), painted(sight.eclipse(), { look: 'heat', zoom: q => 1 + q * .06 }), { thump: true }),
+    shot('make it move', beat(19, 21), q => bg(BONE) + say.rise('Make it move.', { y: 610, size: 230, c: NIGHT, gap: .1 })(q), { thump: true }),
+    shot('end', 84, q => bg(NIGHT) + say.rise('Universal Motion', { y: 540, size: 190, c: BONE })(q) + at(960, 660, word(0, 0, 56, 'An open source video skill for Claude Code', BONE), { fade: go(q, .5, .5) }) + at(960, 760, word(0, 0, 46, 'github.com/tanayvasishtha/universal-motion-skill', RED), { fade: go(q, .8, .5) })),
+  ],
+});

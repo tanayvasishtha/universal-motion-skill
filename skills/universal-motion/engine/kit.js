@@ -19,11 +19,16 @@ const image = (href, x, y, w, h, r = 0) => `<svg x="${x}" y="${y}" width="${w}" 
 const cursor = (x, y, k = 6) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 0v17l4.200-4 2.700 6.300 3-1.300-2.700-6.200H13z" fill="#fff" stroke="${INK}" stroke-width="1.600" stroke-linejoin="round"/>`;
 
 // Lit 3D, without a library. Write scene(p, t): p is the pixel, centre 0,0 and 1 at the top edge, 1.78 at the right.
+// Ready inside: hash(n), h2(p), noise(p), fbm(p) for clouds and textures, rot(angle), slab(), fill(distance, softness).
 // a, b, c and d are the four colours you pass in. Returns an image, so it mixes with everything else.
 const GLSL = `precision highp float; uniform vec2 size; uniform float t; uniform vec3 a, b, c, d;
 float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 mat2 rot(float x) { float s = sin(x), k = cos(x); return mat2(k, -s, s, k); }
 float slab(vec3 p, vec3 h, float r) { vec3 q = abs(p) - h + r; return length(max(q, 0.)) + min(max(q.x, max(q.y, q.z)), 0.) - r; }
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + 1.), f.x), f.y); }
+float fbm(vec2 p) { float s = 0., k = .5; for (int i = 0; i < 5; i++) { s += k * noise(p); p = p * 2.03 + 7.1; k *= .5; } return s; }
+float fill(float d, float soft) { return smoothstep(soft, -soft, d); }
 vec3 pick(float n) { n = mod(n, 4.); return n < 1. ? a : n < 2. ? b : n < 3. ? c : d; }
 `;
 let GL; const PROGRAMS = new Map();

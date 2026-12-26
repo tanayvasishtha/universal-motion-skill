@@ -1,6 +1,6 @@
 # The product film
 
-Moving type and the real product, in 10 to 20 seconds. See `examples/tour/film.js`.
+Moving type and the real product, in 10 to 20 seconds. See `examples/tour/film.js`, with a real screenshot, and `examples/tidewise/film.js`, where the phone is drawn.
 
 ## Order
 
@@ -23,6 +23,14 @@ Moving type and the real product, in 10 to 20 seconds. See `examples/tour/film.j
 - **Bars and line are the same values.** Name the source on screen.
 - **Three loud colours, near-black and off-white.** Take them from the product. Change the ground at each cut.
 - Use a different way in for each shot, or a plain cut. Never the same one twice.
+
+## No screenshot yet
+
+Use `ui.phone(q => svg)`. Its screen is a page 390 wide and 844 tall. Put **one** thing on it, big, that changes while they watch: a curve with a dot, a bill that splits, a door that unlocks. Everything on the screen has to agree. If the dot reaches low water, the words change at that moment and so does the picture under them. Mark sample data as sample.
+
+Better still, let the whole film do what the product does. In `tidewise` the water comes in over the first line, and goes out to uncover the name.
+
+**No line of words alone on a flat colour more than once.** Give it something to stand on, push against or be uncovered by.
 
 ## Phone size
 

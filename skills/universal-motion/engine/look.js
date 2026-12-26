@@ -54,9 +54,9 @@ const footage = (name, o = {}) => q => { const frames = CLIPS.get(name); if (!fr
 /** A scene written in GLSL, put through the same looks. Return light and dark; colour only matters with keep: true. */
 const painted = (code, o = {}) => q => grade(s => { paintGL(code, s, o.colours ?? ['#ffffff', '#ffffff', '#ffffff', '#ffffff'], 1); return GL.canvas; }, q, o);
 let SKETCH;
-/** Something drawn with canvas commands, put through the same looks. 0,0 is the middle of the page. `under` is a GLSL scene behind it. */
+/** Something drawn with canvas commands, put through the same looks. 0,0 is the middle of the page, W by H across, and black is the pen. `ground` is the paper, white unless you say. `under` is a GLSL scene behind it. */
 const drawn = (draw, o = {}) => q => grade(s => {
   SKETCH ??= document.createElement('canvas'); if (SKETCH.width !== W || SKETCH.height !== H) { SKETCH.width = W; SKETCH.height = H; }
-  const c = SKETCH.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); if (o.under) { paintGL(o.under, s, ['#ffffff', '#ffffff', '#ffffff', '#ffffff'], 1); c.drawImage(GL.canvas, 0, 0); }
+  const c = SKETCH.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = o.ground ?? '#fff'; c.fillRect(0, 0, W, H); if (o.under) { paintGL(o.under, s, ['#ffffff', '#ffffff', '#ffffff', '#ffffff'], 1); c.drawImage(GL.canvas, 0, 0); }
   c.translate(W / 2, H / 2); c.fillStyle = c.strokeStyle = '#000'; draw(c, s); return SKETCH;
 }, q, o);
