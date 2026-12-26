@@ -1,4 +1,32 @@
-# Building up to the twist
+# The still mark
+
+Plenty of clips keep a logo still while pictures flash past. They look good and say nothing. Here **the stillness is the story**: people notice that the mark never moved, and the last lines say why that matters. See `examples/filegizmo/film.js`.
+
+## Find the twist first
+
+Finish this sentence with them: **"It never moved, because ___."** It has to be true for the whole product, about this product only, and short.
+
+| product | why it holds still | the last lines |
+|---|---|---|
+| files stay on your device | nothing leaves | He never moved. / Neither do your files. |
+| a price that does not rise | the number is fixed | Everything went up. / We didn't. |
+| a backup tool | it is always there | Everything changed. / It was still there. |
+| a calm to-do app | it does not nag | All that noise. / Not one ping. |
+
+If you cannot fill the blank, ask one question: *what do you promise that never changes?* Do not draw anything until you have the line.
+
+## Give the mark a job in every shot
+
+What is the mark here? The label of the record. The photo in the passport. The one lit window. If it is only sitting on a pattern, cut the scene. Write 12 to 18 shots, and make at least half of them things only this product touches.
+
+- Give the film a `mark: q => svg`, drawn around 0,0. The engine adds it at the centre of every shot, so no shot can move it. Leave the middle 260 x 260 clear. `{ bare: true }` leaves it out of a shot.
+- Mark one shot `{ alive: true }`, normally the last. Only there may it blink, smile or wink.
+- Stock scenes, wide size only: `line say photo record filmstrip sheet wave selected passport calendar lighthouse window cards screens tug end`, and in 3D `documents city tunnel`. Use them to fill gaps, not to carry the film.
+- Mix flat and deep. Every four or five flat shots, use one lit 3D shot and hold it for 16 to 20 frames.
+- Each shot lands with a small kick. `{ calm: true }` turns it off. `pixels(q, colours)` makes a picture arrive in blocks, once per film.
+- Each cut plays one soft note. `tune.notes` are steps of a five-note scale, so nothing clashes: go up through the build and come home at the end.
+
+## Building up to the twist
 
 The film has four parts. Lengths are a guide.
 
@@ -17,10 +45,10 @@ The film has four parts. Lengths are a guide.
 
 **Then let it move once.** A blink, a wink, a door opening. After ten seconds of stillness the smallest movement is an event, so do not spend it early.
 
-## Colour
+### Colour
 
 Pick five or six strong flat colours, with near-black and off-white between them. Never put two neighbours on the same ground. If the mark is a coloured tile, avoid that colour behind it.
 
-## Pace
+### Pace
 
 Nine frames is quick but fair. Under seven, people see flicker and not pictures, and it starts to be unkind to anyone sensitive to flashing. Words need more: nine frames for one word, twenty for a short line.

@@ -1,13 +1,16 @@
 // Drawing helpers and stock scenes. Plain SVG strings on a 1920 x 1080 page, centre 960,540.
 // Keep a 260 x 260 space free at the centre: the mark sits there.
 const TAU = Math.PI * 2;
+// The page. Call size('tall') first thing in film.js for phones. The stock scenes below are made for 'wide'.
+let W = 1920, H = 1080;
+const size = name => { const s = { wide: [1920, 1080], tall: [1080, 1920], portrait: [1080, 1350], square: [1080, 1080] }[name]; if (!s) throw new Error("size is 'wide', 'tall', 'portrait' or 'square'"); [W, H] = s; };
 const INK = '#0e1514', PAPER = '#fbf6ea', WHITE = '#ffffff';
 let FILM, FONT = 'system-ui, sans-serif';
 const film = f => { FILM = f; FONT = f.font ?? FONT; };
 const shot = (name, frames, draw, more = {}) => ({ name, frames, draw, ...more });
 const rnd = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
 const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
-const bg = c => `<rect width="1920" height="1080" fill="${c}"/>`;
+const bg = c => `<rect width="${W}" height="${H}" fill="${c}"/>`;
 const box = (x, y, w, h, c, r = 0, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}" ${more}/>`;
 const dot = (x, y, r, c, more = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${more}/>`;
 const path = (d, c, more = '') => `<path d="${d}" fill="${c}" ${more}/>`;
@@ -24,16 +27,18 @@ float slab(vec3 p, vec3 h, float r) { vec3 q = abs(p) - h + r; return length(max
 vec3 pick(float n) { n = mod(n, 4.); return n < 1. ? a : n < 2. ? b : n < 3. ? c : d; }
 `;
 let GL; const PROGRAMS = new Map();
-function glsl(code, q, colours) {
-  if (!GL) { const canvas = document.createElement('canvas'); canvas.width = 1920; canvas.height = 1080; GL = canvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: false }); if (!GL) throw new Error('This Chrome has no WebGL.'); GL.bindBuffer(GL.ARRAY_BUFFER, GL.createBuffer()); GL.bufferData(GL.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), GL.STATIC_DRAW); GL.enableVertexAttribArray(0); GL.vertexAttribPointer(0, 2, GL.FLOAT, false, 0, 0); }
-  let p = PROGRAMS.get(code);
-  if (!p) { p = GL.createProgram(); for (const [type, text] of [[GL.VERTEX_SHADER, 'attribute vec2 v; void main() { gl_Position = vec4(v, 0., 1.); }'], [GL.FRAGMENT_SHADER, GLSL + code + '\nvoid main() { vec3 k = vec3(0.); for (int i = 0; i < 2; i++) k += scene((2. * (gl_FragCoord.xy + vec2(.25, .25) * (float(i) * 2. - 1.)) - size) / size.y, t); gl_FragColor = vec4(k / 2. + (hash(dot(gl_FragCoord.xy, vec2(.13, .71)) + t) - .5) * .03, 1.); }']]) { const s = GL.createShader(type); GL.shaderSource(s, text); GL.compileShader(s); if (!GL.getShaderParameter(s, GL.COMPILE_STATUS)) throw new Error(GL.getShaderInfoLog(s)); GL.attachShader(p, s); } GL.bindAttribLocation(p, 0, 'v'); GL.linkProgram(p); PROGRAMS.set(code, p); }
-  GL.useProgram(p); GL.uniform2f(GL.getUniformLocation(p, 'size'), 1920, 1080); GL.uniform1f(GL.getUniformLocation(p, 't'), q);
+function paintGL(code, q, colours, passes = 2) {
+  if (!GL) { const canvas = document.createElement('canvas'); GL = canvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: false }); if (!GL) throw new Error('This Chrome has no WebGL.'); GL.bindBuffer(GL.ARRAY_BUFFER, GL.createBuffer()); GL.bufferData(GL.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), GL.STATIC_DRAW); GL.enableVertexAttribArray(0); GL.vertexAttribPointer(0, 2, GL.FLOAT, false, 0, 0); }
+  if (GL.canvas.width !== W || GL.canvas.height !== H) { GL.canvas.width = W; GL.canvas.height = H; GL.viewport(0, 0, W, H); }
+  let p = PROGRAMS.get(code + passes);
+  if (!p) { p = GL.createProgram(); for (const [type, text] of [[GL.VERTEX_SHADER, 'attribute vec2 v; void main() { gl_Position = vec4(v, 0., 1.); }'], [GL.FRAGMENT_SHADER, GLSL + code + '\nvoid main() { vec3 k = vec3(0.); for (int i = 0; i < ' + passes + '; i++) k += scene((2. * (gl_FragCoord.xy + vec2(.25, .25) * (float(i) * 2. - 1.)) - size) / size.y, t); gl_FragColor = vec4(k / ' + passes + '. + (hash(dot(gl_FragCoord.xy, vec2(.13, .71)) + t) - .5) * .03, 1.); }']]) { const s = GL.createShader(type); GL.shaderSource(s, text); GL.compileShader(s); if (!GL.getShaderParameter(s, GL.COMPILE_STATUS)) throw new Error(GL.getShaderInfoLog(s)); GL.attachShader(p, s); } GL.bindAttribLocation(p, 0, 'v'); GL.linkProgram(p); PROGRAMS.set(code + passes, p); }
+  GL.useProgram(p); GL.uniform2f(GL.getUniformLocation(p, 'size'), W, H); GL.uniform1f(GL.getUniformLocation(p, 't'), q);
   ['a', 'b', 'c', 'd'].forEach((n, i) => GL.uniform3f(GL.getUniformLocation(p, n), ...[1, 3, 5].map(k => parseInt(colours[i].slice(k, k + 2), 16) / 255)));
-  GL.drawArrays(GL.TRIANGLES, 0, 3); return `<image width="1920" height="1080" href="${GL.canvas.toDataURL('image/jpeg', .95)}"/>`;
+  GL.drawArrays(GL.TRIANGLES, 0, 3);
 }
+const glsl = (code, q, colours) => { paintGL(code, q, colours); return `<image width="${W}" height="${H}" href="${GL.canvas.toDataURL('image/jpeg', .95)}"/>`; };
 // The picture arrives in blocks. Put it last in a shot.
-const pixels = (q, colours, size = 120, time = .4) => q > time ? '' : many(Math.ceil(1920 / size) * Math.ceil(1080 / size), i => { const w = Math.ceil(1920 / size); return rnd(i + 3) > q / time ? box(i % w * size, Math.floor(i / w) * size, size + 1, size + 1, colours[i * 7 % colours.length]) : ''; });
+const pixels = (q, colours, size = 120, time = .4) => q > time ? '' : many(Math.ceil(W / size) * Math.ceil(H / size), i => { const w = Math.ceil(W / size); return rnd(i + 3) > q / time ? box(i % w * size, Math.floor(i / w) * size, size + 1, size + 1, colours[i * 7 % colours.length]) : ''; });
 
 // Stock scenes. In each one the mark has a job. Use a few, and write the rest yourself.
 const scene = {
