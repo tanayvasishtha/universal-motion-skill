@@ -104,10 +104,6 @@ shot('the title', beat(7, 10), q => bg(INK) + say.rise('Made to move.', { c: '#f
 - Use only clips, songs and logos that are yours or that you have a licence for.
 - The flashing check is a rough guide, not a medical test.
 
-## Thanks
-
-We studied other open skills before building this, and learned from how they work: [video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft), [motion-design-skill](https://github.com/LottieFiles/motion-design-skill), [motion-skills](https://github.com/iart-ai/motion-skills), [motion-graphics-skills](https://github.com/charlie947/motion-graphics-skills), [viral-hook-launch](https://github.com/atharvamhaske/viral-hook-launch) and [launch-video-skill](https://github.com/SiddDevZ/launch-video-skill). If you work in React and Remotion, start with video-shotcraft. The ink and heat style was sparked by [an edit from @Oasiszn](https://x.com/Oasiszn/status/2136854556084478020). The code, scenes and sound here are our own.
-
 ## Licence
 
 MIT for the code. The FileGizmo name, robot and screenshots are not covered. Space Grotesk, used in most of the examples, is under the SIL Open Font License.
