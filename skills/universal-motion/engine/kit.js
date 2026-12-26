@@ -1,0 +1,98 @@
+// Drawing helpers and stock scenes. Plain SVG strings on a 1920 x 1080 page, centre 960,540.
+// Keep a 260 x 260 space free at the centre: the mark sits there.
+const TAU = Math.PI * 2;
+const INK = '#0e1514', PAPER = '#fbf6ea', WHITE = '#ffffff';
+let FILM, FONT = 'system-ui, sans-serif';
+const film = f => { FILM = f; FONT = f.font ?? FONT; };
+const shot = (name, frames, draw, more = {}) => ({ name, frames, draw, ...more });
+const rnd = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+const bg = c => `<rect width="1920" height="1080" fill="${c}"/>`;
+const box = (x, y, w, h, c, r = 0, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}" ${more}/>`;
+const dot = (x, y, r, c, more = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${more}/>`;
+const path = (d, c, more = '') => `<path d="${d}" fill="${c}" ${more}/>`;
+const word = (x, y, size, text, c, side = 'middle', more = '') => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${side}" fill="${c}" font-family='${FONT}' font-weight="700" letter-spacing="${-size * .035}" ${more}>${text}</text>`;
+const image = (href, x, y, w, h, r = 0) => `<svg x="${x}" y="${y}" width="${w}" height="${h}"><clipPath id="i${x}_${y}"><rect width="${w}" height="${h}" rx="${r}"/></clipPath><image clip-path="url(#i${x}_${y})" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" href="${href}"/></svg>`;
+const cursor = (x, y, k = 6) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 0v17l4.200-4 2.700 6.300 3-1.300-2.700-6.200H13z" fill="#fff" stroke="${INK}" stroke-width="1.600" stroke-linejoin="round"/>`;
+
+// Lit 3D, without a library. Write scene(p, t): p is the pixel, centre 0,0 and 1 at the top edge, 1.78 at the right.
+// a, b, c and d are the four colours you pass in. Returns an image, so it mixes with everything else.
+const GLSL = `precision highp float; uniform vec2 size; uniform float t; uniform vec3 a, b, c, d;
+float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+mat2 rot(float x) { float s = sin(x), k = cos(x); return mat2(k, -s, s, k); }
+float slab(vec3 p, vec3 h, float r) { vec3 q = abs(p) - h + r; return length(max(q, 0.)) + min(max(q.x, max(q.y, q.z)), 0.) - r; }
+vec3 pick(float n) { n = mod(n, 4.); return n < 1. ? a : n < 2. ? b : n < 3. ? c : d; }
+`;
+let GL; const PROGRAMS = new Map();
+function glsl(code, q, colours) {
+  if (!GL) { const canvas = document.createElement('canvas'); canvas.width = 1920; canvas.height = 1080; GL = canvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: false }); if (!GL) throw new Error('This Chrome has no WebGL.'); GL.bindBuffer(GL.ARRAY_BUFFER, GL.createBuffer()); GL.bufferData(GL.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), GL.STATIC_DRAW); GL.enableVertexAttribArray(0); GL.vertexAttribPointer(0, 2, GL.FLOAT, false, 0, 0); }
+  let p = PROGRAMS.get(code);
+  if (!p) { p = GL.createProgram(); for (const [type, text] of [[GL.VERTEX_SHADER, 'attribute vec2 v; void main() { gl_Position = vec4(v, 0., 1.); }'], [GL.FRAGMENT_SHADER, GLSL + code + '\nvoid main() { vec3 k = vec3(0.); for (int i = 0; i < 2; i++) k += scene((2. * (gl_FragCoord.xy + vec2(.25, .25) * (float(i) * 2. - 1.)) - size) / size.y, t); gl_FragColor = vec4(k / 2. + (hash(dot(gl_FragCoord.xy, vec2(.13, .71)) + t) - .5) * .03, 1.); }']]) { const s = GL.createShader(type); GL.shaderSource(s, text); GL.compileShader(s); if (!GL.getShaderParameter(s, GL.COMPILE_STATUS)) throw new Error(GL.getShaderInfoLog(s)); GL.attachShader(p, s); } GL.bindAttribLocation(p, 0, 'v'); GL.linkProgram(p); PROGRAMS.set(code, p); }
+  GL.useProgram(p); GL.uniform2f(GL.getUniformLocation(p, 'size'), 1920, 1080); GL.uniform1f(GL.getUniformLocation(p, 't'), q);
+  ['a', 'b', 'c', 'd'].forEach((n, i) => GL.uniform3f(GL.getUniformLocation(p, n), ...[1, 3, 5].map(k => parseInt(colours[i].slice(k, k + 2), 16) / 255)));
+  GL.drawArrays(GL.TRIANGLES, 0, 3); return `<image width="1920" height="1080" href="${GL.canvas.toDataURL('image/jpeg', .95)}"/>`;
+}
+// The picture arrives in blocks. Put it last in a shot.
+const pixels = (q, colours, size = 120, time = .4) => q > time ? '' : many(Math.ceil(1920 / size) * Math.ceil(1080 / size), i => { const w = Math.ceil(1920 / size); return rnd(i + 3) > q / time ? box(i % w * size, Math.floor(i / w) * size, size + 1, size + 1, colours[i * 7 % colours.length]) : ''; });
+
+// Stock scenes. In each one the mark has a job. Use a few, and write the rest yourself.
+const scene = {
+  // The two halves of a line, with the mark as the word in between.
+  line: (left, right, c, on, size = 220) => () => bg(on) + word(785, 540 + size * .33, size, left, c, 'end') + word(1135, 540 + size * .33, size, right, c, 'start'),
+  // One line above, one below. For the lines people must read.
+  say: (top, bottom, c, on, size = 150) => () => bg(on) + word(960, 300, size, top, c) + word(960, 890, size, bottom, c),
+  // The subject of a photo.
+  photo: ({ on, sky, sun, hill, near }) => q => bg(on) + `<g transform="rotate(-5 960 540)">${box(454, 74, 1040, 1100, INK, 14, 'opacity=".2"') + box(440, 50, 1040, 1100, WHITE, 14)}<svg x="500" y="110" width="920" height="800">${box(0, 0, 920, 800, sky) + dot(700 + q * 60, 190, 104, sun) + path('M0 610L250 300L430 520L640 250L920 620V800H0z', hill) + path('M0 700C220 560 420 760 620 650S860 610 920 660V800H0z', near)}</svg></g>`,
+  // The label of a record.
+  record: (on, label) => q => bg(on) + dot(960, 540, 620, INK) + many(19, i => `<circle cx="960" cy="540" r="${222 + i * 21}" fill="none" stroke="#2c3a37" stroke-width="${i % 6 ? 3 : 11}"/>`) + `<g transform="rotate(${q * 110 - 28} 960 540)">${path('M960 540L1420 90A640 640 0 0 1 1560 330zM960 540L500 990A640 640 0 0 1 360 750z', '#fff', 'opacity=".1"')}</g>` + dot(960, 540, 188, label),
+  // The frame of a film that is showing now.
+  filmstrip: ([a, b, c]) => q => bg(INK) + [58, 950].map(y => many(17, i => box((i * 130 - q * 260 + 2210) % 2210 - 150, y, 74, 72, WHITE, 16))).join('') + [a, b, c].map((k, i) => box(560 + (i - 1) * 860, 186, 800, 708, k, 26)).join('') + path('M1500 300l330 240-330 240z', INK) + dot(250, 540, 180, WHITE),
+  // The selected cell of a spreadsheet.
+  sheet: (main, pale) => () => bg(WHITE) + many(90, i => { const c = i % 9, r = Math.floor(i / 9), x = 825 + (c - 4) * 270, y = 474 + (r - 4) * 132, k = (c * 7 + r * 3) % 5, hot = c !== 4 && rnd(c * 13 + r * 5) > .7; return box(x, y, 266, 128, hot ? pale : '#f1f5f2') + (c !== 4 ? box(x + 162 - k * 26, y + 52, 70 + k * 26, 24, hot ? main : '#b8c4be', 12) : ''); }) + box(811, 404, 298, 272, WHITE, 8, `stroke="${main}" stroke-width="16"`) + box(1094, 662, 34, 34, main, 4, 'stroke="#fff" stroke-width="7"'),
+  // The quiet middle of a waveform.
+  wave: (on, before, after) => q => bg(on) + many(32, i => { const x = 30 + i * 60; if (Math.abs(x + 17 - 960) < 150) return ''; const h = 90 + 760 * Math.abs(Math.sin(i * 1.7 + q * 7) * Math.cos(i * .6)) * (.45 + rnd(i) * .55); return box(x, 540 - h / 2, 34, h, i < 15 ? before : after, 17); }),
+  // The thing you selected on an empty, see-through page.
+  selected: c => () => bg(WHITE) + many(336, i => { const x = i % 24, y = Math.floor(i / 24); return (x + y) % 2 ? box(x * 80, y * 80 - 20, 80, 80, '#dfe5e2') : ''; }) + `<rect x="740" y="320" width="440" height="440" fill="none" stroke="${c}" stroke-width="12"/>` + [[740, 320], [960, 320], [1180, 320], [740, 540], [1180, 540], [740, 760], [960, 760], [1180, 760]].map(([x, y]) => box(x - 24, y - 24, 48, 48, WHITE, 8, `stroke="${c}" stroke-width="12"`)).join(''),
+  // The photo in a passport.
+  passport: (on, one, two) => q => bg(on) + box(330, 130, 1260, 1100, '#e8dcc3', 40) + many(16, i => `<path d="M330 ${200 + i * 60}q157-50 315 0t315 0t315 0t315 0" fill="none" stroke="#c7b48c" stroke-width="4"/>`) + box(780, 330, 360, 430, WHITE, 16) + word(960, 260, 88, 'PASSPORT', on) + word(960, 900, 60, one.replace(/</g, '&lt;'), '#33405e') + word(960, 985, 60, two.replace(/</g, '&lt;'), '#33405e') + `<g transform="translate(1370 500) rotate(${14 + q * 12})" fill="none" stroke="#ff3b4f" stroke-width="13"><circle r="142"/><circle r="112" stroke-width="5"/><path d="M-60 4l40 42L64-44" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></g>`,
+  // Today, on a calendar.
+  calendar: (on, main) => () => bg(on) + many(35, i => { const c = i % 7, r = Math.floor(i / 7), x = 960 + (c - 3) * 272, y = 540 + (r - 2) * 272, today = c === 3 && r === 2; return box(x - 128, y - 128, 256, 256, today ? main : WHITE, 30) + (today || i > 30 ? '' : word(x - 96, y - 52, 64, i + 1, INK, 'start')); }),
+  // The lamp in a lighthouse.
+  lighthouse: (on, main) => q => bg(on) + `<g transform="rotate(${-7 + q * 14} 960 540)">${path('M960 540L2300 250V830zM960 540L-380 250V830z', '#fff6c9', 'opacity=".9"')}</g>` + path('M812 690H1108L1190 1120H730z', WHITE) + path('M795 790H1127L1147 900H773z', main) + box(770, 672, 380, 44, INK, 8) + box(816, 396, 288, 280, main, 10) + path('M790 398L960 250L1130 398z', INK),
+  // The one lit window in a building at night.
+  window: (on, wall, light) => () => bg(on) + box(300, -40, 1320, 1200, wall) + many(15, i => { const c = i % 5, r = Math.floor(i / 5), x = 960 + (c - 2) * 262, y = 540 + (r - 1) * 350, lit = c === 2 && r === 1; return box(x - (lit ? 128 : 96), y - (lit ? 150 : 126), lit ? 256 : 192, lit ? 300 : 252, lit ? light : on, 10); }),
+  // The middle of a ring of cards. Give 6 to 8 [text, colour] pairs, texts of 5 letters or fewer.
+  cards: (on, list) => q => bg(on) + list.map(([t, c], i) => { const p = (i + .5) / list.length * TAU + q * .3; return `<g transform="translate(${960 + Math.cos(p) * 740} ${540 + Math.sin(p) * 395})">${path('M-98-112H44L98-58V112H-98z', c, `stroke="${c}" stroke-width="22" stroke-linejoin="round"`) + path('M44-112V-58H98z', '#fff', 'opacity=".45"') + word(0, 58, t.length > 3 ? 62 : 76, t, WHITE)}</g>`; }).join(''),
+  // In front of four real screens of the product.
+  screens: (on, files) => q => bg(on) + `<g transform="translate(${-q * 34} 0)">${files.map((f, i) => image(f, i % 2 ? 985 : -145, i < 2 ? -170 : 548, 1100, 688, 26)).join('')}</g>`,
+  // The still centre of a ring of tumbling documents, in 3D. Four paper colours, then the ground.
+  documents: (colours, ground) => q => glsl(`
+    float id; vec3 at; vec3 G = vec3(${[1, 3, 5].map(k => (parseInt(ground.slice(k, k + 2), 16) / 255).toFixed(3))});
+    float map(vec3 p) { float best = 9.; for (int i = 0; i < 9; i++) { float n = float(i), r = n / 9. * 6.2832 + t * .9; vec3 q = p - vec3(cos(r) * 1.3, sin(r) * .72, sin(r * 2. + t) * .3); q.xy *= rot(sin(n * 5.) * .5); q.xz *= rot(.75 * cos(t * 3. + n * 2.)); q.yz *= rot(.6 * sin(t * 2.6 + n * 1.3)); float e = slab(q, vec3(.2, .265, .034), .03); if (e < best) { best = e; id = n; at = q; } } return best; }
+    vec3 scene(vec2 p, float time) { vec3 o = vec3(0., 0., 4.), r = normalize(vec3(p, -4.)), l = normalize(vec3(-.5, .8, .9)); float z = 2.6, e = 1.; for (int i = 0; i < 70; i++) { e = map(o + r * z); if (e < .001 || z > 6.) break; z += e * .85; }
+      if (e > .01) { float s = 1.; vec3 w = o + r * (4.75 / -r.z); for (int i = 1; i < 14; i++) { float k = float(i) * .12; s = min(s, 5. * map(w + l * k) / k); } return G * (.72 + .28 * smoothstep(0., 1., s)) * (1.06 - .1 * dot(p, p) * .4); }
+      vec3 w = o + r * z; map(w); float n = id; vec3 q = at; vec2 h = vec2(.001, 0.); vec3 N = normalize(vec3(map(w + h.xyy) - map(w - h.xyy), map(w + h.yxy) - map(w - h.yxy), map(w + h.yyx) - map(w - h.yyx)));
+      vec3 k = pick(n); if (abs(q.z) > .028 && abs(q.x) < .13) { float y = q.y + .015; if (y > .13 && y < .19) k = q.x < .04 ? vec3(1.) : k; else if (y < .08 && y > -.2 && fract(y * 14.) > .55) k = mix(k, vec3(1.), .75); }
+      float sheen = pow(max(dot(reflect(r, N), l), 0.), 40.), rim = pow(1. - max(dot(N, -r), 0.), 3.); return k * (.5 + .62 * max(dot(N, l), 0.)) + sheen * .55 + rim * .22; }`, q, colours),
+  // The calm square in a city of moving blocks, in 3D.
+  city: colours => q => glsl(`
+    float H(vec2 c) { float m = smoothstep(1.2, 4., length(c)); return .12 + m * (1.05 + .95 * sin(c.x * .9 + t * 7. + hash(c.x * 3. + c.y * 17.) * 3.) * cos(c.y * .7 - t * 4.)); }
+    float map(vec3 p) { vec2 c = floor(p.xz / .5); float e = 9.; for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) { vec2 n = c + vec2(float(x), float(y)); float h = H(n + .5); vec3 q = p - vec3((n.x + .5) * .5, h * .5 - .5, (n.y + .5) * .5); e = min(e, slab(q, vec3(.225, h * .5 + .5, .225), .05)); } return e; }
+    vec3 scene(vec2 p, float time) { vec3 o = vec3(0., 7.2, 5.4), f = normalize(-o), u = normalize(cross(f, vec3(0., 1., 0.))), v = cross(u, f), r = normalize(p.x * u + p.y * v + 3.1 * f), l = normalize(vec3(-.7, .9, .25)); float z = 4., e; for (int i = 0; i < 90; i++) { e = map(o + r * z); if (e < .002) break; z += e * .8; }
+      vec3 w = o + r * z; vec2 h = vec2(.002, 0.); vec3 N = normalize(vec3(map(w + h.xyy) - map(w - h.xyy), map(w + h.yxy) - map(w - h.yxy), map(w + h.yyx) - map(w - h.yyx))); vec2 c = floor(w.xz / .5);
+      float s = 1.; for (int i = 1; i < 16; i++) { float k = float(i) * .13; s = min(s, 6. * map(w + N * .02 + l * k) / k); } s = clamp(s, 0., 1.); float n = floor(hash(c.x * 7.3 + c.y * 3.1) * 4.);
+      return pick(n) * (.36 + .3 * max(N.y, 0.) + .55 * s * max(dot(N, l), 0.)) + pow(max(dot(reflect(r, N), l), 0.), 30.) * s * .3; }`, q, colours),
+  // The light at the end of a tunnel of cut paper, in 3D.
+  tunnel: colours => q => glsl(`
+    float edge(vec2 p, float s) { vec2 e = abs(p) - s * .72; return length(max(e, 0.)) + min(max(e.x, e.y), 0.) - s * .28; }
+    vec3 scene(vec2 p, float time) { float go = t * 5., from = floor(go), f = fract(go), shade = 0.; vec3 light = vec3(1., .97, .88);
+      for (int i = 0; i < 15; i++) { float k = float(i) - f, n = from + float(i), s = 2.5 / (1. + max(k + .6, .02) * .52); vec2 e = p * rot(n * .13); float gap = edge(e, s); if (gap > 0.) { vec2 g = vec2(.004, 0.); vec2 N = normalize(vec2(edge(e + g, s) - gap, edge(e + g.yx, s) - gap)) * rot(-n * .13); float lip = smoothstep(.022 * s, 0., gap); vec3 c = pick(n) * mix(1.02, .62, float(i) / 15.); c *= 1. - .62 * shade; return mix(c + lip * (.12 + .3 * max(dot(N, vec2(.5, -.8)), 0.)), light, smoothstep(9., 15., float(i)) * .5); } shade = max(shade * .35, exp(gap * 9. / s)); }
+      return light * (1. - .3 * shade); }`, q, colours),
+  // Somebody tries to drag the mark away. The band stretches, shakes and snaps. The mark does not care.
+  tug: (label, answer, c, on, band = '#ffd21f', slip = .85) => q => { const free = q > slip, p = Math.min(1, q / slip), ease = 1 - (1 - p) ** 2.4, k = Math.max(0, q - slip), shake = free ? 0 : Math.sin(q * 110) * 9 * p * p, x = 1090 + ease * 300 + k * 2600, y = 560 - k * 900 + shake, thick = 74 - ease * 50, back = Math.max(0, 1 - k * 9);
+    return bg(on) + `<rect x="1340" y="170" width="480" height="740" rx="44" fill="none" stroke="${c}" stroke-width="12" stroke-dasharray="46 34"/>` + path('M1545 420v-90h-70l105-125 105 125h-70v90z', c) + word(1580, 830, 104, label, c)
+      + (free ? (back ? `<path d="M1050 540L${1050 + 340 * back} ${540 + Math.sin(k * 90) * 60 * back}" stroke="${band}" stroke-width="${70 - 40 * back}" stroke-linecap="round"/>` : '') : `<path d="M1040 540L${x + 14} ${y + 14}" stroke="${band}" stroke-width="${thick}" stroke-linecap="round"/>`)
+      + `<g transform="rotate(${k * 700} ${x + 40} ${y + 60})">${cursor(x, y, 9)}</g>` + (free && k > .12 ? word(770, 606, 200, answer, c, 'end') : ''); },
+  // Name, one line, address. Lines arrive one after another.
+  end: (name, line, url, c, on, accent = c) => q => bg(on) + word(960, 838, 170, name, c) + (q > .35 ? word(960, 916, 50, line, c, 'middle', 'style="font-weight:500;letter-spacing:-1px"') : '') + (q > .7 ? word(960, 1002, 52, url, accent) : ''),
+};

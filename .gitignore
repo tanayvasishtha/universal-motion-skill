@@ -1,0 +1,6 @@
+out/
+index.html
+kit.js
+play.js
+!skills/universal-motion/engine/*
+.DS_Store

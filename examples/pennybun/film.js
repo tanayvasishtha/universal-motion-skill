@@ -1,0 +1,19 @@
+// A made-up bakery. Its bun costs the same every day, so the bun never moves.
+const CRUST = '#c9762b', BUTTER = '#ffd76a', TOMATO = '#e8472b', NIGHT = '#1d2a4a', SAGE = '#5f8f6b', SKY = '#9fd3e6';
+
+const bun = q => { const steam = q === null ? 0 : q; return (steam ? many(3, i => `<path d="M${-46 + i * 46} ${-112 - (steam * 40 + i * 13) % 50}q16-18 0-36t0-36" fill="none" stroke="${CRUST}" stroke-width="10" stroke-linecap="round" opacity="${Math.min(.95, steam)}"/>`) : '')
+  + `<circle r="108" fill="#fff"/><path d="M-82 30C-82-34-44-66 0-66S82-34 82 30C82 52 60 58 0 58S-82 52-82 30z" fill="${CRUST}"/><path d="M-44-14l22 30M-6-26l22 30M32-20l20 28" stroke="${BUTTER}" stroke-width="12" stroke-linecap="round"/>`; };
+
+const plate = () => bg(TOMATO) + many(24 * 14, i => (i % 24 + Math.floor(i / 24)) % 2 ? box(i % 24 * 80, Math.floor(i / 24) * 80, 80, 80, '#fff', 0, 'opacity=".9"') : '') + dot(960, 540, 400, WHITE) + dot(960, 540, 300, '#eef0ee');
+const oven = () => bg(NIGHT) + box(420, 90, 1080, 900, '#39456a', 50) + box(520, 240, 880, 600, INK, 40) + `<ellipse cx="960" cy="560" rx="400" ry="250" fill="#ff8b2b"/>` + many(6, i => box(560 + i * 152, 700, 60, 14, '#8893b5', 7)) + many(4, i => dot(620 + i * 226, 165, 34, WHITE));
+const scale = () => bg(SAGE) + box(620, 672, 680, 46, INK, 23) + box(900, 710, 120, 120, INK) + path('M640 1080L720 820H1200L1280 1080z', WHITE) + dot(960, 950, 88, BUTTER) + path('M952 950L960 880L968 950z', TOMATO);
+const prices = q => bg(INK) + [['RENT', 210], ['MILK', 380], ['BUS', 700], ['COFFEE', 880]].map(([t, y], i) => word(560, y + 34, 120, t, WHITE, 'end') + `<g transform="translate(1320 ${y - q * (30 + i * 14)})">${path('M0 40L70-50L140 40H95V90H45V40z', TOMATO)}</g>`).join('');
+
+film({
+  font: 'Georgia, serif', mark: bun, tune: { root: 220, notes: [0, 2, 4, 2, 5, 4, 7, 5, 4, 2, 0, 4] },
+  shots: [
+    shot('one bun', 18, scene.line('One', 'bun.', INK, PAPER)), shot('plate', 10, plate), shot('oven', 10, oven), shot('scale', 10, scale), shot('photo', 10, scene.photo({ on: BUTTER, sky: SKY, sun: TOMATO, hill: CRUST, near: SAGE })), shot('window', 11, scene.window(NIGHT, '#8a4b2b', BUTTER)), shot('today', 12, scene.calendar(SAGE, BUTTER)), shot('lighthouse', 12, scene.lighthouse(NIGHT, TOMATO)),
+    shot('prices climb', 42, prices, { thump: true }), shot('it all went up', 36, scene.say('Everything', 'went up.', WHITE, TOMATO, 170), { thump: true }), shot('we did not', 36, scene.say('Our bun', "didn't.", INK, BUTTER, 170), { thump: true }),
+    shot('end', 78, scene.end('Penny Bun', 'Same price as yesterday.', 'an imaginary bakery', INK, PAPER, TOMATO), { alive: true }),
+  ],
+});
