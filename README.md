@@ -2,7 +2,7 @@
 
 **Ask your coding agent for a video. Get one worth posting.**
 
-![Ten styles in sixteen seconds](videos/reel.webp)
+![Ten styles in twenty seconds](videos/reel.webp)
 
 The lamp, the storm, the planets, the coffee, the light on all of them and the music are made in code. No footage, no templates, no video editor. The one screenshot is a real page. [Watch it with sound](videos/reel.mp4).
 
@@ -22,6 +22,10 @@ Ask for one by name, or say what you need and it picks for you.
 | **[Cinematic edit](skills/cinematic-edit-video/SKILL.md)**<br>Your clips, or painted scenes, cut to a beat<br>![Storm](videos/storm.webp)<br>[watch](videos/storm.mp4) | **[Pencil explainer](skills/pencil-explainer-video/SKILL.md)**<br>A line that draws the answer<br>![Why is the sky blue?](videos/sky.webp)<br>[watch](videos/sky.mp4) |
 | **[Pixel game](skills/pixel-art-video/SKILL.md)**<br>An old video game about something real<br>![Monday](videos/monday.webp)<br>[watch](videos/monday.mp4) | **[Logo motion](skills/logo-motion-video/SKILL.md)**<br>The logo never moves. The world does<br>![He never moved](videos/filegizmo.webp)<br>[watch](videos/filegizmo.mp4) |
 
+**[Play](videos/play.mp4)** is one play button in fourteen materials, cut to a drop. Nothing in it was filmed, and the letters it is made of are the code that draws it.
+
+![Play](videos/play.webp)
+
 **[Goodnight](videos/goodnight.mp4)** is one shape from start to finish, without a single cut. When the button turns off the music in the house, the music in the film stops too.
 
 ![Goodnight](videos/goodnight.webp)
@@ -40,6 +44,7 @@ Two more to watch: [moths, moons and an eclipse](videos/moth.mp4), and [an imagi
 
 Most tools put a loop under the pictures. Here the music is written to the film, shot by shot, so it does what the picture does:
 
+- **[Play](videos/play.mp4)** climbs, stops dead, then drops, with a new picture on every hit.
 - **[Goodnight](videos/goodnight.mp4):** a button turns off the music in the house, and the film goes silent.
 - **[Tidewise](videos/tidewise.mp4):** the sea covers the page, and the tune carries on under water.
 - **[Why is the sky blue?](videos/sky.mp4)** ends its question one note short. The answer takes the last step.
@@ -49,15 +54,16 @@ Most tools put a loop under the pictures. Here the music is written to the film,
 
 It is all made in code, so there is nothing to license:
 
-- **Fourteen bands**, from strings in a great hall to a jazz club, a music box and an old games machine
-- **Chords that change on the cut**, energy for every shot, and a silence before the big moment
-- **Instruments that things on screen can play**, always in key, and thirty-eight effects
+- **Fifteen bands**, from a hard drop and strings in a great hall to a jazz club, a music box and an old games machine
+- **Chords that change on the cut**, that climb, stop dead and drop with the picture
+- **Instruments that things on screen can play**, always in key, and thirty-nine effects
 - **Mixed and mastered for you**, at the loudness video sites play at
 - **Or your own song.** It finds the beat, so the cuts can land on it
 
 ## What makes it look expensive
 
 - **Real light.** Objects, glass, water and planets are lit for every pixel, with reflections and soft shadows.
+- **Any material.** Give it a logo, and it can be dust, dots, letters, fur, shards, metal, fire or a lit up office block.
 - **Print.** Any painted scene in woven squares like an old screen, or in dots like a newspaper, in your own colours.
 - **Camera blur.** Fast moves are drawn six times inside each frame, like an open shutter.
 - **An idea first.** The guide makes your agent find one only your product could own, then checks every shot against it.

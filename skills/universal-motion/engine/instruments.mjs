@@ -75,6 +75,8 @@ export function studio(length, { room = 'hall', beat = .5, low = 48 } = {}) {
   const drum = {
     kick: (t, gain = .8, f = low) => { let a = 0; const tap = air(3000, 1, .9); kicks.push([t, gain]); voice(kit, t, .42, s => { a += TAU * (f + 120 * Math.exp(-32 * s) + 260 * Math.exp(-150 * s)) / RATE; return Math.tanh(1.4 * Math.sin(a)) * env(s, .001, 8) + tap(s) * .12 * Math.exp(-s * 280); }, { gain: gain * .9 }); },
     snare: (t, gain = .35) => { const n = air(2400, 1, .9), top = air(5200, 2, 1); voice(kit, t, .3, s => n(s) * env(s, .001, 17) * 1.1 + top(s) * .25 * env(s, .001, 24) + .5 * Math.sin(TAU * 185 * s) * env(s, .001, 26), { gain, wet: .16 }); },
+    // A kick that is also the bass: it falls a long way, growls, and pushes everything else out of its way.
+    slam: (t, gain = .8, f = low, time = .36) => { let a = 0; const tap = air(2400, 1, .8); kicks.push([t, gain * 1.2, .82, time]); voice(kit, t, time, s => { a += TAU * f * (1 + 2.6 * Math.exp(-13 * s) + 5 * Math.exp(-90 * s)) / RATE; const x = Math.sin(a) + .25 * Math.sin(2 * a + .4); return Math.tanh(3.2 * x) * .8 * Math.min(1, s / .001) * Math.min(1, (time - s) / .09) * Math.exp(-s * 1.6) + tap(s) * .3 * Math.exp(-s * 160); }, { gain }); },
     clap: (t, gain = .3) => { const n = air(1500, 1, .6); voice(kit, t, .3, s => n(s) * (s < .03 ? Math.exp(-(s % .011) * 260) : Math.exp(-(s - .03) * 17)), { gain: gain * 1.5, wet: .25 }); },
     snap: (t, gain = .25) => { const n = air(2300, 1, .28); voice(kit, t, .2, s => n(s) * (s < .012 ? .4 * Math.exp(-s * 300) : Math.exp(-(s - .012) * 46)), { gain, wet: .4, pan: -.15 }); },
     hat: (t, gain = .1, fall = 60) => { const n = air(7400, 2, 1); voice(kit, t, 6 / fall, s => n(s) * env(s, .001, fall), { gain, pan: .25 }); },
@@ -96,6 +98,8 @@ export function studio(length, { room = 'hall', beat = .5, low = 48 } = {}) {
     rise: (t, g) => { const n = air(s => 300 + 4200 * (s / 1.4) ** 3, 1, .5); voice(effects, t - 1.4, 1.4, s => n(s) * (s / 1.4) ** 3, { gain: .4 * g, wet: .3 }); },
     // The chord played backwards: it grows out of nothing and stops dead on the moment.
     swell: (t, g, _, { f, time = 1.6 }) => { f.forEach((hz, i) => voice(effects, t - time, time, s => { let v = 0; for (let h = 1; h < 7 && hz * h < 7000; h++) v += Math.sin(TAU * hz * h * s + i) * Math.exp((s - time) * (1 + h * 1.1)) / h; return v * Math.min(1, s / .2); }, { gain: .11 * g, wet: .35, pan: (i % 3 - 1) * .6 })); },
+    // Drums that run faster and faster into the moment.
+    roll: (t, g, _, { time = .7, hits = 6 }) => aside(() => { for (let k = 0; k < hits; k++) { const p = k / hits; drum.tom(t - time * (1 - p) ** 1.35, (.22 + .4 * p) * g, low * (1.6 + p * 1.2)); drum.kick(t - time * (1 - p) ** 1.35, (.25 + .45 * p) * g); } }),
     hit: (t, g) => { let a = 0; const n = air(s => 900 * Math.exp(-3 * s) + 90, 0, 1), top = air(2600, 1, .9); kicks.push([t, .8 * g]); voice(effects, t, 1.8, s => { a += TAU * low * (.75 + 1.5 * Math.exp(-12 * s)) / RATE; return Math.tanh(1.5 * Math.sin(a)) * env(s, .003, 2.6) + 1.1 * n(s) * env(s, .001, 5) + top(s) * .3 * Math.exp(-s * 60); }, { gain: .68 * g, wet: .5 }); },
     // Light coming on: the chord, warm and very soft, for as long as it shines.
     glow: (t, g, time, { f }) => f.forEach((hz, i) => [-1, 1].forEach(side => voice(effects, t, time, s => (Math.sin(TAU * hz * (1 + side * .0016) * s) + .4 * Math.sin(TAU * hz * 2.001 * s + i) * (.6 + .4 * Math.sin(s * (1.3 + i * .4)))) * held(s, time, Math.min(.5, time / 3), .6), { gain: .045 * g, pan: side * .6, wet: .5 }))),
@@ -153,7 +157,12 @@ export function studio(length, { room = 'hall', beat = .5, low = 48 } = {}) {
    * The mix engineer. volume and top are curves over the whole film for the music: how loud, and the highest pitch let through.
    * parts are the shots, each with how loud its music should be next to the loudest one: the fader is moved until it is.
    */
-  const mix = ({ volume, top, parts = [], warm = 0 }) => {
+  /** Moves the pitch of a stretch of sound and keeps its length: two short pieces of tape take turns, each fading in as the other fades out. */
+  const shift = (o, from, to, ratio) => { const long = Math.round(.085 * RATE), start = Math.max(0, from - long), was = o.slice(start, to); let p = 0; for (let i = Math.max(0, from); i < Math.min(size, to); i++) { const r = ratio(i); p += (r - 1) / long; p -= Math.floor(p); let v = 0; for (const h of [p, (p + .5) % 1]) { const at = i - start - (1 - h) * long, k = Math.floor(at), part = at - k; v += Math.sin(Math.PI * h) ** 2 * ((was[k] ?? 0) * (1 - part) + (was[k + 1] ?? 0) * part); } o[i] = v; } };
+  const mix = ({ volume, top, parts = [], warm = 0, bends = [], gaps = [] }) => {
+    for (const b of bends) for (const pair of [music, hall, repeat]) for (const o of pair) shift(o, Math.round(b.from * RATE), Math.round(b.to * RATE), i => 2 ** (b.at(i / RATE) / 12));
+    // A dead stop: nothing at all is heard, and the room forgets what was in it.
+    const off = new Uint8Array(size); for (const [a, b] of gaps) off.fill(1, Math.max(0, Math.round(a * RATE)), Math.round(b * RATE));
     // Muffled before the room, and turned down before it too, so the room keeps ringing when the music stops. The fader is set by what is left after muffling.
     const step = 64, blocks = Math.ceil(size / step), dulled = Float32Array.from({ length: blocks }, (_, k) => { const hz = top(k * step / RATE); return hz >= 16000 ? 1 : 1 - Math.exp(-TAU * hz / RATE); });
     if (dulled.some(k => k < 1)) for (const pair of [music, drums, hall, repeat]) for (const o of pair) { let a = 0, b = 0; for (let i = 0; i < size; i++) { const k = dulled[i / step | 0]; a += k * (o[i] - a); b += k * (a - b); if (k < 1) o[i] = b; } }
@@ -162,18 +171,19 @@ export function studio(length, { room = 'hall', beat = .5, low = 48 } = {}) {
     for (const pair of [music, drums, hall, repeat]) for (const o of pair) for (let i = 0; i < size; i++) o[i] *= fader[i];
     // The repeats: three quarters of a beat apart, side to side, each duller than the last.
     const gap = Math.round(beat * .75 * RATE), lines = [new Float32Array(gap), new Float32Array(gap)], soft = [0, 0], thin = [0, 0];
-    for (let i = 0, p = 0; i < size; i++, p = (p + 1) % gap) { const l = lines[0][p], r = lines[1][p]; [l, r].forEach((v, s) => { soft[s] += .28 * (v - soft[s]); thin[s] += .03 * (soft[s] - thin[s]); }); lines[0][p] = (repeat[0][i] + repeat[1][i]) * .6 + (soft[1] - thin[1]) * .42; lines[1][p] = (soft[0] - thin[0]) * .62; for (const s of [0, 1]) { const v = s ? r : l; music[s][i] += v * .7; hall[s][i] += v * .25; } }
+    for (let i = 0, p = 0; i < size; i++, p = (p + 1) % gap) { if (off[i]) { lines[0][p] = lines[1][p] = 0; continue; } const l = lines[0][p], r = lines[1][p]; [l, r].forEach((v, s) => { soft[s] += .28 * (v - soft[s]); thin[s] += .03 * (soft[s] - thin[s]); }); lines[0][p] = (repeat[0][i] + repeat[1][i]) * .6 + (soft[1] - thin[1]) * .42; lines[1][p] = (soft[0] - thin[0]) * .62; for (const s of [0, 1]) { const v = s ? r : l; music[s][i] += v * .7; hall[s][i] += v * .25; } }
     // The room: eight paths of different length that feed each other and lose their top as they go round.
     const [big, seconds, level] = ROOMS[room], wet = bus(), paths = [1427, 1777, 1973, 2099, 2539, 2843, 3257, 3517].map(n => { const n2 = Math.round(n * big); return { line: new Float32Array(n2), keep: 10 ** (-3 * n2 / RATE / seconds), low: 0, p: 0 }; }), spread = [[113, 337], [131, 359]].map(d => d.map(n => ({ line: new Float32Array(n), p: 0 }))), cut = [0, 0], wait = Math.round((.006 + .014 * big) * RATE);
     const come = [0, 0];
     for (let i = 0; i < size; i++) {
-      for (let s = 0; s < 2; s++) { let x = i < wait ? 0 : hall[s][i - wait] + far[s][i - wait]; cut[s] += .021 * (x - cut[s]); x -= cut[s]; for (let n = 0; n < 2; n++) { const d = spread[s][n], v = d.line[d.p], y = x + v * .6; d.line[d.p] = y; if (++d.p === d.line.length) d.p = 0; x = v - y * .6; } come[s] = x; }
+      for (let s = 0; s < 2; s++) { let x = i < wait || off[i - wait] ? 0 : hall[s][i - wait] + far[s][i - wait]; cut[s] += .021 * (x - cut[s]); x -= cut[s]; for (let n = 0; n < 2; n++) { const d = spread[s][n], v = d.line[d.p], y = x + v * .6; d.line[d.p] = y; if (++d.p === d.line.length) d.p = 0; x = v - y * .6; } come[s] = x; }
       let sum = 0; for (let n = 0; n < 8; n++) { const q = paths[n]; q.low += .42 * (q.line[q.p] - q.low); sum += q.low; } sum *= .25;
-      for (let n = 0; n < 8; n++) { const q = paths[n]; wet[n % 2][i] += q.low * (n % 4 < 2 ? .5 : -.5); q.line[q.p] = come[n % 2] * .6 + (q.low - sum) * q.keep; if (++q.p === q.line.length) q.p = 0; }
+      for (let n = 0; n < 8; n++) { const q = paths[n]; wet[n % 2][i] += q.low * (n % 4 < 2 ? .5 : -.5); q.line[q.p] = off[i] ? 0 : come[n % 2] * .6 + (q.low - sum) * q.keep; if (++q.p === q.line.length) q.p = 0; }
     }
     // The music makes way for each kick. That is the breathing in electronic music.
-    const dip = new Float32Array(size).fill(1); for (const [t, g] of kicks) for (let i = Math.round(t * RATE), n = 0; n < .22 * RATE && i < size; n++, i++) if (i >= 0) dip[i] = Math.min(dip[i], 1 - .42 * Math.min(1, g) * (1 - n / (.22 * RATE)) ** 1.5);
+    const dip = new Float32Array(size).fill(1); for (const [t, g, deep = .42, time = .22] of kicks) for (let i = Math.round(t * RATE), n = 0; n < time * RATE && i < size; n++, i++) if (i >= 0) dip[i] = Math.min(dip[i], 1 - deep * Math.min(1, g) * (1 - n / (time * RATE)) ** 1.5);
     const out = [0, 1].map(s => Float32Array.from(wet[s], (v, i) => music[s][i] * dip[i] + Math.tanh(drums[s][i] * 1.15) * .95 + effects[s][i] + v * level * (.5 + .5 * dip[i])));
+    if (gaps.length) for (const o of out) { let v = 1; for (let i = 0; i < size; i++) { v += (off[i] ? .02 : .2) * (1 - off[i] - v); o[i] *= v; } }
     // Rumble below 28 Hz only eats headroom. Then every film ends up about as loud as the next.
     for (const o of out) { let a = 0; for (let i = 0; i < size; i++) { a += .0037 * (o[i] - a); o[i] -= a; } }
     // Mastering. Four bands are weighed and nudged towards the balance of a finished record, so it also works on a phone. warm keeps soft music soft.

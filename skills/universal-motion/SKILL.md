@@ -65,6 +65,8 @@ The style's starter already has a size, so change it if they asked for another. 
 
 **Spend it once.** One hero in each picture. One huge thing in a film, with small and quiet things around it. Hold almost still and silent for about a second before the big moment, with `music: 0`, and the moment feels twice as big. A held picture still breathes: light, grain, a slow drift.
 
+**The end is a poster.** People pause there, share it and copy the address from it, so it gets as much work as the big moment. The name is the hero, something from the film becomes part of it, and there is light, depth and a slow drift. The address is large enough to read on a phone and stays for at least 2.5 seconds. White words on flat black are a placeholder. `examples/play` turns its play button into the V of the name and lets it light the page.
+
 **Never put these on screen:** a name or label in the corner, scene counters, time codes, corner brackets, progress bars, a headline on the left with a card on the right, a stat card with a made-up number, three one-word sentences in a row. They are what a film looks like when nobody decided anything.
 
 **Everything is worked out from `q`.** No timers, no `Math.random()`: use `rnd(n)`. Then any frame can be drawn alone and always looks the same.
@@ -75,7 +77,8 @@ What is in the kit:
 - **Sights**, `sights.js`: ready painted scenes for those looks, from a stormy sea to a planet. `references/edit.md` lists them.
 - **3D studio**, `sights.js`: `glsl(studio({ shape, colour, shine, side, glow }), q, colours)` lights any object in a dark room, with a table that mirrors it. Read the comment above it.
 - **By hand**, `handmade.js`: `pen.line` `pen.scribble` `pen.tremble` for pencil, `paper.sheet` `paper.round` `paper.torn` `paper.grain` for cut paper, `pixel(g => ...)` for big pixels, with `g.fade` for skies.
-- **Sound**, `sound.mjs`: fourteen bands that follow the film, and instruments and effects that things on screen can play. See step 3.
+- **Sound**, `sound.mjs`: fifteen bands that follow the film, and instruments and effects that things on screen can play. See step 3.
+- **One shape in any material**, `matter.js`: `matter(path, { as: 'dust' })` makes a solid out of an SVG path, in dust, dots, letters, lines, fur, shards or tiles. It turns in space, and `loose` blows it apart or brings it together.
 - **Type**, `moves.js`: `say.rise`, `say.drop`, `say.swap`, `say.marker`, `say.strike`. Lines shrink to fit the page.
 - **Numbers**: `show.count`, `show.chart` (bars that become a line).
 - **Product**: `ui.screen` (3D camera over a screenshot), `ui.phone` (a phone to draw on when there is none), `ui.grow`, `ui.type`, `ui.click`.

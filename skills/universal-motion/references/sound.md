@@ -26,6 +26,7 @@ film({ tune: { style: 'folk', bpm: 104, root: 208 } })
 | `neon` | electric, opens like a door | reveals, technology | 110 to 124 |
 | `pulse` | bright and even | product films | 108 to 122 |
 | `house` | late, stylish, simple | fashion, design, modern brands | 116 to 124 |
+| `rush` | hard and fast, a kick that is the bass, everything ducks under it | drops, quick cuts, tech with an edge | 140 to 160 |
 | `drive` | a heartbeat, low strings that never stop | edits, tension | 100 to 130 |
 | `cinema` | strings in a great hall, huge drums | stories, trailers | 72 to 100 |
 | `beat` | broken drums, deep sliding bass | moving words, sport | 84 to 112 |
@@ -53,6 +54,8 @@ shot('it opens', beat(4, 8), draw, { music: { energy: 3, chord: 5, muffle: [300,
 | `energy` | 0 silence, 1 held notes, 2 bass and tune, 3 drums (the normal one), 4 everything. `music: 1` is short for it |
 | `chord` | A step of the scale. It changes **on the cut**, which is what makes a cut feel meant. A list shares the shot: `[5, 3]` |
 | `muffle` | The highest pitch let through, in Hz. 250 is under water or behind a door. `[250, 20000, .8]` opens it in .8 seconds |
+| `bend` | The whole chord climbs or sinks, in semitones: `7`, or `[0, 7, seconds]` |
+| `stop` | The last part of the shot, in seconds, is dead silent. Even the echo is gone |
 | `volume` | 1 is normal. Also `[from, to, seconds]` |
 | `lead` | A tune for this shot (below). `null` keeps the film's own tune out |
 | `style`, `mood`, `key` | Another band, another scale, or this many semitones up, for this shot |
@@ -60,6 +63,21 @@ shot('it opens', beat(4, 8), draw, { music: { energy: 3, chord: 5, muffle: [300,
 **Draw the shape first.** Write one number for each shot, such as `1 1 2 0 4 3 2`, and look at it. A flat line is a loop. A good one has a low start, a real silence or near silence just before the big moment, one 4, and a soft landing.
 
 `{ thump: true }` is a hit on the cut. The drums hold their breath before it, a chord swells into it, and the bar begins again there. After silence there is no swell, only the hit.
+
+**The drop.** This is how the hardest launch films are built, and it takes six shots:
+
+```js
+shot('hold', 24, draw, { music: { energy: 1, volume: 1.6 } })                                    // one low chord
+shot('hit', 24, draw, { thump: true, music: { energy: 1, volume: 1.8 } })                       // a hit, and the chord hangs
+shot('climb', 24, draw, { music: { energy: 2, chord: 5, bend: [0, 9, .6], stop: .18 } })        // everything rises, then nothing
+shot('roll', 24, draw, { music: 0, sound: [['roll', .76, { time: .72 }]] })                     // drums run into the next hit
+shot('say it', 78, draw, { thump: true, music: { energy: 1, muffle: [12000, 900] } })           // space for one sentence, then { stop: .2 }
+shot('drop', 24, draw, { thump: true, music: 3 })                                               // a new picture on every beat
+```
+
+Later let the bass fall away for four beats, climb again with `bend: [0, 5]`, stop for a tenth of a second, and drop once more at energy 4. **The picture goes black where the sound stops.** The silence is what makes the drop hit, so never fill it.
+
+**The even bed.** For a film with words or voices over real clips, do the opposite: `calm` or `cinema` at energy 2 from start to end, no drop, one swell near the close, and small true sounds under each clip. The words are the drums.
 
 **In a major scale**, chords 0, 3 and 4 are bright, 1 and 5 are tender, and 4 wants to go home to 0. **In a minor scale**, 0 and 3 are dark, 2 and 5 are hope. End dark films on 2 or 5 and they end with light. Put the best chord change on the best cut.
 
@@ -80,14 +98,14 @@ Each mark is half a beat. A number is a step of the scale (0 is home, 7 is home 
 **Any instrument can be played by something on screen**, always in key: leaves fall as falling notes, dots land as a rising run. Work the times out from the same numbers the drawing uses: `HITS.map(t => ['box', t, { note: 7 }])`. `note` is a step of the scale, or a list. `tone` is a note of the chord playing at that moment, so it always fits. Also `gap`, `time`, `gain`, `octave`, `pan` (-1 to 1) and `echo`. These play even when the music is at 0.
 
 - **Instruments:** `piano` `keys` `mallet` `vibes` `bell` `box` (music box) `string` (plucked) `flute` `pluck` `pulse` `bow` (short strings) `strings` `choir` `brass` `saws` `pad` `bass` `sub` `upright` `triangle`
-- **Drums:** `kick` `snare` `clap` `snap` `hat` `shaker` `brush` `rim` `wood` `tom` `taiko` `stomp` `crash`
-- **Moves:** `whoosh` `rise` `swell` (a chord backwards, ends on the moment) `hit` `slide` (a tone that travels from the first note to the last) `paper` `pencil`
+- **Drums:** `kick` `slam` (a kick that is the bass) `snare` `clap` `snap` `hat` `shaker` `brush` `rim` `wood` `tom` `taiko` `stomp` `crash`
+- **Moves:** `whoosh` `rise` `swell` (a chord backwards, ends on the moment) `roll` (drums that run faster into the moment) `hit` `slide` (a tone that travels from the first note to the last) `paper` `pencil`
 - **Things:** `click` `switch` `notch` `typing` `tick` `clock` `shutter` `ding` `shimmer` `spoon` `creak` `horn` `glow` (light, as a chord)
 - **Weather and water:** `rain` `sea` `wave` `splash` `deep` `wind` `thunder` `fire`
 - **Living:** `birds` `crickets` `wings` `step` `whisper`
 - **Games and dust:** `coin` `jump` `zap` `burst` `crackle`
 
-`whoosh` peaks on the moment you give, and `rise` and `swell` end on it. Weather, `typing`, `pencil`, `clock` and held notes last until the shot ends, unless you give a `time`.
+`whoosh` peaks on the moment you give, and `rise`, `swell` and `roll` end on it. Weather, `typing`, `pencil`, `clock` and held notes last until the shot ends, unless you give a `time`.
 
 ## 6. Look at it
 

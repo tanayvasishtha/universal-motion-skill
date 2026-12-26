@@ -2,6 +2,7 @@
 //
 //   film({ tune: { style: 'folk', bpm: 104, root: 208, lead: { play: 'flute', line: '4 . 5 7 - . 5 4' } } })
 //   shot('open', 40, draw, { music: 1 })                                   energy: 0 silence, 1 held notes, 2 bass and tune, 3 drums, 4 everything
+//   shot('up', 40, draw, { music: { bend: 7, stop: .2 } })                 the whole chord climbs, then nothing at all, then the next shot hits
 //   shot('sink', 40, draw, { music: { chord: 5, muffle: [16000, 300] } })  the chord changes on the cut, and the sound goes under water
 //   shot('leaf', 40, draw, { sound: [['box', .4, { note: [7, 5, 4, 2], gap: .15 }], ['wind', 0, .5]] })   what is on screen plays, in key
 //
@@ -12,7 +13,7 @@ const FPS = 30, MAJOR = [0, 2, 4, 5, 7, 9, 11], MINOR = [0, 2, 3, 5, 7, 8, 10], 
 /** The energy a part waits for. Tunes and basses that are not named here wait for 2, and drums for 3. */
 const NEEDS = { pad: 1, strings: 1, saws: 1, choir: 1, brass: 4 };
 /** How loud each instrument is when something on screen plays it. */
-const LOUD = { mallet: .24, string: .3, keys: .17, piano: .22, bell: .1, box: .15, vibes: .16, flute: .1, pluck: .14, pulse: .1, bow: .13, pad: .06, strings: .07, saws: .05, choir: .08, brass: .11, bass: .32, sub: .42, upright: .36, triangle: .28, kick: .8, snare: .35, clap: .3, snap: .26, hat: .1, shaker: .09, brush: .13, rim: .2, wood: .2, tom: .5, taiko: .7, stomp: .65, crash: .1 };
+const LOUD = { mallet: .24, string: .3, keys: .17, piano: .22, bell: .1, box: .15, vibes: .16, flute: .1, pluck: .14, pulse: .1, bow: .13, pad: .06, strings: .07, saws: .05, choir: .08, brass: .11, bass: .32, sub: .42, upright: .36, triangle: .28, kick: .8, slam: .8, snare: .35, clap: .3, snap: .26, hat: .1, shaker: .09, brush: .13, rim: .2, wood: .2, tom: .5, taiko: .7, stomp: .65, crash: .1 };
 /** How loud the music of a shot is, next to a shot where everybody plays. The fader is moved to match, so energy is always heard. */
 const WANT = [0, .36, .62, 1, 1.18];
 const HELD = ['pad', 'strings', 'saws', 'choir', 'brass', 'flute'];
@@ -115,6 +116,15 @@ const STYLES = {
     beats(1, (t, n) => { drum.kick(t, .75); drum.hat(t + beat / 2, .07, 36); if (n % 2) drum.clap(t, .17); });
     last.c.forEach((k, i) => { play.saws(last.t, hz(k), .045, last.time, { open: [4200, 500], wet: .7 }); play.bell(last.t + i * .09, hz(k) * 2, .045, 2.6, { pan: i * .4 - .4, echo: .4 }); }); play.sub(last.t, hz(last.c[0]) / 4, .42, 1.8);
   } },
+  // Hard and fast: a kick that is the bass, and a dark chord that ducks under every hit. It is made of drops, so give it silence to drop out of.
+  rush: { scale: MINOR, root: 208, chords: [0, 0, 5, 3], room: 'hall', go({ play, drum, beat, bars, beats, each, last, hz, low }) {
+    const deep = k => { let f = hz(k); while (f > 66) f /= 2; return f; };
+    bars(b => { b.v.forEach((k, i) => { play.saws(b.t, hz(k), .036, b.time, { open: [1100 + (b.n % 4) * 350, 1500 + (b.n % 4) * 450], wet: .5 }); play.choir(b.t, hz(k) * 2, .012, b.time, { rise: .1, vowel: 'ah' }); }); play.sub(b.t, deep(b.c[0]), .16, b.time * .95, { drive: 2 });
+      each(b, 4, (t, i) => { const k = [0, 3, 6, 8, 11, 14].indexOf(i % 16); if (k >= 0) play.pluck(t, hz(b.c[[0, 2, 1, 0, 2, 1][k]]) * 2, .07, .3, { open: 7, echo: .35, pan: i % 2 ? .5 : -.4 }); }); });
+    beats(1, (t, n) => { drum.slam(t, .85, deep(bass(t)), Math.min(.38, beat * .9)); drum.hat(t + beat / 2, .1, 26); drum.hat(t + beat / 4, .035); drum.hat(t + beat * .75, .045); if (n % 2) { drum.clap(t, .3); drum.snare(t, .16); } if (n % 8 === 7) { drum.kick(t + beat * .5, .5); drum.kick(t + beat * .75, .6); } });
+    drum.slam(last.t, 1, deep(last.c[0]), .7); last.v.forEach(k => play.saws(last.t, hz(k), .05, last.time, { open: [5200, 400], wet: .8 })); play.bell(last.t, hz(last.c[0]) * 2, .05, 3, { echo: .5 });
+    function bass(t) { let c = 0; bars(b => { if (b.t <= t + .02) c = b.c[0]; }); return c; }
+  } },
   // Effects only.
   none: { scale: MAJOR, root: 220, go() {} },
 };
@@ -181,7 +191,9 @@ export function score({ cuts, shots, total, tune }, { only } = {}) {
   // Volume and muffle can be one number, or [from, to], or [from, to, seconds] to get there sooner.
   const curve = (key, bend) => { const line = Float32Array.from({ length: Math.ceil(length * RATE / 64) + 1 }, (_, k) => { const t = k * 64 / RATE, i = at(t - .02), m = asked[i], v = m[key]; if (key === 'volume' && !m.energy) return 0; return Array.isArray(v) ? bend(v[0], v[1], clamp((t - start[i]) / (v[2] ?? stop[i] - start[i]))) : v; }); return t => line[Math.min(line.length - 1, t * RATE / 64 | 0)]; };
   const parts = shots.map((s, i) => ({ from: start[i], to: i === finish ? Math.min(stop[i], start[i] + 1.2) : stop[i], want: WANT[asked[i].energy] ?? 1 })).map(p => ({ ...p, want: p.want || 1 }));
-  return wav(desk.mix({ parts, warm: home.warm ?? 0, volume: curve('volume', (a, b, p) => a + (b - a) * p), top: curve('muffle', (a, b, p) => a * (b / a) ** p) }));
+  return wav(desk.mix({ parts, warm: home.warm ?? 0, volume: curve('volume', (a, b, p) => a + (b - a) * p), top: curve('muffle', (a, b, p) => a * (b / a) ** p),
+    // bend: the whole chord climbs or sinks, in semitones: 5, or [0, 7], or [0, 7, seconds]. stop: the last part of the shot, in seconds, is dead silent.
+    bends: asked.flatMap((m, i) => { if (m.bend == null) return []; const [a, b, time = stop[i] - start[i]] = Array.isArray(m.bend) ? m.bend : [0, m.bend]; return [{ from: start[i], to: stop[i], at: t => a + (b - a) * clamp((t - start[i]) / time) ** 1.6 }]; }), gaps: asked.flatMap((m, i) => m.stop ? [[stop[i] - m.stop, stop[i] - .004]] : []) }));
 }
 
 function wav([l, r]) {

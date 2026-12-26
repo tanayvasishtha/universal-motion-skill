@@ -42,6 +42,24 @@ Then paint what only this film needs. `painted` is for light, water, sky, skin a
 
 ## Sound
 
+## A brand film from real clips
+
+The quiet kind, where a company says what it believes over footage of the world. It works for a launch too, with clips of real people doing the thing the product helps with.
+
+1. **Write one sentence, or a few short questions,** that people would agree with before they know who is asking.
+2. **One word for each clip.** The sentence is spread over the film, small and white, always in the same place, so the eye stays still while the world changes behind it. Give the word that matters a clip of its own and four times the size.
+3. **Pick clips that argue with their word.** "Incurable" over somebody laughing says more than a hospital bed.
+4. **Match the shapes.** Put the round thing in every clip in the middle at the same size with `zoom` and `shift`: an eye, a fruit cut in half, a coin, the Earth. Then ten clips from ten places feel like one.
+5. **Give them one skin.** The same `grain`, and the same look, or none on all of them.
+6. **Hold one shot far too long** near the end, almost silent. Then the name, small.
+
+```js
+clips: { laugh: { file: 'laugh.mp4', from: 3, time: 1 } }
+shot('incurable?', 24, q => footage('laugh', { look: 'none', grain: .3, zoom: 1.4, shift: [.1, 0] })(q) + word(C, 560, 64, 'incurable?', '#fff'))
+```
+
+**Only clips they made, bought or may use.** Ask where each one is from. Somebody else's launch film, a film scene or a clip saved from a social site is not theirs to cut, and changing the colours does not make it so. Their own old launch video is the best place to start: ask for the original file, take the five strongest seconds, and build round them. If there is no footage, use painted scenes and say the same sentence.
+
 **End where you began.** If the last picture is the first one, the film plays in a circle and people watch it twice before they notice. Open through a shape, such as an eye or an eclipse, and close back into it. `check` says when a film loops. For a seamless one, make everything that sways fit the length exactly, as `examples/goodnight` does.
 
 **One colour is enough.** Black and a single strong red hold ten wild shots together better than ten good colours do.

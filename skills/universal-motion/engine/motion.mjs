@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { names, score } from './sound.mjs';
 
-const ENGINE = path.dirname(fileURLToPath(import.meta.url)), FPS = 30, PARTS = ['index.html', 'kit.js', 'moves.js', 'look.js', 'sights.js', 'handmade.js', 'play.js'];
+const ENGINE = path.dirname(fileURLToPath(import.meta.url)), FPS = 30, PARTS = ['index.html', 'kit.js', 'moves.js', 'look.js', 'sights.js', 'handmade.js', 'matter.js', 'play.js'];
 const [command, folder, ...rest] = process.argv.slice(2);
 const stop = message => { console.error(message); process.exit(1); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -98,7 +98,7 @@ const commands = {
   }),
   // Every music style as it grows from its held notes to the whole band, and one of each effect, to choose from by ear: sounds my-sounds
   sounds: () => {
-    const dir = path.resolve(folder ?? stop('Name a folder for the sounds.')), speed = { cinema: 84, pulse: 118, beat: 92, space: 90, chip: 140, folk: 104, lofi: 78, calm: 76, neon: 116, house: 120, waltz: 150, jazz: 132 }; mkdirSync(dir, { recursive: true });
+    const dir = path.resolve(folder ?? stop('Name a folder for the sounds.')), speed = { cinema: 84, pulse: 118, beat: 92, space: 90, chip: 140, folk: 104, lofi: 78, calm: 76, neon: 116, rush: 150, house: 120, waltz: 150, jazz: 132 }; mkdirSync(dir, { recursive: true });
     for (const style of names.styles.filter(s => s !== 'none')) { const bpm = speed[style] ?? 120, bar = Math.round((style === 'waltz' ? 3 : 4) * 60 / bpm * FPS), cuts = [0, bar, bar * 2, bar * 4], total = bar * 4 + 90; writeFileSync(path.join(dir, `music-${style}.wav`), score({ cuts, total, tune: { style, bpm }, shots: cuts.map((c, i) => ({ name: '', frames: (cuts[i + 1] ?? total) - c, music: [1, 2, 3, 3][i], thump: i > 1 })) })); }
     for (const sound of names.effects) writeFileSync(path.join(dir, `effect-${sound}.wav`), score({ cuts: [0, 45, 135], total: 150, tune: { style: 'none' }, shots: [{ frames: 45 }, { frames: 90, sound }, { frames: 15 }] })); console.log(`Music: ${names.styles.join(', ')}\nEffects: ${names.effects.join(', ')}\nListen in ${dir}`);
   },

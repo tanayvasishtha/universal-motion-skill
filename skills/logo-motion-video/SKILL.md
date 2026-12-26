@@ -11,7 +11,7 @@ One style of Universal Motion: the logo never moves while the world does. The en
 
 1. Read `../universal-motion/SKILL.md`. Skip its step 1, since the style is chosen.
 2. Read `../universal-motion/references/story.md`, the full guide to this style, and `../universal-motion/references/sound.md`.
-3. Read `../universal-motion/examples/filegizmo/film.js`. Your film should be as rich as that one and look nothing like it.
+3. Read `../universal-motion/examples/filegizmo/film.js`, where the logo never moves, or `../universal-motion/examples/play/film.js`, where it is made of something new on every beat. Your film should be as rich as that one and look nothing like it.
 4. `node ../universal-motion/engine/motion.mjs new my-film still`, in the folder where the film should live, then follow steps 2 to 5 of the main guide: make it, score it, look hard, render, listen and check.
 
 Paths are from this skill's own folder.

@@ -23,6 +23,7 @@ What is the mark here? The label of the record. The photo in the passport. The o
 - Mark one shot `{ alive: true }`, normally the last. Only there may it blink, smile or wink.
 - Stock scenes, wide size only: `line say photo record filmstrip sheet wave selected passport calendar lighthouse window cards screens tug end`, and in 3D `documents city tunnel`. Use them to fill gaps, not to carry the film.
 - Five scenes are made from the mark itself: `pattern` `orbit` `contours` `wheel` `wall`. Use two or three of them, where the crowd of marks shows how still the real one is.
+- **Or change what it is made of.** `matter(path, { as })` turns the mark into dust, dots, letters, fur or shards, and `studio`, `painted`, pencil and paper give more. One shape, a new material on every beat, two colours and black for the whole film. Keep it the same size in the same place, so only the material changes. Let the letters be real words from the product. At the end it turns, or shrinks, and becomes a letter of the name. See `examples/play`.
 - **After the last fast shot, hold.** The mark alone on one flat colour for a second and a half, and then it does one small thing: a blink, a look, a smile. People watch to the end for that.
 - Mix flat and deep. Every four or five flat shots, use one lit 3D shot and hold it for 16 to 20 frames.
 - Each shot lands with a small kick. `{ calm: true }` turns it off. `pixels(q, colours)` makes a picture arrive in blocks, once per film.
