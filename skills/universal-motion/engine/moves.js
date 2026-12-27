@@ -181,12 +181,3 @@ function plane(file, cam, on, light, q) {
   const ratio = picture.width / picture.height, hw = Math.min(1.36, .84 * ratio); g.uniform2f(u('size'), W, H); g.uniform2f(u('half_'), hw, hw / ratio); g.uniform2f(u('look'), cam.x, -cam.y); g.uniform3f(u('angle'), -cam.tilt * rad, cam.turn * rad, cam.roll * rad); g.uniform1f(u('near_'), cam.near); g.uniform1f(u('t'), q); g.uniform3f(u('top'), ...rgb(on[1])); g.uniform3f(u('low'), ...rgb(on[0])); g.uniform3f(u('light'), ...rgb(light));
   g.drawArrays(g.TRIANGLES, 0, 3); return `<image width="${W}" height="${H}" href="${canvas.toDataURL('image/jpeg', .95)}"/>`;
 }
-
-// ---- From one shot to the next: shot(name, frames, draw, { enter: 'push' }) ----
-const enter = {
-  push: (a, b, p) => { const e = ease.both(p) * W; return `<g transform="translate(${-e} 0)">${a}</g><g transform="translate(${W - e} 0)">${b}</g>`; },
-  lift: (a, b, p) => { const e = ease.both(p) * H; return `<g transform="translate(0 ${-e * .35})">${a}</g><g transform="translate(0 ${H - e})">${b}</g>`; },
-  iris: (a, b, p) => { const id = `m${clips++}`; return `${a}<clipPath id="${id}"><circle cx="${W / 2}" cy="${H / 2}" r="${ease.both(p) * Math.hypot(W, H) / 2}"/></clipPath><g clip-path="url(#${id})">${b}</g>`; },
-  zoom: (a, b, p) => { const e = ease.both(p), into = k => `translate(${W / 2} ${H / 2}) scale(${k}) translate(${-W / 2} ${-H / 2})`; return `<g transform="${into(mix(.72, 1, e))}">${b}</g><g transform="${into(1 + e * 5)}" opacity="${1 - clamp(e * 4)}">${a}</g>`; },
-  slab: (a, b, p, c = INK) => { const e = ease.both(p), s = W * .28; return (e < .5 ? a : b) + `<path d="M${mix(-W - s * 2, W, e)} 0h${W + s}l${s} ${H}h${-W - s}z" fill="${c}"/>`; },
-};

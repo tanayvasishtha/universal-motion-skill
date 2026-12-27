@@ -54,13 +54,13 @@ const STYLES = {
   } },
   // Late, stylish and simple: chords that arrive between the beats and echo away.
   house: { scale: DORIAN, root: 208, chords: [0, 0, 3, 4], room: 'room', go({ play, drum, beat, bars, beats, each, last, hz }) {
-    bars(b => { play.strings(b.t, hz(b.c[2]) * 2, .012, b.time + .1, { bright: 3 }); each(b, 4, (t, i) => { if ([3, 6, 11].includes(i % 16)) [...b.v, b.c[0] + 6].forEach(k => play.keys(t, hz(k), .075, .28, { echo: .45 })); if ([2, 5, 8, 10, 13].includes(i % 16)) play.sub(t, hz(i % 16 === 13 ? b.c[2] - 7 : b.c[0]) / 4 * (hz(b.c[0]) < 240 ? 1 : .5), .34, beat * .4); }); });
+    bars(b => { play.strings(b.t, hz(b.c[2]) * 2, .008, b.time + .1, { bright: 3 }); play.pad(b.t, hz(b.c[0]) / 2, .045, b.time + .1, { bright: 3 }); b.v.forEach(k => play.pad(b.t, hz(k), .02, b.time + .1, { bright: 2.5 })); each(b, 4, (t, i) => { if ([3, 6, 11].includes(i % 16)) [...b.v, b.c[0] + 6].forEach(k => play.keys(t, hz(k), .075, .28, { echo: .45 })); if ([2, 5, 8, 10, 13].includes(i % 16)) play.sub(t, hz(i % 16 === 13 ? b.c[2] - 7 : b.c[0]) / 4 * (hz(b.c[0]) < 240 ? 1 : .5), .34, beat * .4); }); });
     beats(1, (t, n) => { drum.kick(t, .8); drum.hat(t + beat / 2, .1, 22); if (n % 2) drum.snap(t, .3); drum.shaker(t + beat / 4, .05); drum.shaker(t + beat * .75, .06); });
     [...last.c, last.c[0] + 6].forEach(k => play.keys(last.t, hz(k), .1, last.time, { echo: .5 })); play.sub(last.t, hz(last.c[0]) / 4, .42, 1.2);
   } },
   // Drums first, for moving words: a broken kick, a hard snare, a deep bass that slides into the next chord.
   beat: { scale: MINOR, root: 196, chords: [0, 0, 5, 3], room: 'room', go({ play, drum, beat, bars, each, cuts, last, hz }) {
-    bars(b => { play.choir(b.t, hz(b.v[2]), .03, b.time + .1, { rise: .2 });
+    bars(b => { play.choir(b.t, hz(b.v[2]), .03, b.time + .1, { rise: .2 }); play.pad(b.t, hz(b.c[0]) / 2, .045, b.time + .1, { bright: 3 }); b.v.forEach(k => play.pad(b.t, hz(k), .018, b.time + .1, { bright: 2.5 }));
       each(b, 4, (t, i) => { const k = i % 16; if ([0, 3, 10].includes(k)) { drum.kick(t, .85); play.sub(t, hz(b.c[0]) / 4, .42, beat * (k === 3 ? 1.5 : k ? 1.2 : .6), { to: hz(k === 10 ? b.next : b.c[0]) / 4 }); } if (i % 8 === 4) { drum.snare(t, .5); drum.clap(t, .16); } if (i % 2 === 0) drum.hat(t, i % 4 ? .06 : .1); if (k > 12 && b.n % 2) [0, 1 / 12, 1 / 6].forEach((d, j) => drum.hat(t + d * beat, .04 + j * .02, 80)); }); });
     cuts.forEach(({ t, v }) => v.forEach(k => play.keys(t, hz(k), .08, .5, { echo: .25 })));
     drum.kick(last.t, .9); [...last.c, last.c[0] + 6].forEach(k => play.keys(last.t, hz(k), .1, last.time)); play.sub(last.t, hz(last.c[0]) / 4, .42, 1.6);
@@ -73,7 +73,7 @@ const STYLES = {
     last.c.forEach((k, i) => { play.bell(last.t + i * .14, hz(k) * 2, .055, 3, { echo: .4 }); play.choir(last.t, hz(k), .055, last.time, { rise: .4, vowel: 'ah' }); }); play.pad(last.t, hz(last.c[0]) / 4, .08, last.time, { bright: 4 });
   } },
   // An old games machine: two square waves, a triangle bass, and noise for drums.
-  chip: { scale: MAJOR, root: 262, chords: [0, 5, 3, 4], room: 'dry', early: ['pulse'], go({ play, drum, beat, bars, each, last, hz, tune }) {
+  chip: { scale: MAJOR, root: 262, chords: [0, 5, 3, 4], room: 'dry', early: ['pulse', 'triangle'], go({ play, drum, beat, bars, each, last, hz, tune }) {
     const notes = tune.notes ?? [4, 2, 4, 7, 6, 4, 2, 4, 5, 3, 5, 7, 8, 7, 6, 4]; let k = 0;
     bars(b => each(b, 4, (t, i) => { play.pulse(t, hz(b.c[i % 3]) * (i % 6 > 2 ? 2 : 1), .035, beat / 4 * .8, { width: .25, pan: -.35 }); if (i % 2) return; const m = tune.lead?.line ? null : notes[k++ % notes.length]; if (m != null) play.pulse(t, hz(m) * 2, .085, beat * .42, { pan: .15 }); play.triangle(t, hz(b.c[0]) / (i % 4 ? 2 : 4), .26, beat * .4); if (i % 8 === 0) drum.kick(t, .5, 60); if (i % 8 === 4) drum.snare(t, .22); drum.hat(t, .05, 90); }));
     [0, 2, 4, 7, 9, 11, 14].forEach((n, i) => play.pulse(last.t + i * .07, hz(last.c[0] + n) * 2, .09, i === 6 ? .9 : .09)); play.triangle(last.t + .42, hz(last.c[0]) / 2, .3, .9);
@@ -132,6 +132,14 @@ const kinds = studio(.01);
 export const names = { styles: Object.keys(STYLES), effects: Object.keys(kinds.effect), instruments: [...Object.keys(kinds.play), ...Object.keys(kinds.drum)], rooms };
 const need = (list, name, what) => { if (!list.includes(name)) throw new Error(`No ${what} called '${name}'. Use one of: ${list.join(', ')}`); return name; };
 
+/** A drummer leans on some sixteenths and barely touches others, and plays a little louder as four bars go by. */
+const LEAN = [1.04, .78, .92, .82, 1, .76, .94, .86, 1.04, .78, .92, .84, 1, .82, 1.02, .94], LEANS = ['hat', 'shaker', 'brush', 'snap', 'wood', 'rim'];
+/** Who plays the turn at the end of every fourth bar, and how loud. The band leaves it out with { without: ['fill'] }. */
+const FILLS = { drive: ['tom', .5], cinema: ['taiko', .4], pulse: ['snare', .3], house: ['rim', .45], beat: ['snare', .4], chip: ['snare', .45], folk: ['wood', .5], jazz: ['brush', .9], lofi: ['rim', .4], neon: ['snare', .32], space: ['tom', .25] };
+const TURNS = [[[3, .5], [3.5, .75], [3.75, 1]], [[2.75, .4], [3.25, .6], [3.5, .8], [3.75, 1]], [[3, .45], [3.25, .55], [3.5, .75], [3.75, 1]], [[2.5, .5], [3.25, .6], [3.75, 1]]];
+/** What each way from one shot to the next sounds like: [effect, where in the change, how loud]. */
+const JOIN_SOUNDS = { whip: [['whoosh', .5, .7]], dive: [['whoosh', .5, .6]], doors: [['whoosh', .5, .45]], slices: [['whoosh', .55, .55]], tear: [['paper', .05, 1], ['paper', .45, .9]], page: [['paper', .3, 1]], ink: [['splash', .02, .4]], melt: [['wave', .45, .5]], leak: [['glow', .1, .5]] };
+
 /** What each shot asks of the band, with the gaps filled in. */
 function read(shots, tune) {
   return shots.map(s => { const m = typeof s.music === 'number' ? { energy: s.music } : s.music ?? {}, style = need(names.styles, m.style ?? tune.style ?? 'mallet', 'music style'), mood = m.mood ?? tune.mood; return { volume: 1, muffle: 20000, key: 0, ...m, energy: m.energy ?? (s.quiet ? 2 : 3), style, mood, part: `${style} ${mood ?? ''}` }; });
@@ -163,10 +171,13 @@ export function score({ cuts, shots, total, tune }, { only, notes } = {}) {
   for (const part of new Set(asked.map(m => m.part))) {
     const i0 = asked.findIndex(m => m.part === part), style = STYLES[asked[i0].style], human = style.human ?? 0, mine = i => asked[i].part === part;
     const wants = (name, t, needs) => { const i = at(t), m = asked[i]; return mine(i) && (i === finish ? m.energy > 0 : m.energy >= needs) && !(m.without ?? []).includes(name); };
-    const seat = (from, needs, tuned) => Object.fromEntries(Object.entries(from).map(([name, sound]) => [name, (t, ...rest) => { if (!wants(name, t, style.early?.includes(name) ? 1 : NEEDS[name] ?? needs)) return; const i = at(t); if (!tuned && t > stop[i] - beat * .6 && shots[i + 1]?.thump && t < end) return; if (tuned) rest[0] *= 2 ** (asked[i].key / 12); const g = tuned ? 1 : 0; if (human && rest[g]) rest[g] *= 1 + noise() * .12; const when = Math.max(0, t + noise() * human); note(name, when, rest[g], tuned ? rest[0] : undefined); sound(when, ...rest); if (tuned && asked[i].energy > 3 && needs === 2 && !HELD.includes(name) && rest[0] > 200 && rest[0] < 900) sound(t, rest[0] * 2, (rest[1] ?? .1) * .35, ...rest.slice(2)); }]));
+    const seat = (from, needs, tuned) => Object.fromEntries(Object.entries(from).map(([name, sound]) => [name, (t, ...rest) => { if (!wants(name, t, style.early?.includes(name) ? 1 : NEEDS[name] ?? needs)) return; const i = at(t); if (!tuned && t > stop[i] - beat * .6 && shots[i + 1]?.thump && t < end) return; if (tuned) rest[0] *= 2 ** (asked[i].key / 12); const g = tuned ? 1 : 0, s16 = Math.round((t - (anchors.findLast(a => a <= t + .02) ?? 0)) / beat * 4); if (rest[g] && LEANS.includes(name)) rest[g] *= LEAN[s16 % 16] * (.95 + .04 * (s16 / 16 % 4 | 0)); else if (rest[g] && tuned && !HELD.includes(name)) rest[g] *= .93 + .13 * Math.sin(Math.PI * (s16 % 16) / 16); if (human && rest[g]) rest[g] *= 1 + noise() * .12; const when = Math.max(0, t + noise() * human); note(name, when, rest[g], tuned ? rest[0] : undefined); sound(when, ...rest); if (tuned && asked[i].energy > 3 && needs === 2 && !HELD.includes(name) && rest[0] > 200 && rest[0] < 900) sound(t, rest[0] * 2, (rest[1] ?? .1) * .35, ...rest.slice(2)); }]));
     const bars = draw => cutUp.filter(b => mine(b.i)).forEach(draw), each = (b, per, draw) => { const from = Math.ceil(b.from / beat * per - .05); for (let i = from; (i / per) * beat < b.from + b.time - .02; i++) draw(b.t - b.from + i / per * beat, i); };
     const beats = (step, draw) => anchors.forEach((a, k) => { const to = Math.min(end, anchors[k + 1] ?? end); for (let n = 0; a + n * beat * step < to - .03; n++) if (mine(at(a + n * beat * step))) draw(a + n * beat * step, n); });
-    style.go({ play: seat(play, 2, true), drum: seat(drum, 3, false), effect: Object.fromEntries(Object.entries(effect).map(([name, f]) => [name, (t, ...rest) => { if (wants(name, t, 2)) f(t, ...rest); }])), beat, length, tune, last: { ...last }, cuts: start.slice(0, -1).map((t, i) => ({ ...chordAt(t), t, time: stop[i] - t })).filter((c, i) => mine(i)), bars, beats, each, hz: n => tone(n, scaleOf(i0)) });
+    const kit = seat(drum, 3, false), fill = FILLS[asked[i0].style], meter = style.meter ?? 4;
+    // The turn: a few quick hits that lead out of every fourth bar, never the same twice in a row.
+    if (fill && meter === 4) anchors.forEach((a, k) => { const to = Math.min(end, anchors[k + 1] ?? end); for (let n = 3; a + (n + 1) * 4 * beat <= to + .02; n += 4) TURNS[(k + (n >> 2)) % TURNS.length].forEach(([b, g]) => { const t = a + (n * 4 + b) * beat; if (!(asked[at(t)].without ?? []).includes('fill')) kit[fill[0]](t, LOUD[fill[0]] * fill[1] * g, ...(fill[0] === 'brush' ? [beat * .3] : [])); }); });
+    style.go({ play: seat(play, 2, true), drum: kit, effect: Object.fromEntries(Object.entries(effect).map(([name, f]) => [name, (t, ...rest) => { if (wants(name, t, 2)) f(t, ...rest); }])), beat, length, tune, last: { ...last }, cuts: start.slice(0, -1).map((t, i) => ({ ...chordAt(t), t, time: stop[i] - t })).filter((c, i) => mine(i)), bars, beats, each, hz: n => tone(n, scaleOf(i0)) });
   }
 
   // The last chord is held under the name, very softly, until the picture ends.
@@ -174,9 +185,13 @@ export function score({ cuts, shots, total, tune }, { only, notes } = {}) {
 
   // The tune somebody could hum. Each mark is half a beat: a number is a step of the scale, - holds it, and . is a rest.
   const sing = (lead, from, to, i0) => { const { play: who = 'flute', line, octave = 0, per = 2, gain = 1, ...more } = typeof lead === 'string' ? { line: lead } : lead, marks = Array.isArray(line) ? line.map(n => String(n ?? '.')) : line.trim().split(/\s+/), step = beat / per; need(Object.keys(play), who, 'instrument'); const grid = []; if (i0 == null) anchors.forEach((a, k) => { const b = Math.min(to, anchors[k + 1] ?? to); for (let n = 0; a + n * step < b - .05; n++) grid.push(a + n * step); }); else for (let n = 0; from + n * step < to - .05 && n < marks.length; n++) grid.push(from + n * step);
-    grid.forEach((t, k) => { const mark = marks[k % marks.length], i = at(t); if (mark === '.' || mark === '-' || (i0 == null && (asked[i].lead !== undefined || asked[i].energy < 2))) return; let n = 1; while (marks[(k + n) % marks.length] === '-' && k + n < grid.length) n++; const f = hzAt(+mark, i) * 2 ** octave; if (!(f > 0)) throw new Error(`'${mark}' in a tune is not a step, - or .`); note('tune', t, gain, f); play[who](t, f, LOUD[who] * gain, HELD.includes(who) ? Math.min(n * step + .06, length - t) : Math.max(n * step, .5), more); }); };
+    grid.forEach((t, k) => { const mark = marks[k % marks.length], i = at(t); if (mark === '.' || mark === '-' || (i0 == null && (asked[i].lead !== undefined || asked[i].energy < 2))) return; let n = 1; while (marks[(k + n) % marks.length] === '-' && k + n < grid.length) n++; const f = hzAt(+mark, i) * 2 ** octave; if (!(f > 0)) throw new Error(`'${mark}' in a tune is not a step, - or .`); note('tune', t, gain, f); const swell = 1 + .1 * Math.sin(Math.PI * (k % marks.length) / marks.length) + (k % (per * 2) ? -.05 : .05); play[who](t, f, LOUD[who] * gain * swell, HELD.includes(who) ? Math.min(n * step + .06, length - t) : Math.max(n * step, .5), more); }); };
   if (typeof tune.lead === 'string' || tune.lead?.line) sing(tune.lead, 0, end);
   asked.forEach((m, i) => { if (m.lead) sing(typeof m.lead === 'string' && tune.lead?.play ? { ...tune.lead, line: m.lead } : m.lead, start[i], stop[i], i); });
+
+  // A change between two shots brings a sound of its own, soft, and placed on the moment it is fastest. { enterSound: 'wind' } picks another, false is none.
+  shots.forEach((s, i) => { const j = s.join; if (!j || !i || j.sound === false) return; const t = start[i], long = j.frames / FPS, list = j.sound ? [[j.sound, .5, .6]] : JOIN_SOUNDS[j.name] ?? [];
+    for (const [name, p, gain] of list) { if (!effect[name]) throw new Error(`No effect called '${name}' for the way into shot '${s.name}'.`); note(name, t + p * long, gain); effect[name](t + p * long, gain, long, { f: chordAt(t).v.map(k => hzAt(k, i)) }); } });
 
   // What the film itself does: hits, and things on screen.
   shots.forEach((s, i) => { const t = start[i], rest = s.frames / FPS, m = asked[i], soft = STYLES[m.style].soft || m.style === 'chip', music = only !== 'effects' && m.style !== 'none';

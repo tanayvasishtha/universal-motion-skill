@@ -30,6 +30,10 @@ Ask for one by name, or say what you need and it picks for you.
 
 ![Faster](videos/faster.webp)
 
+**[Round](videos/round.mp4)** is one circle that cannot settle: coffee, a record, the moon, an egg, a clock. The engine has [seventeen ways](skills/universal-motion/references/joins.md) from one shot to the next, and here each is picked for what is on screen. The orange is sliced. The clock melts.
+
+![Round](videos/round.webp)
+
 **[Goodnight](videos/goodnight.mp4)** is one shape from start to finish, without a single cut. When the button turns off the music in the house, the music in the film stops too.
 
 ![Goodnight](videos/goodnight.webp)
@@ -61,7 +65,8 @@ It is all made in code, so there is nothing to license:
 - **Fifteen bands**, from a hard drop and strings in a great hall to a jazz club, a music box and an old games machine
 - **Chords that change on the cut**, that climb, stop dead and drop with the picture
 - **Instruments that things on screen can play**, always in key, and thirty-nine effects
-- **Mixed and mastered for you**, at the loudness video sites play at, and kept easy on the ears
+- **A drummer who listens.** Hits lean and breathe, and every fourth bar ends with a turn
+- **Mixed and mastered for you**, wide in headphones and whole on a phone, at the loudness video sites play at, and kept easy on the ears
 - **Or your own song.** It finds the beat, so the cuts can land on it
 
 ## And the picture hears it
@@ -81,6 +86,7 @@ Then it is measured. `sync` lists each jump in the picture and how far it is fro
 
 - **Real light.** Objects, glass, water and planets are lit for every pixel, with reflections and soft shadows.
 - **Any material.** Give it a logo, and it can be dust, dots, letters, fur, shards, metal, fire or a lit up office block.
+- **Cuts that mean something.** The camera lines up the moon with an egg, and one becomes the other. Pages turn, paper tears, light leaks in, each with a soft sound of its own.
 - **Print.** Any painted scene in woven squares like an old screen, or in dots like a newspaper, in your own colours.
 - **Camera blur.** Fast moves are drawn six times inside each frame, like an open shutter.
 - **Any language.** Titles move word by word in Hindi, Arabic, Chinese, Japanese, Korean or Thai, with joined letters kept whole.

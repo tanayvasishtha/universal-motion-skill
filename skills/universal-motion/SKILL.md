@@ -95,7 +95,7 @@ What is in the kit:
 - **Product**: `ui.screen` (3D camera over a screenshot), `ui.phone` (a phone to draw on when there is none), `ui.grow`, `ui.type`, `ui.click`.
 - **Timing**: `go`, `spring`, `track`, `ease`. Arrive with `ease.out`, leave with `ease.in` and faster, travel with `ease.both`.
 - **Motion blur**: `{ blur: true }` on a shot, or `{ blur: 1.2 }` for its first 1.2 seconds. Use it when something large crosses the page or the camera flies. It makes fast moves look filmed. It takes six times as long to draw, so mark only those shots, and leave it off pixels, stop motion and anything that hardly moves. You see it in the render and not in the sheet.
-- **Between shots**: `{ enter: 'push' | 'lift' | 'iris' | 'zoom' | 'slab' }`. Most cuts should be plain cuts.
+- **Between shots**: `{ enter: 'match' }` turns a thing in one shot into a thing in the next, and `page`, `tear`, `melt`, `whip` and twelve more each have their own look and sound. `references/joins.md` says which one means what. Most cuts should still be plain cuts.
 - **Shapes and stock scenes**, `kit.js`: `bg box dot path word image cursor`, `glsl()` for lit 3D, and `scene.*`.
 
 Read the short comment above a helper before you use it. If the kit has nothing for a shot, draw it: the best shot in a film is usually one nobody else could have. The engine already uses short names such as `show`, `page`, `shot` and `word`, so give your own helpers longer ones.
@@ -142,6 +142,7 @@ Fix one shot at a time and look again. Do at least two rounds.
 ```
 MOTION render my-film       out/film.mp4 with sound
 MOTION render my-film 60    the same at 60 pictures a second, for very smooth motion. Takes twice as long
+MOTION render my-film 30 1  with one browser, on a small computer. Otherwise up to four share the work
 MOTION clear my-film        out/film.webm with nothing behind it, to lay over other footage or a web page. Leave out bg()
 MOTION sound my-film        new sound under the same pictures, in seconds
 MOTION listen my-film       out/listen.png: the film, its loudness and every pitch in one picture

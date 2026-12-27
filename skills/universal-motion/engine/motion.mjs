@@ -2,14 +2,14 @@
 // Universal Motion: films from code, footage and screenshots. No packages: it drives your own Chrome and ffmpeg.
 import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, freemem, tmpdir } from 'node:os';
 import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { names, score } from './sound.mjs';
 import { hear, sharp, sync } from './hear.mjs';
 
-const ENGINE = path.dirname(fileURLToPath(import.meta.url)), FPS = 30, PARTS = ['index.html', 'kit.js', 'moves.js', 'look.js', 'sights.js', 'handmade.js', 'matter.js', 'play.js'];
+const ENGINE = path.dirname(fileURLToPath(import.meta.url)), FPS = 30, PARTS = ['index.html', 'kit.js', 'moves.js', 'joins.js', 'look.js', 'sights.js', 'handmade.js', 'matter.js', 'play.js'];
 const [command, folder, ...rest] = process.argv.slice(2);
 const stop = message => { console.error(message); process.exit(1); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -52,7 +52,20 @@ function prepare(dir, { pictures, clips }) {
 }
 /** The browser hides mistakes in local files behind "Script error", so read the film again here for the real message. A name the engine already uses is the usual one. */
 const whatIsWrong = () => { const dir = path.resolve(folder); try { new vm.Script(PARTS.filter(f => f.endsWith('.js') && f !== 'play.js').map(f => readFileSync(path.join(ENGINE, f), 'utf8')).join('\n'), { filename: 'engine' }); new vm.Script([...PARTS.filter(f => f.endsWith('.js')), 'film.js'].map(f => readFileSync(path.join(f === 'film.js' ? dir : ENGINE, f), 'utf8')).join('\n'), { filename: 'film.js' }); } catch (e) { return /already been declared/.test(e.message) ? `${e.message}. The engine uses that name, so pick another.` : e.message; } };
-const withFilm = async work => { const dir = path.resolve(folder ?? stop('Name the film folder.')); if (!existsSync(path.join(dir, 'film.js'))) stop(`No film.js in ${dir}`); for (const f of PARTS) cpSync(path.join(ENGINE, f), path.join(dir, f)); mkdirSync(path.join(dir, 'out'), { recursive: true }); const chrome = await openChrome(), url = pathToFileURL(path.join(dir, 'index.html')).href; try { prepare(dir, (await chrome.page(url + '#needs')).info); const out = path.join(dir, 'out'), listens = /\bhear\./.test(readFileSync(path.join(dir, 'film.js'), 'utf8')); return await work({ page: async (u, clear) => { const p = await chrome.page(u, clear); if (listens) { p.wav = soundtrack(p.info, dir, out); await p.run(`HEARD = ${readFileSync(path.join(out, 'heard.js'), 'utf8').match(/^window\.HEARD_BEFORE = (.*);$/m)[1]}; 0`); } return p; } }, url + '#render', out, dir); } finally { await chrome.close(); } };
+const withFilm = async work => {
+  const dir = path.resolve(folder ?? stop('Name the film folder.')); if (!existsSync(path.join(dir, 'film.js'))) stop(`No film.js in ${dir}`); for (const f of PARTS) cpSync(path.join(ENGINE, f), path.join(dir, f)); mkdirSync(path.join(dir, 'out'), { recursive: true });
+  const open = [await openChrome()], url = pathToFileURL(path.join(dir, 'index.html')).href, out = path.join(dir, 'out'), listens = /\bhear\./.test(readFileSync(path.join(dir, 'film.js'), 'utf8')); let wav;
+  const start = async (chrome, u, clear) => { const p = await chrome.page(u, clear); if (listens) { wav ??= soundtrack(p.info, dir, out); p.wav = wav; await p.run(`HEARD = ${readFileSync(path.join(out, 'heard.js'), 'utf8').match(/^window\.HEARD_BEFORE = (.*);$/m)[1]}; 0`); } return p; };
+  // Every frame can be drawn on its own, so a few browsers can share the work. Each needs about a gigabyte.
+  const crew = async (first, u, asked, clear) => { const n = asked || Math.max(1, Math.min(4, Math.floor(availableParallelism() / 3), Math.floor(freemem() / 1.2e9))); return [first, ...await Promise.all(Array.from({ length: n - 1 }, async () => { const c = await openChrome(); open.push(c); return start(c, u, clear); }))]; };
+  try { prepare(dir, (await open[0].page(url + '#needs')).info); return await work({ page: (u, clear) => start(open[0], u, clear), crew }, url + '#render', out, dir); } finally { await Promise.all(open.map(c => c.close())); }
+};
+/** Draws the moments in `times` with every browser at once, and hands them over in the right order. `order` may use a picture more than once. */
+async function draw(films, times, order, write) {
+  const ready = new Map(); let next = 0, need = 0, wake = () => {}, news = new Promise(r => wake = r); const tell = () => { wake(); news = new Promise(r => wake = r); };
+  await Promise.all([...films.map(async film => { while (next < times.length) { const i = next++; while (i > need + films.length * 4) await news; ready.set(i, await film.shoot(times[i])); tell(); } }),
+    (async () => { for (let k = 0; k < order.length; k++) { need = order[k]; while (!ready.has(need)) await news; await write(ready.get(need), k); if (order[k + 1] !== need) { ready.delete(need); tell(); } } })()]);
+}
 
 /** Brings a soundtrack to the loudness that video sites play at, so it is not quieter than the film before it. The limiter keeps the tops clean. */
 function level(wav) { const heard = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', wav, '-af', 'ebur128', '-f', 'null', '-']), loud = +(String(heard.stderr).match(/I:\s+(-?[\d.]+) LUFS/g)?.at(-1)?.match(/-?[\d.]+/)[0] ?? -70); if (loud < -50) return wav; const next = wav.replace(/\.wav$/, '-level.wav'); ffmpeg(['-i', wav, '-af', `volume=${(-14 - loud).toFixed(2)}dB,alimiter=limit=.79:attack=3:release=60:level=disabled`, '-ar', '48000', next]); return next; }
@@ -88,19 +101,22 @@ const commands = {
   // Six moments of each shot in a row, first frame to last. Name some shots by number to see only those: strip my-film 3 5
   strip: () => withFilm(async (chrome, url, out) => { const p = await chrome.page(url), { cuts, shots } = p.info, pick = rest.length ? rest.map(n => +n - 1).filter(n => shots[n]) : shots.map((_, i) => i), dir = mkdtempSync(path.join(tmpdir(), 'motion-strip-')); if (!pick.length) stop(`Shots go from 1 to ${shots.length}.`); let n = 0; for (const i of pick) for (let k = 0; k < 6; k++) writeFileSync(path.join(dir, `${String(n++).padStart(3, '0')}.jpg`), await p.shoot(cuts[i] + Math.round((shots[i].frames - 1) * k / 5))); ffmpeg(['-i', path.join(dir, '%03d.jpg'), '-vf', `scale=${p.info.width > p.info.height ? 320 : 230}:-1,tile=6x${pick.length}:padding=6:color=0x222222`, '-frames:v', '1', path.join(out, 'strip.png')]); rmSync(dir, { recursive: true, force: true }); console.log(`Rows: ${pick.map(i => `${i + 1} ${shots[i].name}`).join(', ')}. Look at ${path.join(out, 'strip.png')}`); }),
   frame: () => withFilm(async (chrome, url, out) => { const p = await chrome.page(url), n = +rest[0]; if (!(n >= 0 && n < p.info.total)) stop(`Pick a frame from 0 to ${p.info.total - 1}.`); writeFileSync(path.join(out, `frame-${n}.jpg`), await p.shoot(n)); console.log(path.join(out, `frame-${n}.jpg`)); }),
-  // render my-film 60 draws twice as many pictures, for very smooth motion.
+  // render my-film 60 draws twice as many pictures, for very smooth motion. render my-film 30 2 uses two browsers, for a small computer.
   render: () => withFilm(async (chrome, url, out, dir) => {
     const fps = +(rest[0] ?? FPS); if (![30, 60].includes(fps)) stop('A film is 30 or 60 frames a second.');
     const film = await chrome.page(url), { info } = film, wav = film.wav ?? soundtrack(info, dir, out), mp4 = path.join(out, 'film.mp4'), length = info.total / FPS;
     // Motion blur: a shot marked { blur: true }, or { blur: 1.2 } for its first 1.2 seconds, is drawn six times inside each frame, while the shutter is open, and the six become one.
     const blurs = info.shots.some(s => s.blur), n = blurs ? 6 : 1, ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(fps * n), '-c:v', 'mjpeg', '-i', '-', '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-crf', '18', '-preset', 'fast', '-vf', (blurs ? `tmix=frames=${n},select='eq(mod(n,${n}),${n - 1})',settb=1/${fps},setpts=N,` : '') + 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-r', String(fps), '-c:a', 'aac', '-b:a', '320k', '-t', String(length), '-movflags', '+faststart', mp4], { stdio: ['pipe', 'inherit', 'inherit'] }), done = new Promise((ok, no) => { ff.on('error', no); ff.on('close', c => c ? no(new Error('ffmpeg failed')) : ok()); });
-    const step = FPS / fps; for (let f = 0; f < info.total; f += step) { if (f && f % 90 === 0) console.log(`${f} of ${info.total} frames`); let i = info.cuts.length - 1, picture; while (info.cuts[i] > f) i--; for (let k = 0; k < n; k++) { if (!k || (f - info.cuts[i]) / FPS < info.shots[i].blur) picture = await film.shoot(f + k * .55 * step / n); if (!ff.stdin.write(picture)) await new Promise(r => ff.stdin.once('drain', r)); } }
+    const step = FPS / fps, times = [], order = [], films = await chrome.crew(film, url, +rest[1]), began = Date.now();
+    for (let f = 0; f < info.total; f += step) { let i = info.cuts.length - 1; while (info.cuts[i] > f) i--; for (let k = 0; k < n; k++) { if (!k || (f - info.cuts[i]) / FPS < info.shots[i].blur) times.push(f + k * .55 * step / n); order.push(times.length - 1); } }
+    await draw(films, times, order, async (picture, k) => { const f = k / n * step; if (f && f % 90 === 0) console.log(`${f} of ${info.total} frames`); if (!ff.stdin.write(picture)) await new Promise(r => ff.stdin.once('drain', r)); });
+    console.log(`Drawn in ${((Date.now() - began) / 1000).toFixed(0)}s with ${films.length} browser${films.length > 1 ? 's' : ''}.`);
     ff.stdin.end(); await done; info.words = await film.run('words()'); writeFileSync(path.join(out, 'film.json'), JSON.stringify(info)); console.log(mp4);
   }),
   // A film with nothing behind it, to lay over other footage or a web page: out/film.webm. Leave out bg() and anything else that fills the page.
   clear: () => withFilm(async (chrome, url, out, dir) => {
     const film = await chrome.page(url, true), { info } = film, wav = film.wav ?? soundtrack(info, dir, out), webm = path.join(out, 'film.webm'), ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'png', '-i', '-', '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-crf', '24', '-b:v', '0', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '4', '-c:a', 'libopus', '-b:a', '192k', '-t', String(info.total / FPS), webm], { stdio: ['pipe', 'inherit', 'inherit'] }), done = new Promise((ok, no) => { ff.on('error', no); ff.on('close', c => c ? no(new Error('ffmpeg failed')) : ok()); });
-    for (let f = 0; f < info.total; f++) { if (f && f % 90 === 0) console.log(`${f} of ${info.total} frames`); if (!ff.stdin.write(await film.shoot(f))) await new Promise(r => ff.stdin.once('drain', r)); } ff.stdin.end(); await done; console.log(webm);
+    const times = Array.from({ length: info.total }, (_, f) => f); await draw(await chrome.crew(film, url, +rest[0], true), times, times, async (picture, f) => { if (f && f % 90 === 0) console.log(`${f} of ${info.total} frames`); if (!ff.stdin.write(picture)) await new Promise(r => ff.stdin.once('drain', r)); }); ff.stdin.end(); await done; console.log(webm);
   }),
   // New sound under a film that is already rendered. Takes seconds, since no picture is drawn again.
   sound: () => withFilm(async (chrome, url, out, dir) => {

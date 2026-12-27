@@ -182,6 +182,8 @@ export function studio(length, { room = 'hall', beat = .5, low = 48 } = {}) {
     }
     // The music makes way for each kick. That is the breathing in electronic music.
     const dip = new Float32Array(size).fill(1); for (const [t, g, deep = .42, time = .22] of kicks) for (let i = Math.round(t * RATE), n = 0; n < time * RATE && i < size; n++, i++) if (i >= 0) dip[i] = Math.min(dip[i], 1 - deep * Math.min(1, g) * (1 - n / (time * RATE)) ** 1.5);
+    // Width. The band is spread to both sides above 250 Hz and the bass stays in the middle. What goes left is taken from the right, so on one small speaker it cancels out and nothing is lost.
+    { const runs = [241, 397, 613].map(n => ({ line: new Float32Array(n), p: 0 })), k = 1 - Math.exp(-TAU * 250 / RATE); let a = 0, b = 0; for (let i = 0; i < size; i++) { let x = (music[0][i] + music[1][i]) / 2; a += k * (x - a); x -= a; b += k * (x - b); x -= b; for (const d of runs) { const v = d.line[d.p], y = x + v * .55; d.line[d.p] = y; if (++d.p === d.line.length) d.p = 0; x = v - y * .55; } x *= .42; music[0][i] += x; music[1][i] -= x; } }
     const out = [0, 1].map(s => Float32Array.from(wet[s], (v, i) => music[s][i] * dip[i] + Math.tanh(drums[s][i] * 1.15) * .95 + effects[s][i] + v * level * (.5 + .5 * dip[i])));
     if (gaps.length) for (const o of out) { let v = 1; for (let i = 0; i < size; i++) { v += (off[i] ? .02 : .2) * (1 - off[i] - v); o[i] *= v; } }
     // Rumble below 28 Hz only eats headroom. Then every film ends up about as loud as the next.

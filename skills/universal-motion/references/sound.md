@@ -105,6 +105,8 @@ Each mark is half a beat. A number is a step of the scale (0 is home, 7 is home 
 - **Living:** `birds` `crickets` `wings` `step` `whisper`
 - **Games and dust:** `coin` `jump` `zap` `burst` `crackle`
 
+The drummer plays a short turn at the end of every fourth bar. `without: ['fill']` on a shot leaves it out.
+
 `whoosh` peaks on the moment you give, and `rise`, `swell` and `roll` end on it. Weather, `typing`, `pencil`, `clock` and held notes last until the shot ends, unless you give a `time`.
 
 ## 6. The picture hears the music
