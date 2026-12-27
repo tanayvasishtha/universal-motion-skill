@@ -97,3 +97,21 @@ const studio = ({ shape = 'length(p) - .6', colour = 'a', shine = '.7', metal = 
     if (d < 13.) { vec3 q = eye + v * d, c1 = skin(q, v); if (shape(q) > .004) { vec3 r = reflect(v, vec3(0., 1., 0.)); r = normalize(r + .012 * (vec3(h2(q.xz * 91.), 0., h2(q.zx * 77.)) - .5)); vec3 o = q + vec3(0., .004, 0.); float m = walk(o, r, 5.); c1 += (.1 + .5 * pow(1. - max(-v.y, 0.), 4.)) * (m < 5. ? skin(o + r * m, r) : k * .5); c1 = mix(k, c1, exp(-max(d - 4., 0.) * .32)); } k = c1; }
     return pow(1. - exp(-k * 1.55), vec3(.86));
   }`;
+
+/** Be a small thing inside a big one, looking out: a letter in a letterbox, a coin in a jar, bread in a toaster.
+ *  hole    GLSL, how far p is from the edge of the opening, less than 0 inside it. A round one is 'length(p) - .5', a slot is a box. Its middle must be open.
+ *  view    GLSL colour of what is outside, at p. This is the story: something comes, looks in, goes away. May call functions you put in `more`.
+ *  wall    GLSL colour of the walls. `deep` is 0 at the opening and 1 beside you, `w` is the place on the edge of the opening, `n` points inwards.
+ *  light   GLSL colour of the light that falls in. Change it when the view changes. glow is light from the walls themselves.
+ *  look    vec2 that sways the view a little, as if you had a head.
+ *  Draw it with glsl(inside({ ... }), q, colours). */
+const inside = ({ hole = 'length(p) - .5', view = 'mix(vec3(.55, .75, .95), vec3(1.), .5 + .5 * p.y)', wall = 'a', light = 'vec3(1.)', glow = 'vec3(0.)', look = 'vec2(0.)', more = '' } = {}) => `
+  ${more}
+  float hole(vec2 p) { return ${hole}; }
+  vec3 outside(vec2 p) { return ${view}; }
+  vec3 scene(vec2 at_, float time) { vec2 p = at_ + ${look}; float away = hole(p); vec3 L = ${light};
+    // Slide this point towards the middle until it meets the edge. How far it had to go is how close to you that bit of wall is.
+    float lo = 0., hi = 1.; for (int i = 0; i < 18; i++) { float m = (lo + hi) / 2.; if (hole(p * m) < 0.) lo = m; else hi = m; }
+    float deep = away < 0. ? 0. : 1. - lo; vec2 w = p * lo, e = vec2(.003, 0.), n = -normalize(vec2(hole(w + e.xy) - hole(w - e.xy), hole(w + e.yx) - hole(w - e.yx)) + 1e-6);
+    vec3 k = (${wall}) * (.02 + L * (1.15 * exp(-deep * 5.) + .1 * exp(-deep * 1.6)) * (.72 + .28 * dot(n, vec2(0., -1.)))) + ${glow}; k += L * .5 * exp(-deep * 90.);
+    vec3 o = outside(p) * smoothstep(0., -.05, away) + outside(p) * .55 * (1. - smoothstep(0., -.05, away)); k = mix(k, o, smoothstep(.003, -.003, away)); return k + L * .1 * exp(-abs(away) * 9.); }`;

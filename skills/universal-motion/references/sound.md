@@ -55,7 +55,7 @@ shot('it opens', beat(4, 8), draw, { music: { energy: 3, chord: 5, muffle: [300,
 | `chord` | A step of the scale. It changes **on the cut**, which is what makes a cut feel meant. A list shares the shot: `[5, 3]` |
 | `muffle` | The highest pitch let through, in Hz. 250 is under water or behind a door. `[250, 20000, .8]` opens it in .8 seconds |
 | `bend` | The whole chord climbs or sinks, in semitones: `7`, or `[0, 7, seconds]` |
-| `stop` | The last part of the shot, in seconds, is dead silent. Even the echo is gone |
+| `stop` | The last part of the shot, in seconds, is dead silent. Even the echo is gone, and the picture hears nothing either, so it holds still |
 | `volume` | 1 is normal. Also `[from, to, seconds]` |
 | `lead` | A tune for this shot (below). `null` keeps the film's own tune out |
 | `style`, `mood`, `key` | Another band, another scale, or this many semitones up, for this shot |
@@ -107,7 +107,39 @@ Each mark is half a beat. A number is a step of the scale (0 is home, 7 is home 
 
 `whoosh` peaks on the moment you give, and `rise`, `swell` and `roll` end on it. Weather, `typing`, `pencil`, `clock` and held notes last until the shot ends, unless you give a `time`.
 
-## 6. Look at it
+## 6. The picture hears the music
+
+The other way round is just as easy, and it is the strongest kind of sync there is. The whole soundtrack is made first, so a drawing knows every note, also the ones that have not played yet.
+
+| | |
+|---|---|
+| `hear.hit('kick')` | 1 at the hit, then it falls. `hear.hit('kick', 14)` is short and hard, `3` is slow and soft |
+| `hear.until('snare')` | Seconds to the next one, so a thing can set off early and **arrive** on it |
+| `hear.since('snare')` | Seconds since the last one |
+| `hear.swing('kick')` | 0 on each hit, 1 halfway between. A ball, a jump, a pendulum |
+| `hear.count('snare')` | How many since the shot began. A new picture, word or colour on each |
+| `hear.pitch('tune')` | 0 for the lowest note of the film, 1 for the highest. A line that draws the melody |
+| `hear.level('low')` | How loud it is, 0 to 1: `low` `mid` `high` `all`. For things that breathe |
+
+Names are `kick snare clap hat bass sub chord tune hit`, any instrument, and any effect you wrote yourself. Join two with a space: `'kick snare'`. In their own song the engine listens for three: `kick`, `snare` and `hat`, which are the low, middle and high hits.
+
+- **One thing listens at a time.** If everything jumps, nothing does. Give the kick to the picture and the snare to the word.
+- **Match the size.** A soft note moves a thing two pixels and a slam moves the camera.
+- **Things that travel need `until`.** Something that starts to move on the beat arrives late. `1 - clamp(hear.until('kick') / .25)` starts a quarter of a second early and lands on it.
+- **Leave some notes alone.** Three hits seen and one only heard is better than four seen.
+
+`MOTION sync my-film` measures it. 20 ms or less is tight, and over 45 people start to feel it.
+
+## 7. Easy on the ears
+
+The ear is most sensitive between about 1,500 and 6,000 Hz, and too much there is what makes people turn a video off. The engine softens that range when it sticks out, and `listen` warns when a shot is still sharp. If it does:
+
+- Fewer bright things at once: claps, shakers, music boxes, bells and strummed strings add up.
+- `soft: 1` on a tune or an instrument, or `muffle: 6000` on the shot.
+- Do not repeat one small click or tick more than about four times.
+- Let sound ring over a cut. Everything stopping at every cut is tiring, and one real silence is worth more.
+
+## 8. Look at it
 
 You cannot hear, so look:
 

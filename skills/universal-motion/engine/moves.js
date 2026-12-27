@@ -27,6 +27,28 @@ const track = (q, keys, curve = ease.both) => {
 let BPM = 120; const tempo = n => { BPM = n; };
 const beat = (a, b) => Math.round(b * 1800 / BPM) - Math.round(a * 1800 / BPM);
 const at = (x, y, inside, { k = 1, turn = 0, fade = 1 } = {}) => fade <= 0 || k <= 0 ? '' : `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})" opacity="${clamp(fade)}">${inside}</g>`;
+/**
+ * The picture hears the music. The soundtrack is made first, so a drawing can ask what is playing at this very moment, and what comes next.
+ * Names: 'kick' 'snare' 'hat' 'bass' 'tune' (the lead) 'chord' (each new chord) 'hit' (big moments) 'sound' (things on screen), or any instrument or effect, such as 'piano'. 'kick snare' is either.
+ *   hear.hit('kick')     1 at the hit, then it falls. hear.hit('kick', 14) falls faster, 3 is slow
+ *   hear.until('snare')  seconds to the next one, so a thing can arrive exactly on it
+ *   hear.swing('kick')   0 on each hit and 1 halfway between: a ball that bounces in time
+ *   hear.count('snare')  how many since this shot began, to show the next picture on each one
+ *   hear.pitch('tune')   0 for the lowest note of the film, 1 for the highest
+ *   hear.level('low')    how loud it is, 0 to 1: 'low' 'mid' 'high' 'all'
+ */
+let NOW = 0, SHOT_FROM = 0, HEARD = { hits: {}, levels: {} };
+const hear = {
+  /** The hits up to now, and the next one. A hit belongs to the frame nearest to it. */
+  near(names) { let last = null, next = null, count = 0; for (const name of names.split(' ')) for (const h of HEARD.hits[name] ?? HEARD.hits[{ low: 'kick', mid: 'snare', high: 'hat' }[name]] ?? []) { if (h[0] <= NOW + 1 / 60) { if (!last || h[0] >= last[0]) last = h; if (h[0] >= SHOT_FROM - 1 / 60) count++; } else { if (!next || h[0] < next[0]) next = h; break; } } return { last, next, count }; },
+  hit(names, fall = 8) { let v = 0; for (const name of names.split(' ')) { const { last } = hear.near(name); if (last) v = Math.max(v, (last[1] ?? 1) ** .5 * Math.exp(-fall * Math.max(0, NOW - last[0]))); } return v; },
+  since(names) { const { last } = hear.near(names); return last ? Math.max(0, NOW - last[0]) : 99; },
+  until(names) { const { next } = hear.near(names); return next ? next[0] - NOW : 99; },
+  swing(names) { const { last, next } = hear.near(names); if (!last || !next) return 0; const p = clamp((NOW - last[0]) / (next[0] - last[0])); return 4 * p * (1 - p); },
+  count(names) { return hear.near(names).count; },
+  pitch(name = 'tune') { const { last } = hear.near(name), all = (HEARD.hits[name] ?? []).map(h => h[2]).filter(Boolean); if (!last?.[2]) return .5; const a = Math.min(...all), b = Math.max(...all); return b > a ? Math.log(last[2] / a) / Math.log(b / a) : .5; },
+  level(band = 'all') { const line = HEARD.levels[band]; return line ? line[clamp(Math.round(NOW * 60), 0, line.length - 1)] ?? 0 : 0; },
+};
 let clips = 0;
 /** Only what is inside the rectangle shows. */
 const mask = (x, y, w, h, inside, r = 0) => { const id = `m${clips++}`; return `<clipPath id="${id}"><rect x="${x}" y="${y}" width="${Math.max(0, w)}" height="${h}" rx="${r}"/></clipPath><g clip-path="url(#${id})">${inside}</g>`; };
@@ -36,19 +58,28 @@ const shadow = (x, y, w, h, r, lift = 1) => [[70, .05], [40, .07], [16, .1]].map
 // ---- Words ----
 const ruler = document.createElement('canvas').getContext('2d');
 /** How wide a word is, so lines can be laid out and never run off the page. */
-const wide = (text, size) => { ruler.font = `700 100px ${FONT}`; return ruler.measureText(text).width * size / 100 - size * .035 * text.length; };
+const wide = (text, size) => { ruler.font = `700 100px ${FONT}`; return ruler.measureText(text).width * size / 100 - size * tight(text) * text.length; };
 const fit = (text, size, room) => Math.min(size, size * room / wide(text, size));
+
+/** A line cut into the pieces that move, in any language: Chinese, Japanese and Thai have no spaces, and Arabic and Hebrew run from the right. */
+const pieces = (text, size) => {
+  const bare = /[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff]/, list = [];
+  for (const chunk of text.split(' ')) { if (!bare.test(chunk)) { list.push([chunk, 1]); continue; } let first = 1; for (const { segment, isWordLike } of new Intl.Segmenter(undefined, { granularity: 'word' }).segment(chunk)) { if (!isWordLike && !first) list.at(-1)[0] += segment; else { list.push([segment, first]); first = 0; } } }
+  const total = list.reduce((s, [t, gap], i) => s + wide(t, size) + (i && gap ? size * .24 : 0), 0), back = /[\u0590-\u08ff]/.test(text); let at_ = 0;
+  return { total, tall: tight(text) === 0, list: list.map(([t, gap], i) => { const w = wide(t, size); if (i && gap) at_ += size * .24; const left = back ? total - at_ - w : at_; at_ += w; return { t, w, left }; }) };
+};
 
 const say = {
   /** Each word climbs out from behind an edge. */
   rise: (text, { x = W / 2, y = H / 2, size = 170, c = INK, gap = .07, from = 0, out = 99 } = {}) => q => {
-    const words = text.split(' '), k = fit(text, size, W * .88), space = k * .24, widths = words.map(t => wide(t, k)); let left = x - (widths.reduce((a, b) => a + b, 0) + space * (words.length - 1)) / 2;
-    return words.map((t, i) => { const p = spring(q, from + i * gap, { stiff: 150, damp: 19 }), off = go(q, out + i * .03, .3, ease.in), here = left; left += widths[i] + space; return mask(here - k * .1, y - k * .92, widths[i] + k * .2, k * 1.22, word(here, y + (1 - p) * k * 1.25 - off * k * 1.3, k, t, c, 'start')); }).join('');
+    const k = fit(text, size, W * .88), { list, total, tall } = pieces(text, k), up = tall ? 1.15 : .92, high = tall ? 1.65 : 1.22, far = tall ? 1.75 : 1.25;
+    return list.map(({ t, w, left }, i) => { const p = spring(q, from + i * gap, { stiff: 150, damp: 19 }), off = go(q, out + i * .03, .3, ease.in), here = x - total / 2 + left; return mask(here - k * .1, y - k * up, w + k * .2, k * high, word(here, y + (1 - p) * k * far - off * k * (far + .05), k, t, c, 'start')); }).join('');
   },
   /** Letters fall in and land with a bounce. */
   drop: (text, { x = W / 2, y = H / 2, size = 260, c = INK, colours, gap = .045, from = 0 } = {}) => q => {
-    const k = fit(text, size, W * .88); let left = x - wide(text, k) / 2;
-    return [...text].map((t, i) => { const p = spring(q, from + i * gap, { stiff: 210, damp: 13 }), w = wide(t, k), here = left; left += w; return p === 0 ? '' : at(here + w / 2, y - (p < 1 && q - from - i * gap < .14 ? 1 - p : Math.abs(1 - p) * .55) * k * 2.6, word(0, 0, k, t, colours ? colours[i % colours.length] : c), { turn: (1 - p) * (rnd(i + 2) - .5) * 120 }); }).join('');
+    // Writing whose letters join up falls one word at a time.
+    const k = fit(text, size, W * .88), joined = /[\u0590-\u0fff]/.test(text) && pieces(text, k); let left = x - wide(text, k) / 2;
+    return (joined ? joined.list : [...text].map(t => ({ t, w: wide(t, k) }))).map(({ t, w, left: spot }, i) => { const p = spring(q, from + i * gap * (joined ? 3 : 1), { stiff: 210, damp: 13 }), here = joined ? x - joined.total / 2 + spot : left; left += w; return p === 0 ? '' : at(here + w / 2, y - (p < 1 && q - from - i * gap < .14 ? 1 - p : Math.abs(1 - p) * .55) * k * 2.6, word(0, 0, k, t, colours ? colours[i % colours.length] : c), { turn: (1 - p) * (rnd(i + 2) - .5) * 120 }); }).join('');
   },
   /** One word in a line keeps changing: say.swap('Made for ', ['bakers', 'bands'], '.') */
   swap: (before, list, after, { y = H / 2, size = 170, c = INK, hot = c, hold = .5, from = .3 } = {}) => q => {

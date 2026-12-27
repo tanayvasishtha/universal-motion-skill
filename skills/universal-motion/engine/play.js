@@ -7,7 +7,7 @@ const page = stage.lastElementChild;
 /** What motion.mjs has to prepare before the film can open. */
 window.needs = { pictures: FILM.pictures ?? [], clips: FILM.clips ?? {} };
 window.frame = async f => {
-  let i = CUTS.length - 1; while (CUTS[i] > f) i--;
+  let i = CUTS.length - 1; while (CUTS[i] > f) i--; NOW = f / 30; SHOT_FROM = CUTS[i] / 30;
   const s = FILM.shots[i], q = (f - CUTS[i]) / 30, before = FILM.shots[i - 1], turn = before && s.enter ? s.enterFrames ?? 14 : 0, held = FILM.mark && !s.alive;
   // With a mark that holds still, the world lands with a small kick and settles. The mark is outside it.
   const kick = held && !s.calm ? 1 + .07 * Math.exp(-q * 13) : 1; let world = s.draw(q);
@@ -25,14 +25,14 @@ window.ready = (async () => {
   if ((needs.pictures.length || Object.keys(needs.clips).length) && !window.MEDIA.pictures) throw new Error('This film uses pictures or footage. Run motion.mjs sheet on it once, then open this page again.');
   for (const [name, src] of Object.entries(MEDIA.pictures ?? {})) PICTURES.set(name, await open(src));
   for (const [name, list] of Object.entries(MEDIA.clips ?? {})) CLIPS.set(name, await Promise.all(list.map(open)));
-  await frame(0);
+  if (window.HEARD_BEFORE) HEARD = window.HEARD_BEFORE; await frame(0);
   return { total: TOTAL, width: W, height: H, mark: !!FILM.mark, cuts: CUTS, music: FILM.music, shots: FILM.shots.map(({ name, frames, alive, thump, quiet, sound, music, blur }) => ({ name, frames, sound, music, blur: blur === true ? 99 : blur ?? 0, alive: !!alive, thump: !!thump, quiet: !!quiet })), tune: FILM.tune ?? {} };
 })();
 ready.catch(e => { document.getElementById('name').textContent = e.message; });
 if (!location.hash.includes('render')) {
   document.body.classList.add('preview');
-  const bar = document.getElementById('bar'), play = document.getElementById('play'), name = document.getElementById('name'); let on = true, last = 0, t = 0;
-  bar.max = TOTAL - 1; play.textContent = 'Pause'; play.onclick = () => { on = !on; play.textContent = on ? 'Pause' : 'Play'; }; bar.oninput = () => { on = false; play.textContent = 'Play'; t = +bar.value; show(); };
+  const bar = document.getElementById('bar'), play = document.getElementById('play'), name = document.getElementById('name'); let on = true, last = 0, t = 0; const song = window.HEARD_SONG && new Audio(HEARD_SONG); if (song) { on = false; song.onended = () => { song.currentTime = 0; song.play(); }; }
+  const label = () => { play.textContent = on ? 'Pause' : song ? 'Play with sound' : 'Play'; if (song) on ? song.play() : song.pause(); }; bar.max = TOTAL - 1; label(); play.onclick = () => { on = !on; label(); }; bar.oninput = () => { on = false; t = +bar.value; if (song) song.currentTime = t / 30; label(); show(); }; addEventListener('keydown', e => { if (e.code === 'Space' && e.target !== play) { e.preventDefault(); play.click(); } }); if (song) ready.then(() => show());
   const show = async () => { const i = await frame(Math.floor(t)); bar.value = t; name.textContent = `${i + 1} ${FILM.shots[i].name}`; };
-  requestAnimationFrame(function step(now) { if (on) { t = (t + Math.min(.1, (now - last) / 1000) * 30) % TOTAL; show(); } last = now; requestAnimationFrame(step); });
+  requestAnimationFrame(function step(now) { if (on) { t = song ? Math.min(TOTAL - 1, song.currentTime * 30) : (t + Math.min(.1, (now - last) / 1000) * 30) % TOTAL; show(); } last = now; requestAnimationFrame(step); });
 }

@@ -14,7 +14,9 @@ const bg = c => `<rect width="${W}" height="${H}" fill="${c}"/>`;
 const box = (x, y, w, h, c, r = 0, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}" ${more}/>`;
 const dot = (x, y, r, c, more = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${more}/>`;
 const path = (d, c, more = '') => `<path d="${d}" fill="${c}" ${more}/>`;
-const word = (x, y, size, text, c, side = 'middle', more = '') => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${side}" fill="${c}" font-family='${FONT}' font-weight="700" letter-spacing="${-size * .035}" ${more}>${text}</text>`;
+// Latin, Greek and Cyrillic letters look better a little closer together. Other writing must keep its own spacing, or joined letters break apart.
+const tight = text => /[^\u0000-\u052f\u1e00-\u206f\u20a0-\u22ff]/.test(text) ? 0 : .035;
+const word = (x, y, size, text, c, side = 'middle', more = '') => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${side}" fill="${c}" font-family='${FONT}' font-weight="700" letter-spacing="${-size * tight(String(text))}" ${more}>${text}</text>`;
 const image = (href, x, y, w, h, r = 0) => `<svg x="${x}" y="${y}" width="${w}" height="${h}"><clipPath id="i${x}_${y}"><rect width="${w}" height="${h}" rx="${r}"/></clipPath><image clip-path="url(#i${x}_${y})" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" href="${href}"/></svg>`;
 const cursor = (x, y, k = 6) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 0v17l4.200-4 2.700 6.300 3-1.300-2.700-6.200H13z" fill="#fff" stroke="${INK}" stroke-width="1.600" stroke-linejoin="round"/>`;
 

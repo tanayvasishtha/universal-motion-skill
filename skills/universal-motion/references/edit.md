@@ -55,7 +55,7 @@ The quiet kind, where a company says what it believes over footage of the world.
 
 ```js
 clips: { laugh: { file: 'laugh.mp4', from: 3, time: 1 } }
-shot('incurable?', 24, q => footage('laugh', { look: 'none', grain: .3, zoom: 1.4, shift: [.1, 0] })(q) + word(C, 560, 64, 'incurable?', '#fff'))
+shot('incurable?', 24, q => footage('laugh', { look: 'none', grain: .3, zoom: 1.4, shift: [.1, 0] })(q) + word(W / 2, 560, 64, 'incurable?', '#fff'))
 ```
 
 **Only clips they made, bought or may use.** Ask where each one is from. Somebody else's launch film, a film scene or a clip saved from a social site is not theirs to cut, and changing the colours does not make it so. Their own old launch video is the best place to start: ask for the original file, take the five strongest seconds, and build round them. If there is no footage, use painted scenes and say the same sentence.

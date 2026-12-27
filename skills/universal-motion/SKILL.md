@@ -1,6 +1,6 @@
 ---
 name: universal-motion
-description: "Makes motion graphics videos from code, footage and screenshots, with music and sound effects. Ten styles - launch reveal in 3D, product film, cinematic edit, aesthetic film, moving words, data story, logo film, pencil explainer, pixel game and cut paper story. Use when someone wants a launch video, teaser, promo, brand film, explainer, hype edit, logo animation, kinetic typography, animated chart or feature clip, wants their footage cut to music in a strong style, or shares a motion clip and wants something like it, and has not picked a style. Any size - wide, tall, portrait or square. Needs only Node 22, Google Chrome and ffmpeg. Not for talking-head edits, captions or long videos."
+description: "Makes motion graphics videos from code, footage and screenshots, with music and sound effects. Eleven styles - launch reveal in 3D, product film, cinematic edit, manifesto edit about technology or a belief, aesthetic film, moving words, data story, logo film, pencil explainer, pixel game and cut paper story. Use when someone wants a launch video, teaser, promo, brand film, explainer, hype edit, logo animation, kinetic typography, animated chart or feature clip, wants their footage cut to music in a strong style, or shares a motion clip and wants something like it, and has not picked a style. Any size - wide, tall, portrait or square. Needs only Node 22, Google Chrome and ffmpeg. Not for talking-head edits, captions or long videos."
 ---
 
 # Universal Motion
@@ -14,6 +14,7 @@ description: "Makes motion graphics videos from code, footage and screenshots, w
 | a new product, "make it look premium" | launch reveal | `references/launch.md` | `launch` |
 | an app or site, a new feature | product film | `references/product.md` | `product` |
 | clips, a song, "make it hit" | cinematic edit | `references/edit.md` | `edit` |
+| a belief, founders, technology, "make people want to build" | manifesto edit | `references/manifesto.md` | `manifesto` |
 | a mood, a place, something calm and beautiful | aesthetic film | `references/aesthetic.md` | `aesthetic` |
 | a quote, a slogan, a lyric they wrote | moving words | `references/words.md` | `words` |
 | figures, a report, a fact worth sharing | data story | `references/data.md` | `data` |
@@ -63,6 +64,14 @@ The style's starter already has a size, so change it if they asked for another. 
 
 **Make each shot cause the next.** The last picture of one is the start of the other: a press floods the page, a lamp becomes a sun, a full stop rolls away and is a wheel. A plain cut is good too, when it lands in the middle of a movement and the eye finds something in the same place. What never works is a row of slides that each start from nothing.
 
+**Hand it over, position and speed.** When a shot carries on from the one before, its first frame has the thing in the same place, the same size, and moving the same way at the same pace. If a wheel leaves at 900 pixels a second, it arrives at 900. A match that stops dead for one frame feels like a mistake.
+
+**Give words time.** Short words need about .8 seconds alone on screen, a line of six words about 1.6, and longer lines .3 a word. Count from when they are readable, not from when they start to arrive. One thing to read at a time.
+
+**Wind up, hit, settle.** Before something fast, let it lean the other way for two or three frames. It arrives inside a quarter of a second, goes a little too far, and comes back. Something new happens before 1.4 seconds are over: a light, a turn, a second thing.
+
+**Trust the eye over the numbers.** A round or pointed thing has to be a little bigger than a square one to look the same size. A play triangle in a circle sits a little to the right. Words look centred a little above the middle.
+
 **Spend it once.** One hero in each picture. One huge thing in a film, with small and quiet things around it. Hold almost still and silent for about a second before the big moment, with `music: 0`, and the moment feels twice as big. A held picture still breathes: light, grain, a slow drift.
 
 **The end is a poster.** People pause there, share it and copy the address from it, so it gets as much work as the big moment. The name is the hero, something from the film becomes part of it, and there is light, depth and a slow drift. The address is large enough to read on a phone and stays for at least 2.5 seconds. White words on flat black are a placeholder. `examples/play` turns its play button into the V of the name and lets it light the page.
@@ -76,10 +85,12 @@ What is in the kit:
 - **Looks**, `look.js`: `footage(clip, o)` for real video, `painted(glsl, o)` for scenes in GLSL, `drawn((c, q) => {}, o)` for canvas drawing. Options: `look` ('ink' 'heat' 'night' 'none'), `echo` (0 to 6), `gap`, `zoom`, `turn`, `shift`, `smear`, `flip` (negative), `cut` (where black becomes white), `hard`, `grain`, `keep` (strong colours stay), `fade`, `ramp` (your own five colours), `trail`. Painted and drawn scenes also take `print`: `'dither'` for woven squares like an old screen, `'dots'` for a newspaper, and `size`. Clips also take `from`, `speed`, `back`. Any of them except `keep`, `ramp` and `trail` can be a function of `q`.
 - **Sights**, `sights.js`: ready painted scenes for those looks, from a stormy sea to a planet. `references/edit.md` lists them.
 - **3D studio**, `sights.js`: `glsl(studio({ shape, colour, shine, side, glow }), q, colours)` lights any object in a dark room, with a table that mirrors it. Read the comment above it.
+- **From the inside**, `sights.js`: `glsl(inside({ hole, view, light, glow }), q, colours)`. You are a small thing in a big one, looking out: a letter in a letterbox, a coin in a jar. What passes the opening is the story, and the light changes with it. `examples/toast`.
+- **The picture hears the music**, `moves.js`: `hear.hit('kick')`, `hear.until('snare')`, `hear.level('low')`. See step 3.
 - **By hand**, `handmade.js`: `pen.line` `pen.scribble` `pen.tremble` for pencil, `paper.sheet` `paper.round` `paper.torn` `paper.grain` for cut paper, `pixel(g => ...)` for big pixels, with `g.fade` for skies.
 - **Sound**, `sound.mjs`: fifteen bands that follow the film, and instruments and effects that things on screen can play. See step 3.
 - **One shape in any material**, `matter.js`: `matter(path, { as: 'dust' })` makes a solid out of an SVG path, in dust, dots, letters, lines, fur, shards or tiles. It turns in space, and `loose` blows it apart or brings it together.
-- **Type**, `moves.js`: `say.rise`, `say.drop`, `say.swap`, `say.marker`, `say.strike`. Lines shrink to fit the page.
+- **Type**, `moves.js`: `say.rise`, `say.drop`, `say.swap`, `say.marker`, `say.strike`. Lines shrink to fit the page. Any language works: Chinese and Japanese move word by word without spaces, Arabic comes in from the right, and Hindi letters stay joined. Give `fonts` one that has the letters.
 - **Numbers**: `show.count`, `show.chart` (bars that become a line).
 - **Product**: `ui.screen` (3D camera over a screenshot), `ui.phone` (a phone to draw on when there is none), `ui.grow`, `ui.type`, `ui.click`.
 - **Timing**: `go`, `spring`, `track`, `ease`. Arrive with `ease.out`, leave with `ease.in` and faster, travel with `ease.both`.
@@ -95,6 +106,14 @@ Read the short comment above a helper before you use it. If the kit has nothing 
 
 ```js
 shot('it wakes', beat(4, 8), draw, { thump: true, music: { energy: 3, chord: 5, muffle: [300, 20000, .8] }, sound: [['switch', .1], ['box', .4, { note: [0, 2, 4, 7], gap: .1 }]] })
+```
+
+**Let the picture hear it.** The soundtrack is made before the first frame is drawn, so a drawing can ask what is playing now and what comes next. Then nothing can be out of time:
+
+```js
+dot(W / 2, H / 2, 80 + 40 * hear.hit('kick'), RED)          // jumps on every kick, and settles
+PICTURES[hear.count('snare') % 4](q)                        // the next picture on each snare
+at(x, mix(floor, floor - 300, hear.swing('kick')), ball)    // lands exactly when the drum does
 ```
 
 ## 4. Look hard
@@ -114,7 +133,6 @@ The sheet shows each shot at 80% of its length. The strip shows how it moves, so
 5. Would it still work with a rival's name on it? Then it is not theirs yet.
 6. Is it a real drawing, or a blob? Redraw it before you move on.
 7. **Would somebody send this shot to a friend?** At least one has to earn that. If none does, throw out the safest shot and make the one you were not sure you could.
-
 8. **Make the sheet as small as a phone.** Can you still tell every shot apart, and read the words?
 
 Fix one shot at a time and look again. Do at least two rounds.
@@ -123,12 +141,17 @@ Fix one shot at a time and look again. Do at least two rounds.
 
 ```
 MOTION render my-film       out/film.mp4 with sound
+MOTION render my-film 60    the same at 60 pictures a second, for very smooth motion. Takes twice as long
+MOTION clear my-film        out/film.webm with nothing behind it, to lay over other footage or a web page. Leave out bg()
 MOTION sound my-film        new sound under the same pictures, in seconds
 MOTION listen my-film       out/listen.png: the film, its loudness and every pitch in one picture
+MOTION sync my-film         how far each jump in the picture is from the sound it belongs to, in thousandths of a second
 MOTION check my-film        flashing, sound level, words cut off or too small, length, ending, and whether a still mark moved
 ```
 
 Every `FIX` has to go, or be explained. The last shot has to hold for 1.5 seconds. If words break up or leave the page on purpose, mark that shot `{ loose: true }`. A render takes one to five minutes, so run it in the background. For flashing, look at the shots around the time it names. Usually short bright and dark shots take turns there. Join two of them, make them longer, put two dark ones side by side, or dim the bright one with `fade`. It is a rough guide and not a medical test, so say so if they ask.
+
+`sync` should say 20 ms or less. A jump with no sound near it is fine if it was meant, so go through the list once. For anything late, move the sound to the moment of contact and not to the start of the move, or let the picture `hear` it.
 
 You cannot hear the sound, so look at `listen.png` and answer every `LOOK` in its table. Do at least two rounds of `sound` and `listen`. Then tell them you cannot hear, and ask them to play it once.
 

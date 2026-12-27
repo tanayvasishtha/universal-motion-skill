@@ -79,16 +79,16 @@ const STYLES = {
     [0, 2, 4, 7, 9, 11, 14].forEach((n, i) => play.pulse(last.t + i * .07, hz(last.c[0] + n) * 2, .09, i === 6 ? .9 : .09)); play.triangle(last.t + .42, hz(last.c[0]) / 2, .3, .9);
   } },
   // Made by hand: plucked strings, feet on a wooden floor, a shaker.
-  folk: { scale: MAJOR, root: 196, chords: [0, 3, 0, 4], room: 'room', human: .007, soft: 1, go({ play, drum, beat, bars, beats, each, last, hz }) {
+  folk: { scale: MAJOR, root: 196, chords: [0, 3, 0, 4], room: 'room', human: .007, soft: 1, warm: .7, go({ play, drum, beat, bars, beats, each, last, hz }) {
     bars(b => { const all = [b.c[0] - 7, b.c[0], b.c[1], b.c[2], b.c[0] + 7]; b.v.forEach(k => play.strings(b.t, hz(k), .013, b.time + .2, { bright: 3, rise: .3 })); play.upright(b.t, hz(b.c[0]) / 2, .22, beat * 1.4);
       each(b, 2, (t, i) => { if ([0, 3, 6].includes(i % 8)) all.forEach((k, j) => play.string(t + j * .012, hz(k), i % 8 ? .1 : .15, 1.6, { pan: j * .12 - .24 })); else play.string(t, hz(all[1 + (i * 2) % 4]), .17, 1.6, { pan: .2 }); }); });
-    beats(1, (t, n) => { n % 2 ? drum.clap(t, .16) : drum.stomp(t, .55); drum.shaker(t, .035); drum.shaker(t + beat / 2, .055); });
+    beats(1, (t, n) => { n % 2 ? drum.clap(t, .1) : drum.stomp(t, .55); drum.shaker(t, .025); drum.shaker(t + beat / 2, .04); });
     drum.stomp(last.t, .5); [-7, 0, 2, 4, 7, 9].forEach((k, i) => play.string(last.t + i * .035, hz(last.c[0] + k), .22, 3, { wet: .4, pan: i * .15 - .35 })); last.c.forEach(k => play.strings(last.t, hz(k), .018, last.time, { bright: 3, rise: .5 }));
   } },
   // A small carousel, three beats to the bar: for shops, sweets and anything with charm.
-  waltz: { scale: MAJOR, root: 196, chords: [0, 3, 4, 0], meter: 3, room: 'room', human: .006, soft: 1, go({ play, drum, beat, bars, each, last, hz }) {
+  waltz: { scale: MAJOR, root: 196, chords: [0, 3, 4, 0], meter: 3, room: 'room', human: .006, soft: 1, warm: .7, go({ play, drum, beat, bars, each, last, hz }) {
     bars(b => { b.v.forEach(k => play.strings(b.t, hz(k), .012, b.time + .1, { bright: 3 })); play.upright(b.t, hz(b.n % 2 ? b.c[2] - 7 : b.c[0]) / 2, .32, beat * 1.2);
-      each(b, 1, (t, i) => { if (i % 3) { b.v.forEach(k => play.bow(t, hz(k), .045, beat * .3)); drum.brush(t, .07, beat * .4); } else drum.stomp(t, .3); }); each(b, 2, (t, i) => play.box(t, hz([b.c[0], b.c[1], b.c[2], b.c[0] + 7, b.c[2], b.c[1]][i % 6]) * 2, .05)); });
+      each(b, 1, (t, i) => { if (i % 3) { b.v.forEach(k => play.bow(t, hz(k), .045, beat * .3, { bright: 3.5 })); drum.brush(t, .07, beat * .4); } else drum.stomp(t, .3); }); each(b, 2, (t, i) => play.box(t, hz([b.c[0], b.c[1], b.c[2], b.c[0] + 7, b.c[2], b.c[1]][i % 6]) * 2, .05)); });
     [0, 2, 4, 7, 9, 14].forEach((k, i) => play.box(last.t + i * .09, hz(last.c[0] + k) * 2, .13, 2.4)); play.upright(last.t, hz(last.c[0]) / 2, .32, 1.4); last.c.forEach(k => play.strings(last.t, hz(k), .018, last.time, { bright: 3 }));
   } },
   // A small club at midnight: a double bass that walks, brushes, vibraphone. For dry humour and clever titles.
@@ -137,8 +137,9 @@ function read(shots, tune) {
   return shots.map(s => { const m = typeof s.music === 'number' ? { energy: s.music } : s.music ?? {}, style = need(names.styles, m.style ?? tune.style ?? 'mallet', 'music style'), mood = m.mood ?? tune.mood; return { volume: 1, muffle: 20000, key: 0, ...m, energy: m.energy ?? (s.quiet ? 2 : 3), style, mood, part: `${style} ${mood ?? ''}` }; });
 }
 
-/** The whole soundtrack as a stereo WAV file. With only: 'effects' the music is left out, to lay over a song. */
-export function score({ cuts, shots, total, tune }, { only } = {}) {
+/** The whole soundtrack as a stereo WAV file. With only: 'effects' the music is left out, to lay over a song. Pass notes: [] and it comes back full of [name, seconds, loudness, pitch], so the picture can follow. */
+export function score({ cuts, shots, total, tune }, { only, notes } = {}) {
+  const note = (name, t, g, hz) => { if (notes && t >= 0) notes.push([name, t, g ?? .1, hz]); };
   if (only === 'effects') { tune = { ...tune, style: 'none', lead: null }; shots = shots.map(s => ({ ...s, music: undefined })); }
   const asked = read(shots, tune), base = STYLES[asked[0].style], home = STYLES[tune.style ?? 'mallet'], length = total / FPS, end = cuts.at(-1) / FPS, beat = 60 / (tune.bpm ?? 120), root = tune.root ?? home.root ?? base.root, start = cuts.map(c => c / FPS), stop = shots.map((s, i) => start[i] + s.frames / FPS);
   let low = root; while (low > 58) low /= 2;
@@ -154,6 +155,7 @@ export function score({ cuts, shots, total, tune }, { only } = {}) {
   let count = 0; const all = begins.map((t, k) => { const i = at(t), line = lines.findLast(l => l <= t + .06) ?? 0, n = own(i, t) ?? order[count++ % order.length]; return { t, n: k, time: (begins[k + 1] ?? end) - t, from: Math.max(0, t - line), i, ...triad(n, i) }; });
   // A shot with several chords is cut into that many bars.
   const cutUp = all.flatMap(b => { const c = asked[b.i].chord; if (!Array.isArray(c)) return [b]; const step = (stop[b.i] - start[b.i]) / c.length, parts = []; for (let t = b.t; t < b.t + b.time - .05;) { const k = Math.floor((t - start[b.i] + .02) / step), to = Math.min(b.t + b.time, start[b.i] + (k + 1) * step); parts.push({ ...b, t, from: b.from + t - b.t, time: to - t, ...triad(c[Math.min(c.length - 1, k)], b.i) }); t = to; } return parts; });
+  cutUp.forEach(b => note('chord', b.t, 1, hzAt(b.c[0], b.i)));
   cutUp.forEach((b, k) => { b.n = k; b.next = cutUp[k + 1]?.c[0] ?? b.c[0]; });
   const finish = shots.length - 1, last = { t: end, time: length - end, ...triad(own(finish, end) ?? 0, finish) }, chordAt = t => t >= end - .02 ? last : cutUp.findLast(b => b.t <= t + .02) ?? cutUp[0] ?? last;
 
@@ -161,7 +163,7 @@ export function score({ cuts, shots, total, tune }, { only } = {}) {
   for (const part of new Set(asked.map(m => m.part))) {
     const i0 = asked.findIndex(m => m.part === part), style = STYLES[asked[i0].style], human = style.human ?? 0, mine = i => asked[i].part === part;
     const wants = (name, t, needs) => { const i = at(t), m = asked[i]; return mine(i) && (i === finish ? m.energy > 0 : m.energy >= needs) && !(m.without ?? []).includes(name); };
-    const seat = (from, needs, tuned) => Object.fromEntries(Object.entries(from).map(([name, sound]) => [name, (t, ...rest) => { if (!wants(name, t, style.early?.includes(name) ? 1 : NEEDS[name] ?? needs)) return; const i = at(t); if (!tuned && t > stop[i] - beat * .6 && shots[i + 1]?.thump && t < end) return; if (tuned) rest[0] *= 2 ** (asked[i].key / 12); const g = tuned ? 1 : 0; if (human && rest[g]) rest[g] *= 1 + noise() * .12; sound(Math.max(0, t + noise() * human), ...rest); if (tuned && asked[i].energy > 3 && needs === 2 && !HELD.includes(name) && rest[0] > 200 && rest[0] < 900) sound(t, rest[0] * 2, (rest[1] ?? .1) * .35, ...rest.slice(2)); }]));
+    const seat = (from, needs, tuned) => Object.fromEntries(Object.entries(from).map(([name, sound]) => [name, (t, ...rest) => { if (!wants(name, t, style.early?.includes(name) ? 1 : NEEDS[name] ?? needs)) return; const i = at(t); if (!tuned && t > stop[i] - beat * .6 && shots[i + 1]?.thump && t < end) return; if (tuned) rest[0] *= 2 ** (asked[i].key / 12); const g = tuned ? 1 : 0; if (human && rest[g]) rest[g] *= 1 + noise() * .12; const when = Math.max(0, t + noise() * human); note(name, when, rest[g], tuned ? rest[0] : undefined); sound(when, ...rest); if (tuned && asked[i].energy > 3 && needs === 2 && !HELD.includes(name) && rest[0] > 200 && rest[0] < 900) sound(t, rest[0] * 2, (rest[1] ?? .1) * .35, ...rest.slice(2)); }]));
     const bars = draw => cutUp.filter(b => mine(b.i)).forEach(draw), each = (b, per, draw) => { const from = Math.ceil(b.from / beat * per - .05); for (let i = from; (i / per) * beat < b.from + b.time - .02; i++) draw(b.t - b.from + i / per * beat, i); };
     const beats = (step, draw) => anchors.forEach((a, k) => { const to = Math.min(end, anchors[k + 1] ?? end); for (let n = 0; a + n * beat * step < to - .03; n++) if (mine(at(a + n * beat * step))) draw(a + n * beat * step, n); });
     style.go({ play: seat(play, 2, true), drum: seat(drum, 3, false), effect: Object.fromEntries(Object.entries(effect).map(([name, f]) => [name, (t, ...rest) => { if (wants(name, t, 2)) f(t, ...rest); }])), beat, length, tune, last: { ...last }, cuts: start.slice(0, -1).map((t, i) => ({ ...chordAt(t), t, time: stop[i] - t })).filter((c, i) => mine(i)), bars, beats, each, hz: n => tone(n, scaleOf(i0)) });
@@ -171,19 +173,20 @@ export function score({ cuts, shots, total, tune }, { only } = {}) {
   if (asked[finish].energy && !['chip', 'none'].includes(asked[finish].style)) last.v.forEach(k => play.strings(end, hzAt(k, finish), .03, last.time, { bright: 3, rise: .25, wet: .7 }));
 
   // The tune somebody could hum. Each mark is half a beat: a number is a step of the scale, - holds it, and . is a rest.
-  const sing = (lead, from, to, i0) => { const { play: who = 'flute', line, octave = 0, per = 2, gain = 1, ...more } = typeof lead === 'string' ? { line: lead } : lead, marks = line.trim().split(/\s+/), step = beat / per; need(Object.keys(play), who, 'instrument'); const grid = []; if (i0 == null) anchors.forEach((a, k) => { const b = Math.min(to, anchors[k + 1] ?? to); for (let n = 0; a + n * step < b - .05; n++) grid.push(a + n * step); }); else for (let n = 0; from + n * step < to - .05 && n < marks.length; n++) grid.push(from + n * step);
-    grid.forEach((t, k) => { const mark = marks[k % marks.length], i = at(t); if (mark === '.' || mark === '-' || (i0 == null && (asked[i].lead !== undefined || asked[i].energy < 2))) return; let n = 1; while (marks[(k + n) % marks.length] === '-' && k + n < grid.length) n++; const f = hzAt(+mark, i) * 2 ** octave; if (!(f > 0)) throw new Error(`'${mark}' in a tune is not a step, - or .`); play[who](t, f, LOUD[who] * gain, HELD.includes(who) ? Math.min(n * step + .06, length - t) : Math.max(n * step, .5), more); }); };
+  const sing = (lead, from, to, i0) => { const { play: who = 'flute', line, octave = 0, per = 2, gain = 1, ...more } = typeof lead === 'string' ? { line: lead } : lead, marks = Array.isArray(line) ? line.map(n => String(n ?? '.')) : line.trim().split(/\s+/), step = beat / per; need(Object.keys(play), who, 'instrument'); const grid = []; if (i0 == null) anchors.forEach((a, k) => { const b = Math.min(to, anchors[k + 1] ?? to); for (let n = 0; a + n * step < b - .05; n++) grid.push(a + n * step); }); else for (let n = 0; from + n * step < to - .05 && n < marks.length; n++) grid.push(from + n * step);
+    grid.forEach((t, k) => { const mark = marks[k % marks.length], i = at(t); if (mark === '.' || mark === '-' || (i0 == null && (asked[i].lead !== undefined || asked[i].energy < 2))) return; let n = 1; while (marks[(k + n) % marks.length] === '-' && k + n < grid.length) n++; const f = hzAt(+mark, i) * 2 ** octave; if (!(f > 0)) throw new Error(`'${mark}' in a tune is not a step, - or .`); note('tune', t, gain, f); play[who](t, f, LOUD[who] * gain, HELD.includes(who) ? Math.min(n * step + .06, length - t) : Math.max(n * step, .5), more); }); };
   if (typeof tune.lead === 'string' || tune.lead?.line) sing(tune.lead, 0, end);
   asked.forEach((m, i) => { if (m.lead) sing(typeof m.lead === 'string' && tune.lead?.play ? { ...tune.lead, line: m.lead } : m.lead, start[i], stop[i], i); });
 
   // What the film itself does: hits, and things on screen.
   shots.forEach((s, i) => { const t = start[i], rest = s.frames / FPS, m = asked[i], soft = STYLES[m.style].soft || m.style === 'chip', music = only !== 'effects' && m.style !== 'none';
-    if (s.thump && only !== 'effects') { effect.hit(t, soft ? .3 : .7); if (music && i && !soft && asked[i - 1].energy) { effect.rise(t, .5); effect.swell(t, .8, 0, { f: chordAt(t).v.map(k => hzAt(k, i)), time: Math.min(1.6, stop[i - 1] - start[i - 1]) }); } }
+    if (s.thump) note('hit', t, 1); if (s.thump && only !== 'effects') { effect.hit(t, soft ? .3 : .7); if (music && i && !soft && asked[i - 1].energy) { effect.rise(t, .5); effect.swell(t, .8, 0, { f: chordAt(t).v.map(k => hzAt(k, i)), time: Math.min(1.6, stop[i - 1] - start[i - 1]) }); } }
     if (music && !soft && i && m.energy >= 3 && (s.thump || asked[i - 1].energy < 3) && m.energy > asked[i - 1].energy) desk.aside(() => drum.crash(t, .07));
     for (const [name, late = 0, more = 1] of !s.sound ? [] : typeof s.sound === 'string' ? [[s.sound]] : s.sound) {
-      const { gain = 1, time, note, tone: near, gap = .1, octave = 0, ...rest2 } = typeof more === 'number' ? { gain: more } : more, when = t + late, c = chordAt(when), f = (note != null ? [note].flat() : near != null ? [near].flat().map(k => c.c[(k % 3 + 3) % 3] + scaleOf(i).length * Math.floor(k / 3)) : c.v).map(k => k == null ? null : hzAt(k, i) * 2 ** octave), left = Math.max(.1, rest - late);
+      const { gain = 1, time, note: asks, tone: near, gap = .1, octave = 0, ...rest2 } = typeof more === 'number' ? { gain: more } : more, when = t + late, c = chordAt(when), f = (asks != null ? [asks].flat() : near != null ? [near].flat().map(k => c.c[(k % 3 + 3) % 3] + scaleOf(i).length * Math.floor(k / 3)) : c.v).map(k => k == null ? null : hzAt(k, i) * 2 ** octave), left = Math.max(.1, rest - late);
+      const tones = asks == null && near == null ? f.slice(0, 1) : f; note('sound', when, gain, f[0]); if (play[name]) tones.forEach((hz, k) => hz && note(name, when + k * gap, gain, hz)); else note(name, when, gain);
       if (effect[name]) effect[name](when, gain, time ?? left, { f, time, ...rest2 });
-      else if (play[name]) desk.aside(() => (note == null && near == null ? f.slice(0, 1) : f).forEach((hz, k) => hz && play[name](when + k * gap, hz, LOUD[name] * gain, time ?? (HELD.includes(name) ? left : undefined), rest2)));
+      else if (play[name]) desk.aside(() => tones.forEach((hz, k) => hz && play[name](when + k * gap, hz, LOUD[name] * gain, time ?? (HELD.includes(name) ? left : undefined), rest2)));
       else if (drum[name]) desk.aside(() => drum[name](when, LOUD[name] * gain));
       else throw new Error(`No sound called '${name}' in shot '${s.name}'. Use one of: ${[...names.effects, ...names.instruments].join(', ')}`);
     } });
@@ -191,9 +194,12 @@ export function score({ cuts, shots, total, tune }, { only } = {}) {
   // Volume and muffle can be one number, or [from, to], or [from, to, seconds] to get there sooner.
   const curve = (key, bend) => { const line = Float32Array.from({ length: Math.ceil(length * RATE / 64) + 1 }, (_, k) => { const t = k * 64 / RATE, i = at(t - .02), m = asked[i], v = m[key]; if (key === 'volume' && !m.energy) return 0; return Array.isArray(v) ? bend(v[0], v[1], clamp((t - start[i]) / (v[2] ?? stop[i] - start[i]))) : v; }); return t => line[Math.min(line.length - 1, t * RATE / 64 | 0)]; };
   const parts = shots.map((s, i) => ({ from: start[i], to: i === finish ? Math.min(stop[i], start[i] + 1.2) : stop[i], want: WANT[asked[i].energy] ?? 1 })).map(p => ({ ...p, want: p.want || 1 }));
+  // A silence runs a hair into a shot without music, unless something is heard right on that cut. The picture never hears what the ear can't.
+  const first = i => [shots[i]?.sound ?? []].flat(Array.isArray(shots[i]?.sound) ? 1 : 0).some(v => !Array.isArray(v) || (v[1] ?? 0) < .04), gaps = asked.flatMap((m, i) => m.stop ? [[stop[i] - m.stop, stop[i] + (asked[i + 1]?.energy === 0 && !shots[i + 1].thump && !first(i + 1) ? .03 : -.004)]] : []);
+  if (notes) notes.splice(0, notes.length, ...notes.filter(n => !gaps.some(([a, b]) => n[1] > a - .005 && n[1] < b - .005)));
   return wav(desk.mix({ parts, warm: home.warm ?? 0, volume: curve('volume', (a, b, p) => a + (b - a) * p), top: curve('muffle', (a, b, p) => a * (b / a) ** p),
     // bend: the whole chord climbs or sinks, in semitones: 5, or [0, 7], or [0, 7, seconds]. stop: the last part of the shot, in seconds, is dead silent.
-    bends: asked.flatMap((m, i) => { if (m.bend == null) return []; const [a, b, time = stop[i] - start[i]] = Array.isArray(m.bend) ? m.bend : [0, m.bend]; return [{ from: start[i], to: stop[i], at: t => a + (b - a) * clamp((t - start[i]) / time) ** 1.6 }]; }), gaps: asked.flatMap((m, i) => m.stop ? [[stop[i] - m.stop, stop[i] - .004]] : []) }));
+    bends: asked.flatMap((m, i) => { if (m.bend == null) return []; const [a, b, time = stop[i] - start[i]] = Array.isArray(m.bend) ? m.bend : [0, m.bend]; return [{ from: start[i], to: stop[i], at: t => a + (b - a) * clamp((t - start[i]) / time) ** 1.6 }]; }), gaps }));
 }
 
 function wav([l, r]) {
