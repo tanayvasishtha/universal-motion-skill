@@ -10,6 +10,8 @@ const scale = () => bg(SAGE) + box(620, 672, 680, 46, INK, 23) + box(900, 710, 1
 const prices = q => bg(INK) + [['RENT', 210], ['MILK', 380], ['BUS', 700], ['COFFEE', 880]].map(([t, y], i) => word(560, y + 34, 120, t, WHITE, 'end') + `<g transform="translate(1320 ${y - q * (30 + i * 14)})">${path('M0 40L70-50L140 40H95V90H45V40z', TOMATO)}</g>`).join('');
 
 // The bun has one note, and it never changes. Everything else climbs.
+// The sun comes through the shop window.
+const morning = air('window', ['#e3bd8c', '#f6dcb0', '#fff6dd', '#ffffff'], { from: 1 });
 const SAME = ['box', 0, { note: 8, gain: 1.2 }];
 
 film({
@@ -17,6 +19,6 @@ film({
   shots: [
     shot('one bun', 18, scene.line('One', 'bun.', INK, PAPER), { sound: [SAME] }), shot('plate', 10, plate, { sound: [SAME] }), shot('oven', 10, oven, { sound: [SAME] }), shot('scale', 10, scale, { sound: [SAME] }), shot('photo', 10, scene.photo({ on: BUTTER, sky: SKY, sun: TOMATO, hill: CRUST, near: SAGE }), { sound: [SAME, ['shutter', 0, .6]] }), shot('window', 11, scene.window(NIGHT, '#8a4b2b', BUTTER), { sound: [SAME] }), shot('today', 12, scene.calendar(SAGE, BUTTER), { sound: [SAME] }), shot('lighthouse', 12, scene.lighthouse(NIGHT, TOMATO), { sound: [SAME] }),
     shot('prices climb', 42, prices, { thump: true, music: 0, sound: [['bow', 0, { note: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], gap: .125, gain: 2.6 }], ['slide', 0, { note: [0, 10], time: 1.35, gain: .8 }]] }), shot('it all went up', 36, scene.say('Everything', 'went up.', WHITE, TOMATO, 170), { thump: true, music: 0, sound: [['bow', 0, { note: [10, 11, 12, 13, 14, 15, 16, 17], gap: .09, gain: 2.4 }], ['crash', 0, .8]] }), shot('we did not', 36, scene.say('Our bun', "didn't.", INK, BUTTER, 170), { thump: true, music: 0, sound: [['box', 0, { note: 8, gain: 2.4 }], ['box', .55, { note: 8, gain: 1.7 }]] }),
-    shot('end', 78, scene.end('Penny Bun', 'Same price as yesterday.', 'an imaginary bakery', INK, PAPER, TOMATO), { alive: true, music: { style: 'waltz', energy: 3 }, sound: [['box', 0, { note: 11, gain: 1.2 }]] }),
+    shot('end', 78, q => morning(q) + scene.end('Penny Bun', 'Same price as yesterday.', 'an imaginary bakery', INK, 'none', TOMATO)(q), { alive: true, music: { style: 'waltz', energy: 3 }, sound: [['box', 0, { note: 11, gain: 1.2 }]] }),
   ],
 });

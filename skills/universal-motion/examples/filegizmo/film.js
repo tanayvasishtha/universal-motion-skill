@@ -11,6 +11,8 @@ const robot = q => { const happy = q !== null && q > 1.05, wink = happy && q < 1
 // The page is the D in PDF.
 const pdf = () => { const bar = (x, y, w, c = '#c9d1cd', h = 20) => box(x, y, w, h, c, h / 2); return bg(RED) + word(30, 846, 880, 'P', WHITE, 'start') + word(1880, 846, 880, 'F', WHITE, 'end') + path('M664 216H1000A324 324 0 0 1 1000 864H664z', WHITE, 'stroke="#fff" stroke-width="40" stroke-linejoin="round"') + bar(700, 260, 300, INK, 40) + bar(700, 340, 440) + bar(700, 690, 480) + bar(700, 734, 420) + bar(700, 778, 260); };
 
+// Home: the colours of the whole film, far away and out of focus.
+const home = air('haze', ['#fff4dc', '#ffc9a3', '#e3d3ff', '#ffffff'], { speed: 1.6, from: 4 });
 const subtitles = q => bg('#3a1022') + dot(960, 560, 430, PINK) + box(0, 0, 1920, 130, '#000') + box(0, 950, 1920, 130, '#000') + word(960, 880, 170, ['¡Hola!', 'Bonjour !', 'नमस्ते', 'こんにちは'][Math.min(3, Math.floor(q * 30 / 5))], YELLOW, 'middle', 'stroke="#000" stroke-width="30" stroke-linejoin="round" paint-order="stroke"');
 
 // A real code: it opens filegizmo.com. Error level H leaves room for the robot.
@@ -45,6 +47,6 @@ film({
     shot('tug', 48, scene.tug('Upload', 'Nope.', WHITE, RED), { thump: true, music: 0, sound: [['creak', .05, 1], ['slide', .75, { note: [2, -3], time: .4, gain: 1.3 }]] }),
     shot('never moved', 34, scene.say('He never', 'moved.', INK, YELLOW, 190), { thump: true, music: 0, sound: [['vibes', .05, { note: [0, 3], gap: .12, gain: 2 }]] }),
     shot('neither do your files', 40, scene.say('Neither do', 'your files.', WHITE, INK, 190), { thump: true, music: 0, sound: [['vibes', .05, { note: [2, 5], gap: .12, gain: 2 }]] }),
-    shot('end', 80, scene.end('FileGizmo', 'Any file. Never uploaded to our servers.', 'filegizmo.com', INK, PAPER, '#0c8a6c'), { alive: true }),
+    shot('end', 80, q => home(q) + scene.end('FileGizmo', 'Any file. Never uploaded to our servers.', 'filegizmo.com', INK, 'none', '#0a6b54')(q), { alive: true }),
   ],
 });

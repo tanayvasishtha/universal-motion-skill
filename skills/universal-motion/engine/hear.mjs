@@ -40,3 +40,11 @@ export function sync(frames, cells, x, rate, cuts) {
   for (let f = 1; f < n; f++) { const near = [...move.subarray(Math.max(1, f - 5), f), ...move.subarray(f + 1, f + 6)].sort((a, b) => a - b), usual = near[near.length >> 1] ?? 0; if (move[f] > 5 && move[f] > 3.5 * usual + 2 && move[f] >= move[f - 1] && move[f] >= (move[f + 1] ?? 0)) jumps.push(f); }
   return jumps.map(f => { const t = f / FPS, ms = heard.map(h => Math.round((h - t) * 1000)).sort((a, b) => Math.abs(a) - Math.abs(b))[0]; return { frame: f, at: t, ms: ms != null && Math.abs(ms) <= 220 ? ms : null, cut: cuts.includes(f) }; });
 }
+/** The speed of a piece: { bpm, first }, where first is the first beat in seconds. null when there is none. x is mono at 8000 a second. */
+export function speedOf(x, rate) {
+  const hop = Math.round(rate / 100), step = rate / hop, n = Math.floor(x.length / hop), bass = new Float64Array(n), all = new Float64Array(n); let low = 0;
+  for (let i = 0; i < n; i++) for (let k = 0; k < hop; k++) { const v = x[i * hop + k]; low += .1 * (v - low); bass[i] += low * low; all[i] += v * v; }
+  const rise = Float64Array.from({ length: n }, (_, i) => i < 3 ? 0 : Math.max(0, Math.log1p(300 * bass[i]) - Math.log1p(300 * bass[i - 3])) + .4 * Math.max(0, Math.log1p(300 * all[i]) - Math.log1p(300 * all[i - 3]))), mean = rise.reduce((a, b) => a + b, 0) / n; let best = { score: 0 };
+  for (let bpm = 70; bpm < 180; bpm += .25) { const gap = 60 / bpm * step; for (let p = 0; p < gap; p += 2) { let sum = 0, count = 0; for (let t = p; t < n; t += gap) { const i = Math.round(t); sum += Math.max(rise[i] ?? 0, rise[i + 1] ?? 0, rise[i - 1] ?? 0) - mean; count++; } const score = sum / count * Math.sqrt(count); if (score > best.score) best = { score, bpm, first: p / step }; } }
+  return best.score > 0 ? best : null;
+}

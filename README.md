@@ -12,7 +12,7 @@ npx skills add tanayvasishtha/universal-motion-skill
 
 Pick all of them when it asks, since they share one engine. Then ask: *"make a launch video for my app, here is the site."*
 
-## Eleven styles, eleven skills
+## Twelve styles, twelve skills, and one for sound
 
 Ask for one by name, or say what you need and it picks for you.
 
@@ -26,11 +26,19 @@ Ask for one by name, or say what you need and it picks for you.
 
 ![Play](videos/play.webp)
 
+**[Captions](videos/captions.mp4)** is a [screen demo](skills/screen-demo-video/SKILL.md): real screenshots, used by a hand. The camera glides after the pointer, goes close for each press, and lets everything else go soft.
+
+![Captions](videos/captions.webp)
+
+**[Press](videos/press.mp4)** is one key, and on every beat it is [made of something else](skills/universal-motion/references/materials.md). Bring your own icon and colour, and one command models it in fur, denim, glass, chrome, knit, candy, puffer, paper, marble or sequins.
+
+![Press](videos/press.webp)
+
 **[Faster](videos/faster.mp4)** is a [manifesto edit](skills/manifesto-edit-video/SKILL.md): one belief, said with machines and drums. In the drop, nobody wrote the cuts down. The kick drum turns the page.
 
 ![Faster](videos/faster.webp)
 
-**[Round](videos/round.mp4)** is one circle that cannot settle: coffee, a record, the moon, an egg, a clock. The engine has [seventeen ways](skills/universal-motion/references/joins.md) from one shot to the next, and here each is picked for what is on screen. The orange is sliced. The clock melts.
+**[Round](videos/round.mp4)** is one circle that cannot settle: coffee, a record, the moon, an egg, a clock. The engine has [eighteen ways](skills/universal-motion/references/joins.md) from one shot to the next, and here each is picked for what is on screen. The orange is sliced. The clock melts.
 
 ![Round](videos/round.webp)
 
@@ -46,7 +54,11 @@ Ask for one by name, or say what you need and it picks for you.
 |---|---|
 | **[Cut paper story](skills/cut-paper-video/SKILL.md)**<br>Card, scissors and stop motion<br>![The bench](videos/bench.webp)<br>[watch](videos/bench.mp4) | **[Kinetic typography](skills/kinetic-typography-video/SKILL.md)**<br>Every word does what it says<br>![Words](videos/words.webp)<br>[watch](videos/words.mp4) |
 
-Three more to watch: [moths, moons and an eclipse](videos/moth.mp4), [what a slice of bread sees](videos/toast.mp4), and [an imaginary bakery](videos/pennybun.mp4). Dusk, Tidewise, Goodnight and Penny Bun are not real products. Distances in the sunlight film come from the NASA planetary fact sheet.
+**[Lull](videos/lull.mp4)** is where you start when you name no style: [one small world](skills/universal-motion/references/world.md), drawn once, with a camera that moves through it. It is 34 lines long, and good for an idea with nothing to film yet.
+
+![Lull](videos/lull.webp)
+
+Three more to watch: [moths, moons and an eclipse](videos/moth.mp4), [what a slice of bread sees](videos/toast.mp4), and [an imaginary bakery](videos/pennybun.mp4). Lull, Dusk, Tidewise, Goodnight and Penny Bun are not real products. Distances in the sunlight film come from the NASA planetary fact sheet.
 
 ## The film conducts the music
 
@@ -62,12 +74,24 @@ Most tools put a loop under the pictures. Here the music is written to the film,
 
 It is all made in code, so there is nothing to license:
 
-- **Fifteen bands**, from a hard drop and strings in a great hall to a jazz club, a music box and an old games machine
+- **Fifteen bands and a mechanical keyboard**, from a hard drop and strings in a great hall to a jazz club, a music box and an old games machine
 - **Chords that change on the cut**, that climb, stop dead and drop with the picture
-- **Instruments that things on screen can play**, always in key, and thirty-nine effects
+- **Instruments that things on screen can play**, always in key, and forty effects
 - **A drummer who listens.** Hits lean and breathe, and every fourth bar ends with a turn
 - **Mixed and mastered for you**, wide in headphones and whole on a phone, at the loudness video sites play at, and kept easy on the ears
 - **Or your own song.** It finds the beat, so the cuts can land on it
+
+### A sound studio of its own
+
+You do not need a film to use it. **[Music and sound](skills/music-and-sound/SKILL.md)** makes soundtracks, effects and sound logos, as MP3 and WAV:
+
+> make me a sound logo, two seconds, warm and confident
+>
+> I love this song but I can't use it. Make something new with the same feeling
+
+It steals like an artist. It takes apart how a piece is built, keeps one idea from each of three places that have nothing to do with each other, turns them around, and adds something only your product has. It never takes the notes. [The method](skills/universal-motion/references/steal.md) works for people too.
+
+**[Fourteen finished pieces](skills/universal-motion/sounds/README.md)** come with it, from club and classical to a [mechanical keyboard](skills/universal-motion/sounds/keyboard-crisp.mp3), each with the code that plays it.
 
 ## And the picture hears it
 
@@ -90,8 +114,11 @@ Then it is measured. `sync` lists each jump in the picture and how far it is fro
 - **Print.** Any painted scene in woven squares like an old screen, or in dots like a newspaper, in your own colours.
 - **Camera blur.** Fast moves are drawn six times inside each frame, like an open shutter.
 - **Any language.** Titles move word by word in Hindi, Arabic, Chinese, Japanese, Korean or Thai, with joined letters kept whole.
+- **It can be read.** Every line is timed in the finished film. If it leaves too soon, or lands on another line, your agent is told where.
+- **Many things at once.** A wall of screens becomes a ring, and one of them comes to you. A screenshot lies down in space and comes apart.
+- **A strict art director.** Every film is judged before you see it: flat endings, dull openings, slide show timing. Below 16 of 20, your agent has to go back and do better.
 - **An idea first.** The guide makes your agent find one only your product could own, then checks every shot against it.
-- **Never the same film twice.** Eleven looks, and a list of tired things it may not put on screen.
+- **Never the same film twice.** Twelve looks, and a list of tired things it may not put on screen.
 
 ## How to ask
 
@@ -107,15 +134,39 @@ Then keep talking: "shot 3 is boring", "make it calmer", "hold the last line lon
 
 ## What you need
 
-Node 22 or newer, Google Chrome and ffmpeg. No packages, no account, no key. Your files stay on your computer: the engine sends nothing anywhere. What your agent reads goes to the agent you use, as always.
+Node 22 or newer, Google Chrome and ffmpeg. No packages, no account, no key. Your files stay on your computer: the engine sends nothing anywhere. It opens a web page only when you ask it to look at one with `brand`. What your agent reads goes to the agent you use, as always.
 
-You can also copy the folders in `skills/` into `~/.claude/skills/`. The style skills share one engine in `universal-motion`, so keep that one.
+## Any agent
+
+A skill is a folder of plain text, and many agents read the same kind. The command at the top asks which ones you use. By hand, copy the folders in `skills/` to the place your agent looks. The style skills share one engine in `universal-motion`, so keep that one.
+
+| Agent | Folder in your project |
+|---|---|
+| Claude Code | `.claude/skills/` |
+| Codex, Gemini CLI, Antigravity, Cursor, GitHub Copilot | `.agents/skills/` |
+| Grok Build | `.grok/skills/`, and it reads `.claude/skills/` too |
+| Another agent with a terminal | Open this repository in it. It starts from `AGENTS.md` |
+| A chat with no terminal: ChatGPT, Gemini, Claude, Grok, Meta AI | Paste [CHAT.md](skills/universal-motion/CHAT.md) into it. It writes the film, and one command on your computer makes the video |
+
+The films here were made with Claude Code. For the others we went by their documentation, or by the [installer's list](https://github.com/vercel-labs/skills/blob/main/docs/agents.md), and have not tried each one. If yours trips over something, open an issue and say which one.
+
+## It does not need the biggest model
+
+We gave one page of this, [CHAT.md](skills/universal-motion/CHAT.md), and one short request to Claude Haiku, the smallest Claude. It could not run anything or see a picture. These are the films it wrote, with not one letter of their code changed: [postbox](skills/universal-motion/examples/postbox/film.js), [moss](skills/universal-motion/examples/moss/film.js). We had improved the page with the plant until it came out well. The post box was a request it had never been tried with, and this is the first answer.
+
+| | |
+|---|---|
+| *"An app that holds back all your notifications and delivers them once a day, at six in the evening, like the post. Charming and a bit funny."*<br>![Postbox](videos/postbox.webp)<br>[watch](videos/postbox.mp4) | *"A tiny plant that lives on your desk and glows when you have been sitting too long. Calm and beautiful."*<br>![Moss](videos/moss.webp)<br>[watch](videos/moss.mp4) |
+
+A larger model goes further, above all when it can look at its own pictures. What a small one gets wrong is caught before anything is rendered: `sheet` says when two shots are the same picture, when the first frame is empty, when the end is only words on a colour, and when a film is still the template it started from. Postbox and Moss are not real products.
 
 ## By hand
 
 ```bash
 MOTION="node skills/universal-motion/engine/motion.mjs"
-$MOTION new my-film launch # or product, edit, aesthetic, words, data, still, pencil, pixel, paper, manifesto
+$MOTION brand my-film https://example.com   # its colours, letters, logo and words, from its own site
+$MOTION new my-film        # one small world, for an idea with nothing to film yet
+$MOTION new my-film launch # or product, demo, edit, aesthetic, words, data, still, pencil, pixel, paper, manifesto
 $MOTION sheet my-film      # every shot in one picture
 $MOTION strip my-film      # how each shot moves
 $MOTION render my-film     # my-film/out/film.mp4
@@ -124,12 +175,18 @@ $MOTION clear my-film      # see-through, to lay over a page or other footage
 $MOTION sound my-film      # new sound under the same pictures
 $MOTION listen my-film     # the film, its loudness and every pitch in one picture
 $MOTION sync my-film       # is every cut on its sound?
-$MOTION check my-film      # flashing, cut-off words, sound level, ending
+$MOTION judge my-film      # an art director: what looks cheap, and how to fix it
+$MOTION check my-film      # flashing, words that are cut off or gone too soon, sound level, ending
 $MOTION sounds my-sounds   # every music style and effect, to listen to
 $MOTION beats song.mp3     # its speed, and where the first beat is
+
+AUDIO="node skills/universal-motion/engine/audio.mjs"
+$AUDIO new my-sound.mjs     # music without a film
+$AUDIO make my-sound.mjs    # MP3, WAV, a picture of it, and what to fix
+$AUDIO read song.mp3        # how a piece is built, never its notes
 ```
 
-A film is one file, `film.js`. Open `index.html` beside it to watch while you edit, with sound. A shot is a name, a length, and what to draw:
+A film is one file, `film.js`. Open `index.html` beside it to watch while you edit, with sound. Something wrong? Stop, click on it, and say what. **Copy for my agent** turns your notes into a list with the exact shot, second and place, so you never have to write "the thing on the left, near the start". A shot is a name, a length, and what to draw:
 
 ```js
 shot('the reveal', beat(0, 4), q => glsl(studio({ shape: 'length(p) - .6', side: '4. - t' }), q, COLOURS)),

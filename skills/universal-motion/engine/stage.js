@@ -1,0 +1,58 @@
+// Light to stand on, and a camera for a real product. Nothing in a good film sits on a flat colour for long, and least of all its last picture.
+
+// Each one is a place where light comes from. a is the dark, b the light, c a second light, d the brightest point.
+const AIR = {
+  // The sun is just under the bottom edge. For an end, a promise, a morning.
+  dawn: 'float r = length((p - vec2(0., -1.55)) * vec2(.62, 1.)), g = exp(-max(r - .62, 0.) * 2.3); vec3 k = mix(a, b, g); k = mix(k, c, .55 * exp(-pow((r - .95) * 2.4, 2.))); return k + d * .55 * exp(-max(r - .5, 0.) * 7.);',
+  // Large soft lights of two colours that drift past each other, as if behind frosted glass. For software, and behind a window.
+  haze: 'vec2 u = vec2(-1.15 + .28 * sin(t * .31), -.75 + .2 * cos(t * .27)), v = vec2(1.25 + .25 * cos(t * .23), .55 + .25 * sin(t * .29)), w = vec2(.15 + .5 * sin(t * .19 + 1.), -1.25 + .15 * sin(t * .33)); vec2 m = p + .12 * vec2(sin(p.y * 2.1 + t * .3), cos(p.x * 1.7 - t * .25)); float g = exp(-dot(m - u, m - u) * .62), h = exp(-dot(m - v, m - v) * .5), k2 = exp(-dot(m - w, m - w) * .75); vec3 k = mix(a, b, clamp(g + h * .85, 0., 1.)); k = mix(k, c, clamp(k2 * .9 + g * g * .5, 0., 1.)); return k + d * .1 * exp(-length(p - vec2(-.9, 1.1)) * 1.5);',
+  // A tall window out of the picture, and its light on a wall. For anything quiet or made by hand.
+  window: 'vec2 m = vec2(p.x + p.y * .42 + .1 + t * .012, p.y); float g = smoothstep(.0, .2, m.x + 1.02) * smoothstep(.0, .2, .98 - m.x), bar = smoothstep(.0, .035, abs(fract(m.x * 1.05 + .02) - .5) - .022) * smoothstep(.0, .04, abs(fract(m.y * .7 + .72) - .5) - .02); float leaf = .72 + .28 * smoothstep(.35, .65, fbm(m * 2.2 + vec2(t * .07, sin(t * .5) * .05))); vec3 k = mix(a, b, .28 + .1 * p.x); return mix(k, mix(c, d, .35), g * bar * leaf * .82) + (noise(p * 160.) - .5) * .02;',
+  // One lamp straight above, dust in the beam. For a thing on show.
+  spot: 'vec2 m = p - vec2(sin(t * .4) * .03, 1.35); float way = abs(m.x) / max(.05, -m.y * .52 + .08), g = exp(-way * way * 1.8) * exp(m.y * .32), floor_ = exp(-length((p - vec2(0., -.78)) * vec2(.75, 3.4)) * 1.7); vec3 k = mix(a, b, g * .8) + c * floor_ * .42; float s = noise(p * 26. + vec2(t * .35, -t * .5)) * noise(p * 9. - t * .2); return k + d * pow(s, 9.) * g * 5.;',
+  // A thin bright rim of something huge, seen from far away. For scale, and for night.
+  edge: 'float r = length(p - vec2(0., -2.72)) - 2.05, over = step(0., r), sweep = .45 + .55 * exp(-pow((p.x - mix(-1.6, .15, smoothstep(0., 2.4, t))) * 1.05, 2.)); vec3 k = a + b * over * exp(-r * 4.2) * .85 * sweep + c * over * exp(-r * 13.) * .8 * sweep + d * exp(-abs(r) * 95.) * sweep; return k + step(.9975, hash(dot(floor(p * 260.), vec2(1., 57.)))) * over * smoothstep(.1, .7, r) * .55;',
+};
+/** A lit ground that keeps moving a little. air('dawn', ['#0b0820', '#ff5a36', '#ffb45a', '#fff1d6'])(q). kinds: dawn, haze, window, spot, edge. Dark first, then the light, a second light, and the brightest point. */
+const air = (kind, colours, { speed = 1, from = 0 } = {}) => { if (!AIR[kind]) throw new Error(`No air called '${kind}'. There is: ${Object.keys(AIR).join(', ')}`); const code = `vec3 scene(vec2 p, float t) { ${AIR[kind]} }`; return q => glsl(code, from + q * speed, colours, 1); };
+
+/** Words that catch the light of the place they stand in: bright on the side it comes from, and one slow gleam crosses them. side: where the light is, in degrees, 90 is below. The glow is the colour of the light. */
+say.lit = (text, { x = W / 2, y = H / 2, size = 240, c = '#ffffff', dim = '#8d8794', glow = null, side = 90, from = 0, gleam = .9, room = W * .88 } = {}) => q => {
+  const k = fit(text, size, room), p = go(q, from, .9), id = `lit${clips++}`, w = wide(text, k), a = side * Math.PI / 180, r = Math.max(k * .5, Math.abs(Math.cos(a)) * w / 2), cx = x, cy = y - k * .34, dx = Math.cos(a) * r, dy = Math.sin(a) * r, g = clamp((q - from - gleam) / 1.3), gx = mix(x - w * .75, x + w * .75, ease.both(g)); if (p <= 0) return '';
+  return `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${cx + dx}" y1="${cy + dy}" x2="${cx - dx}" y2="${cy - dy}"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="${c}"/><stop offset="1" stop-color="${dim}"/></linearGradient><linearGradient id="${id}g" gradientUnits="userSpaceOnUse" x1="${gx - k * .7}" y1="${cy - k * .2}" x2="${gx + k * .7}" y2="${cy + k * .2}"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>${glow ? `<filter id="${id}b" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="${k * .16}"/></filter>` : ''}</defs>`
+    + `<g opacity="${p}" transform="translate(0 ${(1 - p) * k * .16})">${glow ? `<g filter="url(#${id}b)" opacity=".55">${word(x, y + k * .05, k, text, glow)}</g>` : ''}${word(x, y, k, text, `url(#${id})`)}${g > 0 && g < 1 ? word(x, y, k, text, `url(#${id}g)`) : ''}</g>`;
+};
+
+/** A step that starts and stops softly, and can be interrupted by the next one without a jerk. */
+const glide = (t, quick) => t <= 0 ? 0 : 1 - (1 + quick * t) * Math.exp(-quick * t);
+/**
+ * A product, used by a hand. A real screenshot in a window, a pointer that travels like a person's, and a camera that follows it, goes close for each press and backs off again.
+ * steps: [seconds, { at: [x, y], near, press, spot: [x, y, w, h], show, hide }]. All places are shares of the screenshot, 0 to 1. seconds is when the pointer arrives.
+ *   near 1 shows the whole window, 2 to 3 is close. press clicks. spot keeps one part sharp and lets the rest go dark and soft. show: 'after.png' is the real screen after that press. hide takes the pointer away.
+ * Without a screenshot, file and show can be drawings, q => svg, on a page of 1600 by 1000, or the size in `sheet`.
+ * dark is how far the rest goes down, and veil its colour. A pale screen looks better with less of a colour from the product: { dark: .3, veil: '#2a1c4a' }.
+ * ground is what the window stands on, such as air('haze', [...]). Give the shot `sound: ui.presses(steps)` and every click is heard on its frame.
+ */
+ui.demo = (file, steps, { ground = q => bg('#e9e6f2'), w = W * .8, r = 22, y = H / 2, quick = 5.2, c = '#ffffff', arrow = 4.4, dark = .5, veil: shade = '#07060c', soft = 7, lead = .55, sheet = [1600, 1000] } = {}) => {
+  const all = []; for (const [t, s] of steps) { const last = all.at(-1); all.push({ t, near: 1, ...(last ? { at: last.at, near: last.near } : { at: [.5, .5] }), ...s, spot: s.spot ?? null, press: !!s.press, hide: !!s.hide }); }
+  // Close up, the camera looks at the part that matters. From far away it looks at the whole window.
+  const aim = s => { const p = s.spot ? [s.spot[0] + s.spot[2] / 2, s.spot[1] + s.spot[3] / 2] : s.at, much = clamp((s.near - 1) / .7); return [mix(.5, p[0], much), mix(.5, p[1], much), Math.log(s.near)]; }, looks = all.map(aim);
+  return q => {
+    const drawn_ = typeof file === 'function', picture = drawn_ ? { width: sheet[0], height: sheet[1] } : PICTURES.get(file); if (!picture) throw new Error(`Add '${file}' to pictures in film({ ... })`);
+    const h = w * picture.height / picture.width, look = [0, 1, 2].map(i => looks.reduce((v, l, n) => n ? v + (l[i] - looks[n - 1][i]) * glide(q - all[n].t + lead, quick) : l[i], 0)), k = Math.exp(look[2]) * (1 + q * .004), X = W / 2 - (look[0] - .5) * w * k, Y = y - (look[1] - .5) * h * k, place = ([u, v]) => [X + (u - .5) * w * k, Y + (v - .5) * h * k];
+    // Which screen is showing. A new one opens out of the place that was pressed.
+    let under = file, over = null, open = 0, from = [.5, .5]; for (const s of all) if (s.show && q >= s.t + .06) { under = over ?? under; over = s.show; open = go(q, s.t + .06, .42, ease.both); from = s.at; }
+    const id = `demo${clips++}`, x0 = X - w * k / 2, y0 = Y - h * k / 2, R = r * Math.sqrt(k), [ox, oy] = place(from), pic = f => typeof f === 'function' ? `<g transform="translate(${x0} ${y0}) scale(${w * k / sheet[0]})">${f(q)}</g>` : `<image href="${f}" x="${x0}" y="${y0}" width="${w * k}" height="${h * k}" preserveAspectRatio="none"/>`;
+    const screen = (open < 1 ? pic(under) : '') + (over ? open < 1 ? `<clipPath id="${id}o"><circle cx="${ox}" cy="${oy}" r="${open * Math.hypot(w, h) * k}"/></clipPath><g clip-path="url(#${id}o)">${pic(over)}</g>` : pic(over) : '');
+    const now = all.filter(s => q >= s.t - lead * .6).at(-1), before = now ? all[all.indexOf(now) - 1] : null, turn = now ? go(q, now.t - lead * .6, .45, ease.both) : 0, on = mix(before?.spot ? 1 : 0, now?.spot ? 1 : 0, turn), a = before?.spot ?? now?.spot, b = now?.spot ?? before?.spot, hole = a && b ? a.map((v, i) => mix(v, b[i], turn)) : null;
+    const [hx, hy] = hole ? place(hole) : [0, 0], pad = 14 * Math.sqrt(k), veil = on > .01 && hole ? `<mask id="${id}m"><rect x="${x0}" y="${y0}" width="${w * k}" height="${h * k}" fill="#fff"/><rect x="${hx - pad}" y="${hy - pad}" width="${hole[2] * w * k + pad * 2}" height="${hole[3] * h * k + pad * 2}" rx="${pad * 1.5}" fill="#000" filter="url(#${id}e)"/></mask><filter id="${id}e" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${pad * .8}"/></filter><filter id="${id}b" x="0" y="0" width="100%" height="100%"><feGaussianBlur stdDeviation="${soft * on}" edgeMode="duplicate"/></filter><g mask="url(#${id}m)"><g filter="url(#${id}b)">${screen}</g><rect x="${x0}" y="${y0}" width="${w * k}" height="${h * k}" fill="${shade}" opacity="${dark * on}"/></g>` : '';
+    // The pointer leaves in time to arrive on the second, on a small curve, and slows down as a hand does.
+    let hand = place(all[0].at), press = 0, ring = '', seen = all[0].hide ? 0 : 1; for (let i = 0; i < all.length; i++) { const s = all[i], p = all[i - 1];
+      if (p) { const dx = s.at[0] - p.at[0], dy = (s.at[1] - p.at[1]) * h / w, far = Math.hypot(dx, dy), time = Math.min(.95, .3 + far * .9, Math.max(.2, s.t - p.t - .12)), m = far ? go(q, s.t - time, time, v => 1 - (1 - ease.both(v)) ** 1.35) : 1, bend = Math.sin(m * Math.PI) * far * .09; if (q >= s.t - time) hand = place([mix(p.at[0], s.at[0], m) - dy * bend, mix(p.at[1], s.at[1], m) + dx * bend * w / h]); if (s.hide !== p.hide) seen = mix(seen, s.hide ? 0 : 1, go(q, s.t - .2, .25)); }
+      if (s.press) { const n = q - s.t; if (n > -.07 && n < .2) press = Math.max(press, n < 0 ? 1 + n / .07 : 1 - n / .2); if (n > 0 && n < .6) { const [cx, cy] = place(s.at), g = ease.out(n / .6); ring += `<circle cx="${cx}" cy="${cy}" r="${14 + g * 74}" fill="${c}" fill-opacity="${.26 * (1 - g)}" stroke="${c}" stroke-opacity="${.9 * (1 - g)}" stroke-width="${7 * (1 - g)}"/>`; } } }
+    return ground(q) + shadow(x0, y0, w * k, h * k, R, 1.5) + mask(x0, y0, w * k, h * k, screen + veil + ring, R) + `<rect x="${x0}" y="${y0}" width="${w * k}" height="${h * k}" rx="${R}" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2"/>`
+      + (seen > .01 ? `<g opacity="${seen}"><g opacity=".28" transform="translate(${5 + (1 - press) * 5} ${7 + (1 - press) * 9})"><path transform="translate(${hand[0]} ${hand[1]}) scale(${arrow * (1 - press * .16)})" d="M0 0v17l4.200-4 2.700 6.300 3-1.300-2.700-6.200H13z" fill="#000"/></g>${cursor(hand[0], hand[1], arrow * (1 - press * .16))}</g>` : '');
+  };
+};
+/** The clicks of ui.demo, each on its own frame and a little different from the last. */
+ui.presses = (steps, { with: name = 'thock', gain = .8 } = {}) => steps.filter(([, s]) => s.press).map(([t], i) => [name, t, { gain, ...(name === 'thock' ? { pitch: [1, 1.05, .97, 1.02][i % 4], big: 0 } : {}) }]);

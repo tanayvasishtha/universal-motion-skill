@@ -15,6 +15,8 @@ Before you pick a style, ask what the sound can do that the picture cannot. One 
 - One melody through four seasons. In winter only the piano knows it (`examples/bench`).
 - Every word sounds like what it says (`examples/words`).
 
+Stuck, or do they love a song you cannot use? `references/steal.md` is the way from there to something new.
+
 ## 2. Pick the band
 
 ```js
@@ -38,9 +40,24 @@ film({ tune: { style: 'folk', bpm: 104, root: 208 } })
 | `jazz` | a walking bass, brushes, vibraphone | dry humour, clever titles | 116 to 150 |
 | `chip` | an old games machine | pixel films, jokes | 126 to 160 |
 | `mallet` | one note on each cut | still marks, quick cuts | follows the cuts |
+| `typed` | no music: a mechanical keyboard types the film, with silence between the keys | launches, tools, icons, quick clean cuts | follows the cuts |
 | `none` | effects only | when the pictures are enough | |
 
 `root` is the home note in Hz: lower is heavier. `mood: 'dark'` or `'bright'` changes the scale. `chords: [0, 5, 3, 4]` are steps of the scale, one for each bar. `room` is `dry`, `room`, `hall` or `sky`. Call `tempo()` with the same speed, so the cuts land on the beat.
+
+### No music at all
+
+Some films are better without a band. When someone says the music is too much, or calls every tune cheap, stop writing tunes. Pick one real thing the film could be made with and build the whole soundtrack from it.
+
+```js
+tune: { style: 'typed', touch: 'crisp', word: 'Universal Motion', from: .4 }
+```
+
+Every cut is a key, every `thump` is the space bar, and `word` is typed under the name in the last shot, `from` seconds in. `touch: 'warm'` is rounder. Add keys where something else is pressed: `['thock', 1.2]`. A number that runs up is `['thock', 0, { run: 14, time: .4 }]`, with `['thock', .4, { gain: 1.2, big: 1 }]` as it lands.
+
+- **Keep it dry.** Long echo and air between the knocks sound like breathing. Leave out `whoosh`, `wind` and `rise`.
+- **Light, light, heavy.** If every key is as strong as the next, none of them lands. Save the space bar for about one cut in four.
+- **A knock is not a drum.** The sound of a key is between 500 and 4,000 Hz and is over in a twentieth of a second. With deep bass under it, it turns into a cheap boom.
 
 ## 3. Conduct it, shot by shot
 
@@ -100,7 +117,7 @@ Each mark is half a beat. A number is a step of the scale (0 is home, 7 is home 
 - **Instruments:** `piano` `keys` `mallet` `vibes` `bell` `box` (music box) `string` (plucked) `flute` `pluck` `pulse` `bow` (short strings) `strings` `choir` `brass` `saws` `pad` `bass` `sub` `upright` `triangle`
 - **Drums:** `kick` `slam` (a kick that is the bass) `snare` `clap` `snap` `hat` `shaker` `brush` `rim` `wood` `tom` `taiko` `stomp` `crash`
 - **Moves:** `whoosh` `rise` `swell` (a chord backwards, ends on the moment) `roll` (drums that run faster into the moment) `hit` `slide` (a tone that travels from the first note to the last) `paper` `pencil`
-- **Things:** `click` `switch` `notch` `typing` `tick` `clock` `shutter` `ding` `shimmer` `spoon` `creak` `horn` `glow` (light, as a chord)
+- **Things:** `click` `switch` `thock` (a mechanical key) `notch` `typing` `tick` `clock` `shutter` `ding` `shimmer` `spoon` `creak` `horn` `glow` (light, as a chord)
 - **Weather and water:** `rain` `sea` `wave` `splash` `deep` `wind` `thunder` `fire`
 - **Living:** `birds` `crickets` `wings` `step` `whisper`
 - **Games and dust:** `coin` `jump` `zap` `burst` `crackle`
@@ -161,4 +178,4 @@ Read the picture from left to right with the film above it. The big moment shoul
 - Levels are mixed for you: energy is always heard, and every film ends up as loud as video sites play. Do not turn things up to be noticed.
 - Their own song: `music: { file: 'song.mp3', from: .62, effects: .6 }`. Things on screen still play over it, so set `root` to its key.
 
-`MOTION sounds my-sounds` writes every style and effect as a file. At the end, ask them to listen once: only a person can say if it is good.
+`MOTION sounds my-sounds` writes every style and effect as a file, and `sounds/` has fourteen finished pieces with their code. To write music on its own, without a film, use `node engine/audio.mjs`. At the end, ask them to listen once: only a person can say if it is good.

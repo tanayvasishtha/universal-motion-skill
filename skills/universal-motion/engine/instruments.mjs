@@ -7,6 +7,9 @@ const value = (x, s) => typeof x === 'function' ? x(s) : x;
 const ROOMS = { dry: [.35, .3, .3], room: [.6, .7, .6], hall: [1.1, 2, .8], sky: [1.7, 4.2, .95] };
 export const rooms = Object.keys(ROOMS);
 
+/** The parts of a mechanical keyboard that ring, as [Hz, loudness, how fast it dies]: the case, the plate and the caps. They are fixed, so every key belongs to the same board. */
+const BOARD = (() => { let n = 21; const at = (a, b) => a + (b - a) * ((n = n * 16807 % 2147483647) / 2147483647), part = (lo, hi, many, slow, fast) => Array.from({ length: many }, () => { const p = at(0, 1); return [lo * (hi / lo) ** p, at(.35, 1), slow + (fast - slow) * p]; }); for (let k = 0; k < 9; k++) at(0, 1); return { case: part(230, 560, 12, 66, 95), plate: part(520, 1900, 26, 105, 190), caps: part(1900, 5200, 30, 260, 560) }; })();
+
 /** A studio with everything set up. room is one of the rooms, beat is in seconds, and low is the note that kicks and hits are tuned to. */
 export function studio(length, { room = 'hall', beat = .5, low = 48 } = {}) {
   const size = Math.ceil(length * RATE), bus = () => [new Float32Array(size), new Float32Array(size)];
@@ -126,6 +129,18 @@ export function studio(length, { room = 'hall', beat = .5, low = 48 } = {}) {
     click: (t, g) => [0, .07].forEach((d, i) => { const n = air(3000 - i * 700, 1, .35); voice(effects, t + d, .03, s => n(s) * Math.exp(-s * 330), { gain: (.8 - i * .35) * g, wet: .06 }); }),
     // A real switch: a spring, then the weight behind it.
     switch: (t, g) => { const a = air(2700, 1, .3), b = air(420, 0, .5); voice(effects, t, .16, s => a(s) * Math.exp(-s * 260) + b(s) * 1.6 * env(s, .002, 46) + (s > .045 ? a(s) * .5 * Math.exp(-(s - .045) * 200) : 0), { gain: .75 * g, wet: .14 }); },
+    // A key on a mechanical keyboard: the switch gives, the cap hits the plate, and the cap snaps back up. big is 0 for a letter and 1 for the space bar.
+    // touch is 'crisp' or 'warm'. up is when it comes back, and 0 leaves that out. run: 14 types that many keys, louder and louder, in time seconds.
+    thock: (t, g, _, { big = 0, pitch = 1, pan = 0, touch = 'crisp', up = .09, run = 0, time = .4 }) => {
+      if (!['crisp', 'warm'].includes(touch)) throw new Error("The touch of a thock is 'crisp' or 'warm'.");
+      if (run) { for (let k = 0; k < run; k++) { const p = k / Math.max(1, run - 1); effect.thock(t + time * p + noise() * Math.min(.006, time / run / 5) * (k ? 1 : 0), g * (.26 + .34 * p), 0, { pitch: pitch * (.98 + .05 * p), pan: k % 2 ? -.6 + 1.2 * p : .5 - .9 * p, touch, up: k < run - 3 ? .055 : 0 }); } return; }
+      const crisp = touch === 'crisp', tone = pitch * (1 - .2 * big), dullness = (1.3 - .35 * Math.min(1, g)) / (crisp ? 8200 : 5200);
+      const knock = (when, long, parts, side) => { const all = parts.flatMap(([part, gain, tune]) => BOARD[part].map(([hz, a, fall]) => { const f = hz * tune * (1 + noise() * .012); const w = TAU * f / RATE, keep = Math.exp(-fall / RATE), from = noise() * .5, v = a * gain * (.92 + noise() * .32) * Math.exp(-((f * dullness) ** 2)); return [2 * keep * Math.cos(w), keep * keep, v * Math.sin(from), v * Math.sin(from - w) / keep]; })), grit = air(crisp ? 3000 : 2100, 1, .9); voice(effects, when, long, s => { let v = grit(s) * .02 * Math.exp(-s * 520); for (const m of all) { const x = m[2]; v += x; m[2] = m[0] * x - m[1] * m[3]; m[3] = x; } return v * (1 - Math.exp(-s * 5200)); }, { gain: g, pan: clamp(side, -1, 1), wet: .12 }); };
+      knock(t, .14, [['case', .062 * (1 + .75 * big), tone], ['plate', crisp ? .118 : .112, tone], ['caps', crisp ? .063 : .037, tone]], pan);
+      knock(t - .017, .02, [['caps', crisp ? .038 : .011, 1.12 * pitch]], pan);
+      if (big) { knock(t + .007, .06, [['plate', .058 * big, tone * 1.13]], pan + .25); knock(t + .0125, .06, [['plate', .046 * big, tone * 1.07]], pan - .25); }
+      if (up) knock(t + up + .03 * big + noise() * .008, .05, [['plate', .029, 1.2 * pitch], ['caps', crisp ? .026 : .015, 1.15 * pitch]], pan + .05);
+    },
     // One tooth of a dial.
     notch: (t, g) => { const n = air(1300, 1, .3); voice(effects, t, .06, s => n(s) * Math.exp(-s * 190) + .35 * Math.sin(TAU * 310 * s) * Math.exp(-s * 90), { gain: .6 * g, wet: .12, pan: .12 }); },
     typing: (t, g, time) => { for (let s = 0; s < time - .15; s += .075 + luck() * .07) { const n = air(1700 + luck() * 1500, 1, .4); voice(effects, t + s, .035, x => n(x) * Math.exp(-x * 230), { gain: (.3 + luck() * .25) * g, pan: noise() * .25, wet: .05 }); } },
@@ -159,7 +174,7 @@ export function studio(length, { room = 'hall', beat = .5, low = 48 } = {}) {
    */
   /** Moves the pitch of a stretch of sound and keeps its length: two short pieces of tape take turns, each fading in as the other fades out. */
   const shift = (o, from, to, ratio) => { const long = Math.round(.085 * RATE), start = Math.max(0, from - long), was = o.slice(start, to); let p = 0; for (let i = Math.max(0, from); i < Math.min(size, to); i++) { const r = ratio(i); p += (r - 1) / long; p -= Math.floor(p); let v = 0; for (const h of [p, (p + .5) % 1]) { const at = i - start - (1 - h) * long, k = Math.floor(at), part = at - k; v += Math.sin(Math.PI * h) ** 2 * ((was[k] ?? 0) * (1 - part) + (was[k + 1] ?? 0) * part); } o[i] = v; } };
-  const mix = ({ volume, top, parts = [], warm = 0, bends = [], gaps = [] }) => {
+  const mix = ({ volume, top, parts = [], warm = 0, bends = [], gaps = [], close = false }) => {
     for (const b of bends) for (const pair of [music, hall, repeat]) for (const o of pair) shift(o, Math.round(b.from * RATE), Math.round(b.to * RATE), i => 2 ** (b.at(i / RATE) / 12));
     // A dead stop: nothing at all is heard, and the room forgets what was in it.
     const off = new Uint8Array(size); for (const [a, b] of gaps) off.fill(1, Math.max(0, Math.round(a * RATE)), Math.round(b * RATE));
@@ -188,6 +203,11 @@ export function studio(length, { room = 'hall', beat = .5, low = 48 } = {}) {
     if (gaps.length) for (const o of out) { let v = 1; for (let i = 0; i < size; i++) { v += (off[i] ? .02 : .2) * (1 - off[i] - v); o[i] *= v; } }
     // Rumble below 28 Hz only eats headroom. Then every film ends up about as loud as the next.
     for (const o of out) { let a = 0; for (let i = 0; i < size; i++) { a += .0037 * (o[i] - a); o[i] -= a; } }
+    // A close microphone: for sound made of short knocks. Its balance is left alone, quiet knocks come forward, and the peaks are held. Mastering made for a band would pump the bass up under it.
+    if (close) { for (const o of out) { const a = filter(150, 2, 1.4), b = filter(150, 2, 1.4), top = dull(12000); for (let i = 0; i < size; i++) o[i] = top(b(a(o[i]))); }
+      const long = Math.round(.004 * RATE), env = new Float32Array(size); let e = 0, top = 1e-6; const next = new Float32Array(Math.ceil(size / long) + 2); for (let i = 0; i < size; i++) { const v = Math.max(Math.abs(out[0][i]), Math.abs(out[1][i])), k = i / long | 0; if (v > next[k]) next[k] = v; if (v > top) top = v; }
+      for (let i = 0; i < size; i++) { const k = i / long | 0, goal = Math.max(next[k], next[k + 1], k ? next[k - 1] : 0) / top; e += .05 * (goal - e); env[i] = Math.max(e, .02) ** -.36; }
+      let most = 1e-6; for (const o of out) for (let i = 0; i < size; i++) { o[i] *= env[i]; most = Math.max(most, Math.abs(o[i])); } for (const o of out) for (let i = 0; i < size; i++) o[i] = .84 * Math.tanh(o[i] * 3.9 / most) * Math.min(1, (size - i) / (.3 * RATE)); return out; }
     // Mastering. Four bands are weighed and nudged towards the balance of a finished record, so it also works on a phone. warm keeps soft music soft.
     const [k0, k1, k2] = [170, 750, 2800].map(hz => 1 - Math.exp(-TAU * hz / RATE)), power = [0, 0, 0, 0], eq = [1, 1, 1, 1];
     const bands = write => { for (const o of out) { let a = 0, b = 0, c = 0; for (let i = 0; i < size; i++) { let x = o[i]; a += k0 * (x - a); x -= a; b += k1 * (x - b); x -= b; c += k2 * (x - c); x -= c; if (write) o[i] = a * eq[0] + b * eq[1] + c * eq[2] + x * eq[3]; else { power[0] += a * a; power[1] += b * b; power[2] += c * c; power[3] += x * x; } } } };

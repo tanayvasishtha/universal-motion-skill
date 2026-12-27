@@ -8,10 +8,14 @@ const ease = {
   out: p => 1 - (1 - p) ** 4,                                            // arriving
   in: p => p ** 3,                                                       // leaving
   both: p => p < .5 ? 8 * p ** 4 : 1 - 8 * (1 - p) ** 4,                 // moving from one place to another
-  line: p => p,                                                          // turning wheels, progress bars
+  line: p => p,                                                          // turning wheels, slow drifts, fades
+  snap: p => 1 - (1 - p) ** 7,                                           // the hero of a shot, and an end: half of the way in a tenth of the time, then a long soft tail
+  lean: p => p < .72 ? 1.08 * Math.sin(Math.PI * p / 1.44) ** 1.4 : 1 + .04 * (1 + Math.cos(Math.PI * (p - .72) / .28)),   // a little too far, late, and back. The one bounce of a film
 };
 /** From 0 to 1, starting at `at` seconds and lasting `time`. */
 const go = (q, at = 0, time = .5, curve = ease.out) => curve(clamp((q - at) / time));
+/** When the next one of a row sets off: ripple(i) seconds after the first. Never quite even, so it looks placed and not counted. */
+const ripple = (i, gap = .06) => i ? gap * (i + (rnd(i * 7 + 2) - .5) * .7) : 0;
 /** Like go, but with weight: it swings past 1 and settles. More `damp`, less swing. */
 const spring = (q, at = 0, { stiff = 170, damp = 15 } = {}) => {
   const t = q - at; if (t <= 0) return 0;
@@ -181,3 +185,10 @@ function plane(file, cam, on, light, q) {
   const ratio = picture.width / picture.height, hw = Math.min(1.36, .84 * ratio); g.uniform2f(u('size'), W, H); g.uniform2f(u('half_'), hw, hw / ratio); g.uniform2f(u('look'), cam.x, -cam.y); g.uniform3f(u('angle'), -cam.tilt * rad, cam.turn * rad, cam.roll * rad); g.uniform1f(u('near_'), cam.near); g.uniform1f(u('t'), q); g.uniform3f(u('top'), ...rgb(on[1])); g.uniform3f(u('low'), ...rgb(on[0])); g.uniform3f(u('light'), ...rgb(light));
   g.drawArrays(g.TRIANGLES, 0, 3); return `<image width="${W}" height="${H}" href="${canvas.toDataURL('image/jpeg', .95)}"/>`;
 }
+
+/** A 3D key made by `motion.mjs keys`, with its face centred on x, y. down: 0 is up, 1 is pressed all the way. It sinks behind its own base, and anything you draw on it should move down by the same `realKey.sink * size * down`. deep: the same number as in keys.json. */
+const realKey = (x, y, size, name, { down = 0, turn = 0, k = 1, shadow = .4, deep = .42 } = {}) => { const base = .4 * deep, d = down * realKey.sink * size, id = `key${clips++}`, w = size * .94, picture = `<image x="${-.7 * size}" y="${-.65 * size + d}" width="${1.4 * size}" height="${1.4 * size}" href="key-${name}.webp"/>`;
+  return at(x, y, (shadow ? `<filter id="${id}s" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${size * .07}"/></filter><rect x="${-w / 2}" y="${-size * .22}" width="${w}" height="${w}" rx="${size * .26}" fill="#000" opacity="${shadow * (1 - down * .3)}" filter="url(#${id}s)"/>` : '') + (down > .01 ? `<clipPath id="${id}"><rect x="${-.64 * size}" y="${-size}" width="${1.28 * size}" height="${(1.55 + base) * size}" rx="${.33 * size}"/></clipPath><g clip-path="url(#${id})">${picture}</g>` : picture), { turn, k }); };
+realKey.sink = .115;
+/** How far a key is down at q when it is hit at `when`: quick down, slower up. */
+realKey.press = (q, when, time = .24) => { const x = (q - when) / time; return x > 0 && x < 1 ? Math.sin(Math.PI * Math.sqrt(x)) : 0; };

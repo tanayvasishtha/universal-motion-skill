@@ -8,5 +8,10 @@ sights.js
 handmade.js
 matter.js
 play.js
+stage.js
+cast.js
+clash.js
+direct.js
+notes.js
 !skills/universal-motion/engine/*
 .DS_Store

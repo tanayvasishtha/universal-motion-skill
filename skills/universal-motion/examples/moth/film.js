@@ -7,6 +7,9 @@ const RED = '#ff4a1c', BONE = '#efebf0', NIGHT = '#0b0a0d';
 const WINGS = new Path2D('M3-16C28-58 74-92 118-84C108-74 104-58 92-36C82-18 66-6 46 0C68 2 86 16 80 40C76 56 58 60 48 70C40 82 46 104 37 128C25 112 27 88 22 66C14 46 5 26 2 10z');
 const FEELER = new Path2D('M2-27C8-44 18-54 34-57M5-34l9 1M8-40l10 1M12-45l10 2M17-50l9 3M23-54l7 4M4-36l-2-7M8-42l-1-8M13-47l1-8M19-52l2-7M26-55l3-6');
 const moth = (c, x, y, k, turn, flap) => { c.save(); c.translate(x, y); c.rotate(turn); c.scale(k, k); c.beginPath(); c.ellipse(0, 4, 6.5, 26, 0, 0, TAU); c.ellipse(0, -21, 6, 7, 0, 0, TAU); c.fill(); c.lineWidth = 1.7; c.lineCap = 'round'; for (const side of [-1, 1]) { c.save(); c.scale(side, 1); c.stroke(FEELER); c.transform(flap, (1 - flap) * -.22, 0, 1, 0, 0); c.fill(WINGS); c.restore(); } c.restore(); };
+// The end: a flame below the page, and one moth that cannot stay away from it.
+const flame = air('dawn', [NIGHT, '#c22a08', '#ff7a2e', '#ffe2b0']);
+const visitor = q => { const a = q * 1.7 - 1.2, x = W / 2 + Math.cos(a) * 640, y = 880 + Math.sin(a * 2) * 70, turn = Math.atan2(Math.cos(a * 2) * 180, -Math.sin(a) * 640) * 180 / Math.PI + 90, f = .25 + .75 * Math.abs(Math.cos(q * 17)), wing = 'M3-16C28-58 74-92 118-84C108-74 104-58 92-36C82-18 66-6 46 0C68 2 86 16 80 40C76 56 58 60 48 70C40 82 46 104 37 128C25 112 27 88 22 66C14 46 5 26 2 10z'; return at(x, y, `<g transform="scale(${f} 1)">${path(wing, '#140506')}<g transform="scale(-1 1)">${path(wing, '#140506')}</g></g><ellipse cy="2" rx="7" ry="28" fill="#140506"/>`, { k: .62, turn }); };
 const beatOf = (t, speed) => .16 + .84 * (.5 + .5 * Math.cos(t * speed));
 
 const flying = (c, t) => { const x = u => -1150 + u * 2100, y = u => 250 - Math.sin(u * 3.6 + .3) * 330 + u * 60; moth(c, x(t), y(t), 2.3 + t * 1.3, Math.atan2(y(t + .02) - y(t), x(t + .02) - x(t)) + Math.PI / 2, beatOf(t, 21)); };
@@ -32,6 +35,6 @@ film({
     shot('they land', beat(14, 16), painted(sight.ripple(), { cut: .5, hard: .6 }), { music: 0, sound: [['wind', 0, .6], ['bell', .1, { note: 7, gain: .8 }], ['bell', .6, { note: 4, gain: .6 }]] }),
     shot('eclipse', beat(16, 19), painted(sight.eclipse(), { look: 'heat', zoom: q => 1 + q * .06 }), { thump: true, music: { energy: 3, chord: 5 }, sound: [['choir', 0, { note: [-2, 0, 2, 5], gap: 0, vowel: 'ah', rise: .2, gain: 1.2 }]] }),
     shot('make it move', beat(19, 21), q => bg(BONE) + say.rise('Make it move.', { y: 610, size: 230, c: NIGHT, gap: .1 })(q), { thump: true, music: { energy: 4, chord: 6 } }),
-    shot('end', 84, q => bg(NIGHT) + say.rise('Universal Motion', { y: 540, size: 190, c: BONE })(q) + at(960, 660, word(0, 0, 56, 'An open source video skill for Claude Code', BONE), { fade: go(q, .5, .5) }) + at(960, 760, word(0, 0, 46, 'github.com/tanayvasishtha/universal-motion-skill', RED), { fade: go(q, .8, .5) }), { music: { energy: 3, chord: 0 } }),
+    shot('end', 84, q => flame(q) + say.lit('Universal Motion', { x: W / 2, y: 470, size: 200, c: '#fff3e2', dim: '#b0644a', glow: RED, from: -.1 })(q) + at(960, 590, word(0, 0, 56, 'An open source video skill for Claude Code', BONE), { fade: go(q, .5, .5) }) + at(960, 690, word(0, 0, 54, 'github.com/tanayvasishtha/universal-motion-skill', '#ffb08a'), { fade: go(q, .8, .5) }) + visitor(q), { music: { energy: 3, chord: 0 } }),
   ],
 });

@@ -78,7 +78,7 @@ const sight = {
  *  shape   GLSL that returns how far p is from the object: 'slab(p, vec3(.4, .8, .05), .06)'. length(p) - .6 is a ball. min() joins two.
  *  colour  GLSL for its colour at p. shine 0 is matt, 1 is polished; metal: true gives the shine that colour. glow is light it gives off, and spill is what that throws on the table.
  *  light   how bright the studio light is, side the angle it stands at. Move side and the shine slides along the edges.
- *  eye, look, near   where the camera is, where it points, how close the lens is. floor is the height of the table.
+ *  eye, look, near   where the camera is, where it points, how long the lens is: a larger number makes the thing larger. floor is the height of the table.
  *  Everything may use t, the seconds. Draw it with glsl(studio({ ... }), q, colours): a, b, c and d are your four colours. */
 const studio = ({ shape = 'length(p) - .6', colour = 'a', shine = '.7', metal = false, glow = 'vec3(0.)', spill = 'vec3(0.)', light = '1.', side = '2.5', eye = 'vec3(0., .2, 4.6)', look = 'vec3(0., .05, 0.)', near = 2.6, floor = -.76, back = 'vec3(0.)' } = {}) => `
   float shape(vec3 p) { return ${shape}; }

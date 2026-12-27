@@ -3,6 +3,8 @@ size('square'); tempo(110);
 const RED = '#ff3b2f', CREAM = '#f6efe0', BLUE = '#1d3bff', C = W / 2;
 const line = (y, k, text, c) => word(C, y, fit(text, k, W * .9), text, c);
 /** A word stretched or squeezed from a fixed point. */
+/** A line in low sun. Its shadow runs right across the page, and swings as the sun moves. */
+const sunlit = (y, k, text, c, dark, q, from) => { const p = go(q, from, .5), size = fit(text, k, W * .9), n = Math.round(150 * p), lean = mix(.62, 1.05, go(q, 0, 2.4, ease.both)); return p ? `<g opacity="${dark}">` + many(n, i => word(C + (n - i) * 6 * lean, y + (n - i) * 6, size, text, BLUE)) + '</g>' + word(C, y + (1 - p) * 30, size, text, c) : ''; };
 const pull = (text, y, k, c, sx, sy, up = 0) => `<g transform="translate(${C} ${y}) scale(${sx} ${sy})">${word(0, up, k, text, c)}</g>`;
 
 film({
@@ -22,6 +24,6 @@ film({
     shot('wait', beat(15, 17), q => bg(CREAM) + word(C - 40, 620, 330, 'wait', INK) + many(3, i => q > .35 + i * .22 ? dot(C + 300 + i * 62, 598, 20, RED) : ''), { music: 0, sound: [0, 1, 2].map(i => ['upright', .35 + i * .22, { note: 0, gain: .7, time: .2 }]) }),
     // It goes off, and then time slows down.
     shot('burst', beat(17, 19), q => { const t = Math.max(0, q - .1), e = 1 - Math.exp(-t * 9) + t * .16; return bg(INK) + (t ? many(70, i => { const a = i * 2.4, d = e * (180 + rnd(i) * 620); return dot(C + Math.cos(a) * d, 520 + Math.sin(a) * d, 5 + 17 * rnd(i + 2), i % 3 ? CREAM : BLUE); }) : '') + [...'burst'].map((g, i) => { const x = C - wide('burst', 370) / 2 + wide('burst'.slice(0, i), 370) + wide(g, 370) / 2; return at(x + (x - C) * .55 * e, 640 + [-250, 170, -330, 260, -120][i] * e, word(0, 0, 370, g, RED), { turn: e * [-28, 34, 16, -40, 47][i], k: 1 + e * .3 }); }).join(''); }, { blur: .9, thump: true, loose: true, music: { energy: 4, chord: 5 }, sound: [['crash', .1, 1], ['shimmer', .15, 1]] }),
-    shot('end', 72, q => bg(CREAM) + say.rise('Say it like', { y: 470, size: 180, from: -.16 })(q) + say.rise('you mean it.', { y: 680, size: 180, c: RED, from: .2 })(q), { music: { energy: 3, chord: 0 } }),
+    shot('end', 72, q => bg(RED) + sunlit(470, 190, 'Say it like', CREAM, 1, q, -.2) + sunlit(690, 190, 'you mean it.', CREAM, 1, q, .1), { music: { energy: 3, chord: 0 } }),
   ],
 });

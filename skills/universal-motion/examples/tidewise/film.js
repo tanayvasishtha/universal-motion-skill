@@ -8,7 +8,10 @@ const water = (level, q, w = W, h = H, s = 1) => [[SEA, 0, 1, 1], ['#17659a', 46
 const sand = (h = H, w = W, n = 90) => box(0, 0, w, h, SAND) + many(n, i => dot(rnd(i) * w, rnd(i + 200) * h, 2 + rnd(i + 50) * 3, WET));
 const foot = (x, y, turn, side, k) => at(x, y, `<ellipse cx="0" cy="0" rx="20" ry="32" fill="${WET}"/><ellipse cx="${side * 3}" cy="44" rx="15" ry="19" fill="${WET}"/>` + many(5, i => dot(side * (-17 + i * 9), -39 + Math.abs(i - 1.2) * 4, 7.5 - i * .9, WET)), { k, turn });
 /** Footprints appear one by one, up the beach. */
-const walk = (q, from, n = 9) => many(n, i => { const p = spring(q, from + i * .13, { stiff: 300, damp: 18 }); return p ? foot(C + (i % 2 ? 78 : -78) + Math.sin(i * .7) * 60, 1700 - i * 190, 6 * Math.sin(i), i % 2 ? 1 : -1, 1.5 * p) : ''; });
+const walk = (q, from, n = 9) => many(n, i => { const p = spring(q, from + i * .13, { stiff: 300, damp: 18 }); return p ? foot(C + (i % 2 ? 78 : -78) + Math.sin(i * .7) * 60, 1590 - i * 160, 6 * Math.sin(i), i % 2 ? 1 : -1, 1.5 * p) : ''; });
+
+/** The water goes out, leaves the sand dark behind it, and keeps breathing at the bottom of the page. */
+const tideOut = q => { const edge = mix(-140, 1600, go(q, .05, 1.35, ease.both)) + 46 * Math.sin(Math.max(0, q - 1.4) * 1.5); return `<linearGradient id="damp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8743c" stop-opacity="0"/><stop offset="1" stop-color="#a8743c" stop-opacity=".55"/></linearGradient>` + box(0, edge - 420, W, 480, 'url(#damp)') + water(edge, q); };
 
 // The app: one curve, one dot, one answer. t runs from high water at 0 to low water at 1.
 const FLIP = 1.62, day = q => track(q, [[0, .04], [.35, .04], [2.1, 1]]);
@@ -25,6 +28,6 @@ film({
     shot('oh', beat(4, 6), q => bg(DEEP) + water(mix(700, -160, go(q, 0, .5, ease.out)), q) + say.drop('Oh.', { y: 1080, size: 420, c: FOAM, from: .05 })(q), { blur: true, thump: true, music: { energy: 3, muffle: 260, volume: .28 }, sound: [['splash', .05, .8], ['deep', 0, 1]] }),
     shot('the app', beat(6, 11.5), q => bg(CORAL) + ui.phone(app, { y: t => mix(H + 800, 960, spring(t, -.05, { stiff: 90, damp: 15 })), w: 790, turn: t => mix(9, -3, spring(t, 0, { stiff: 70, damp: 11 })) })(q), { blur: 1.4, enter: 'lift', enterFrames: 10, music: { energy: 3, muffle: [400, 20000, .9], volume: [.35, 1, 1.6] }, sound: [['whoosh', .1, .5], ['ding', 1.65, .8]] }),
     // The water leaves, and the name is under it.
-    shot('low tide', 105, q => sand() + word(C, 760, fit('Tidewise', 260, W * .86), 'Tidewise', DEEP) + word(C, 900, 74, 'Know when the', DEEP) + word(C, 990, 74, 'beach is yours.', DEEP) + walk(q, 1.3, 4) + word(C, 1850, 44, 'Imaginary app, sample times', DEEP) + water(mix(-140, 2050, go(q, .05, 1.35, ease.both)), q), { thump: true, music: { energy: 3, lead: '. . . . 4 5 7 - - -' }, sound: [['wave', 0, { gain: 1, time: 1.8 }], ...[0, 1, 2, 3].map(i => ['step', 1.35 + i * .13, .5])] }),
+    shot('low tide', 105, q => sand() + word(C, 760, fit('Tidewise', 260, W * .86), 'Tidewise', DEEP) + word(C, 900, 74, 'Know when the', DEEP) + word(C, 990, 74, 'beach is yours.', DEEP) + walk(q, 1.3, 3) + word(C, 1130, 44, 'Imaginary app, sample times', DEEP) + tideOut(q), { thump: true, music: { energy: 3, lead: '. . . . 4 5 7 - - -' }, sound: [['wave', 0, { gain: 1, time: 1.8 }], ...[0, 1, 2, 3].map(i => ['step', 1.35 + i * .13, .5])] }),
   ],
 });

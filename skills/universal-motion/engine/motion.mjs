@@ -7,9 +7,12 @@ import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { names, score } from './sound.mjs';
-import { hear, sharp, sync } from './hear.mjs';
+import { hear, sharp, sync, speedOf } from './hear.mjs';
+import { PER, WIDE, judge, glance } from './eye.mjs';
+import { reading } from './read.mjs';
+import { ask, report, tidy } from './brand.mjs';
 
-const ENGINE = path.dirname(fileURLToPath(import.meta.url)), FPS = 30, PARTS = ['index.html', 'kit.js', 'moves.js', 'joins.js', 'look.js', 'sights.js', 'handmade.js', 'matter.js', 'play.js'];
+const ENGINE = path.dirname(fileURLToPath(import.meta.url)), FPS = 30, PARTS = ['index.html', 'kit.js', 'moves.js', 'joins.js', 'look.js', 'sights.js', 'handmade.js', 'matter.js', 'stage.js', 'cast.js', 'clash.js', 'direct.js', 'play.js', 'notes.js'];
 const [command, folder, ...rest] = process.argv.slice(2);
 const stop = message => { console.error(message); process.exit(1); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -19,10 +22,10 @@ function chromePath() {
   return found ?? stop('Google Chrome was not found. Set CHROME to its full path.');
 }
 
-async function openChrome() {
+async function openChrome({ live = false } = {}) {
   const profile = mkdtempSync(path.join(tmpdir(), 'motion-'));
-  // CDPScreenshotNewSurface makes each frame about 14 times faster to capture.
-  const child = spawn(chromePath(), ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--hide-scrollbars', '--no-first-run', '--force-color-profile=srgb', '--enable-features=CDPScreenshotNewSurface', 'about:blank'], { stdio: 'ignore' });
+  // CDPScreenshotNewSurface makes each frame about 14 times faster to capture. On a live site it can wait for ever, so not there.
+  const child = spawn(chromePath(), ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--hide-scrollbars', '--no-first-run', '--force-color-profile=srgb', ...(live ? [] : ['--enable-features=CDPScreenshotNewSurface']), 'about:blank'], { stdio: 'ignore' });
   const portFile = path.join(profile, 'DevToolsActivePort');
   for (let i = 0; !existsSync(portFile) || !readFileSync(portFile, 'utf8').includes('\n'); i++) { if (i > 100) { child.kill(); stop('Chrome did not start.'); } await sleep(100); }
   const base = `http://127.0.0.1:${readFileSync(portFile, 'utf8').split('\n')[0]}`;
@@ -37,8 +40,17 @@ async function openChrome() {
     const info = await run('window.ready'); if (info.width) await send('Emulation.setDeviceMetricsOverride', { width: info.width, height: info.height, deviceScaleFactor: 1, mobile: false }); if (clear) { await send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } }); await run("document.body.style.background = 'none'; 0"); }
     return { info, run, shoot: async f => { await run(`frame(${f})`); return Buffer.from((await send('Page.captureScreenshot', { ...(clear ? { format: 'png' } : { format: 'jpeg', quality: 96 }), optimizeForSpeed: true })).data, 'base64'); } };
   };
+  /** Opens a real web page, for `brand`. Nothing from it is run here. Twice as sharp makes Chrome wait for ever on some sites. */
+  const visit = async (url, width, height, sharp = 1) => {
+    const target = (await (await fetch(`${base}/json/list`)).json()).find(t => t.type === 'page'), raw = await connect(target.webSocketDebuggerUrl);
+    // A page on the net can keep Chrome waiting for ever. A film never does.
+    const send = (method, params) => Promise.race([raw(method, params), sleep(20000).then(() => { throw new Error(`${url} did not answer in 20 seconds (${method}).`); })]); await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: sharp, mobile: false }); const went = await send('Page.navigate', { url }); if (went.errorText) throw new Error(`${url} did not open: ${went.errorText}`);
+    const run = async code => { const r = await send('Runtime.evaluate', { expression: code, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
+    for (let i = 0; i < 200 && !(await run('document.readyState === "complete" && location.protocol.startsWith("http")').catch(() => false)); i++) await sleep(100); await sleep(1500);
+    return { run, shoot: async (clip, scale = 1) => Buffer.from((await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: !!clip, ...(clip ? { clip: { ...clip, scale } } : {}) })).data, 'base64') };
+  };
   const close = async () => { try { const v = await (await fetch(`${base}/json/version`)).json(); await (await connect(v.webSocketDebuggerUrl))('Browser.close'); } catch { child.kill(); } await Promise.race([new Promise(r => child.exitCode === null ? child.on('exit', r) : r()), sleep(3000)]); try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {} };
-  return { page, close };
+  return { page, visit, close };
 }
 
 const ffmpeg = args => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...args], { maxBuffer: 2 ** 30 }); if (r.error) stop('ffmpeg was not found. Install it and try again.'); if (r.status) stop(String(r.stderr)); return r.stdout; };
@@ -50,6 +62,12 @@ function prepare(dir, { pictures, clips }) {
   for (const [name, c] of names) { const temp = mkdtempSync(path.join(tmpdir(), 'motion-clip-')); ffmpeg(['-ss', String(c.from ?? 0), '-t', String(c.time ?? 5), '-i', open(c.file), '-an', '-vf', `fps=${FPS},scale='min(1280,iw)':-2`, '-q:v', '4', path.join(temp, '%05d.jpg')]); media.clips[name] = readdirSync(temp).sort().map(f => data('jpeg', readFileSync(path.join(temp, f)))); rmSync(temp, { recursive: true, force: true }); if (!media.clips[name].length) stop(`${c.file} has nothing at ${c.from ?? 0}s.`); }
   writeFileSync(file, `window.MEDIA = ${JSON.stringify(media)};`);
 }
+/** Whether a film is still a starter with other words in it. It compares how things are drawn, five pieces of code at a time, so new names for the shots change nothing. */
+const starterLeft = dir => { if (path.dirname(path.resolve(dir)) === path.join(ENGINE, '..', 'examples')) return null; const five = s => { const t = s.replace(/\/\/.*$/gm, '').replace(/'[^']*'/g, "''").match(/[A-Za-z_]\w*|\d+(?:\.\d+)?|[^\s\w]/g) ?? [], out = new Set(); for (let i = 0; i + 5 <= t.length; i++) out.add(t.slice(i, i + 5).join(' ')); return out; }, mine = five(readFileSync(path.join(dir, 'film.js'), 'utf8')); let worst = null;
+  for (const f of readdirSync(ENGINE).filter(f => f.startsWith('starter-'))) { const theirs = five(readFileSync(path.join(ENGINE, f), 'utf8')); let same = 0; for (const v of theirs) same += mine.has(v); const much = same / theirs.size; if (much > (worst?.much ?? .45)) worst = { much, name: f.slice(8, -3) }; }
+  return worst && `LOOK ${Math.round(worst.much * 100)}% of the "${worst.name}" starter is still in this film. Keep how it is built, and draw what this person talked about: their thing, their place, their moment. New names for the shots do not count.`; };
+/** What can be seen to be weak before anything is rendered: one picture from each shot, and the very first one. */
+const early = (files, first, shots) => { const h = 36, w = 64, small = f => ffmpeg(['-i', f, '-vf', `scale=${w}:${h}:flags=area`, '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-']), pics = files.map(small); return glance(pics, small(first), w, h, shots.map(s => s.name)); };
 /** The browser hides mistakes in local files behind "Script error", so read the film again here for the real message. A name the engine already uses is the usual one. */
 const whatIsWrong = () => { const dir = path.resolve(folder); try { new vm.Script(PARTS.filter(f => f.endsWith('.js') && f !== 'play.js').map(f => readFileSync(path.join(ENGINE, f), 'utf8')).join('\n'), { filename: 'engine' }); new vm.Script([...PARTS.filter(f => f.endsWith('.js')), 'film.js'].map(f => readFileSync(path.join(f === 'film.js' ? dir : ENGINE, f), 'utf8')).join('\n'), { filename: 'film.js' }); } catch (e) { return /already been declared/.test(e.message) ? `${e.message}. The engine uses that name, so pick another.` : e.message; } };
 const withFilm = async work => {
@@ -68,10 +86,10 @@ async function draw(films, times, order, write) {
 }
 
 /** Brings a soundtrack to the loudness that video sites play at, so it is not quieter than the film before it. The limiter keeps the tops clean. */
-function level(wav) { const heard = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', wav, '-af', 'ebur128', '-f', 'null', '-']), loud = +(String(heard.stderr).match(/I:\s+(-?[\d.]+) LUFS/g)?.at(-1)?.match(/-?[\d.]+/)[0] ?? -70); if (loud < -50) return wav; const next = wav.replace(/\.wav$/, '-level.wav'); ffmpeg(['-i', wav, '-af', `volume=${(-14 - loud).toFixed(2)}dB,alimiter=limit=.79:attack=3:release=60:level=disabled`, '-ar', '48000', next]); return next; }
+function level(wav, want = -14) { const heard = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', wav, '-af', 'ebur128', '-f', 'null', '-']), loud = +(String(heard.stderr).match(/I:\s+(-?[\d.]+) LUFS/g)?.at(-1)?.match(/-?[\d.]+/)[0] ?? -70); if (loud < -50) return wav; const next = wav.replace(/\.wav$/, '-level.wav'); ffmpeg(['-i', wav, '-af', `volume=${(want - loud).toFixed(2)}dB,alimiter=limit=.79:attack=3:release=60:level=disabled`, '-ar', '48000', next]); return next; }
 /** The soundtrack: a song of theirs, or music made in code. Effects on the shots are laid over either. */
 function soundtrack(info, dir, out) {
-  const notes = [], wav = level(mix(info, dir, out, notes)), x = mono(wav, 16000), own = !!info.music;
+  const notes = [], wav = level(mix(info, dir, out, notes), !info.music && info.tune?.style === 'typed' ? -17 : -14), x = mono(wav, 16000), own = !!info.music;
   writeFileSync(path.join(out, 'heard.js'), `window.HEARD_SONG = 'out/${path.basename(wav)}';\nwindow.HEARD_BEFORE = ${JSON.stringify(hear(x, 16000, own ? null : notes))};\n`); return wav;
 }
 const mono = (file, rate) => { const raw = ffmpeg(['-i', file, '-vn', '-ac', '1', '-ar', String(rate), '-f', 's16le', '-']); return Float32Array.from({ length: raw.length >> 1 }, (_, i) => raw.readInt16LE(i * 2) / 32768); };
@@ -96,8 +114,8 @@ function pitches(x, rate, wide, high) {
 }
 
 const commands = {
-  new: async () => { const dir = path.resolve(folder ?? stop('Name the new folder.')); const from = path.join(ENGINE, `starter-${rest[0] ?? 'edit'}.js`); if (!existsSync(from)) stop(`Pick a style: ${readdirSync(ENGINE).filter(f => f.startsWith('starter-')).map(f => f.slice(8, -3)).join(', ')}.`); if (existsSync(path.join(dir, 'film.js'))) stop('That folder already has a film.js.'); mkdirSync(dir, { recursive: true }); for (const f of PARTS) cpSync(path.join(ENGINE, f), path.join(dir, f)); cpSync(from, path.join(dir, 'film.js')); console.log(`Edit ${path.join(dir, 'film.js')}, and open index.html beside it to watch.`); },
-  sheet: () => withFilm(async (chrome, url, out) => { const p = await chrome.page(url), { cuts, shots, total } = p.info, dir = mkdtempSync(path.join(tmpdir(), 'motion-sheet-')); for (let i = 0; i < cuts.length; i++) writeFileSync(path.join(dir, `${String(i).padStart(3, '0')}.jpg`), await p.shoot(cuts[i] + Math.floor(shots[i].frames * .8))); ffmpeg(['-i', path.join(dir, '%03d.jpg'), '-vf', `scale=480:-1,tile=4x${Math.ceil(cuts.length / 4)}:padding=8:color=0x222222`, '-frames:v', '1', path.join(out, 'sheet.png')]); rmSync(dir, { recursive: true, force: true }); shots.forEach((s, i) => console.log(`${String(i + 1).padStart(2)}  ${(cuts[i] / FPS).toFixed(2)}s  ${String(s.frames).padStart(2)}f  ${s.name}`)); console.log(`${(total / FPS).toFixed(1)}s in all. Look at ${path.join(out, 'sheet.png')}`); }),
+  new: async () => { const dir = path.resolve(folder ?? stop('Name the new folder.')); const from = path.join(ENGINE, `starter-${rest[0] ?? 'scene'}.js`); if (!existsSync(from)) stop(`Pick a style: ${readdirSync(ENGINE).filter(f => f.startsWith('starter-')).map(f => f.slice(8, -3)).join(', ')}.`); if (existsSync(path.join(dir, 'film.js'))) stop('That folder already has a film.js.'); mkdirSync(dir, { recursive: true }); for (const f of PARTS) cpSync(path.join(ENGINE, f), path.join(dir, f)); cpSync(from, path.join(dir, 'film.js')); console.log(`Edit ${path.join(dir, 'film.js')}, and open index.html beside it to watch.`); },
+  sheet: () => withFilm(async (chrome, url, out) => { const p = await chrome.page(url), { cuts, shots, total } = p.info, dir = mkdtempSync(path.join(tmpdir(), 'motion-sheet-')); for (let i = 0; i < cuts.length; i++) writeFileSync(path.join(dir, `${String(i).padStart(3, '0')}.jpg`), await p.shoot(cuts[i] + Math.floor(shots[i].frames * .8))); writeFileSync(path.join(dir, 'first.jpg'), await p.shoot(0)); const weak = early(cuts.map((_, i) => path.join(dir, `${String(i).padStart(3, '0')}.jpg`)), path.join(dir, 'first.jpg'), shots); ffmpeg(['-i', path.join(dir, '%03d.jpg'), '-vf', `scale=480:-1,tile=4x${Math.ceil(cuts.length / 4)}:padding=8:color=0x222222`, '-frames:v', '1', path.join(out, 'sheet.png')]); rmSync(dir, { recursive: true, force: true }); shots.forEach((s, i) => console.log(`${String(i + 1).padStart(2)}  ${(cuts[i] / FPS).toFixed(2)}s  ${String(s.frames).padStart(2)}f  ${s.name}`)); console.log(`${(total / FPS).toFixed(1)}s in all. Look at ${path.join(out, 'sheet.png')}. It has one picture from near the end of each shot, so use strip to see what happens in between.`); for (const [saw, fix] of weak) console.log(`LOOK ${saw}\n     ${fix}`); const left = starterLeft(path.dirname(out)); if (left) console.log(left); }),
   // Six moments of each shot in a row, first frame to last. Name some shots by number to see only those: strip my-film 3 5
   strip: () => withFilm(async (chrome, url, out) => { const p = await chrome.page(url), { cuts, shots } = p.info, pick = rest.length ? rest.map(n => +n - 1).filter(n => shots[n]) : shots.map((_, i) => i), dir = mkdtempSync(path.join(tmpdir(), 'motion-strip-')); if (!pick.length) stop(`Shots go from 1 to ${shots.length}.`); let n = 0; for (const i of pick) for (let k = 0; k < 6; k++) writeFileSync(path.join(dir, `${String(n++).padStart(3, '0')}.jpg`), await p.shoot(cuts[i] + Math.round((shots[i].frames - 1) * k / 5))); ffmpeg(['-i', path.join(dir, '%03d.jpg'), '-vf', `scale=${p.info.width > p.info.height ? 320 : 230}:-1,tile=6x${pick.length}:padding=6:color=0x222222`, '-frames:v', '1', path.join(out, 'strip.png')]); rmSync(dir, { recursive: true, force: true }); console.log(`Rows: ${pick.map(i => `${i + 1} ${shots[i].name}`).join(', ')}. Look at ${path.join(out, 'strip.png')}`); }),
   frame: () => withFilm(async (chrome, url, out) => { const p = await chrome.page(url), n = +rest[0]; if (!(n >= 0 && n < p.info.total)) stop(`Pick a frame from 0 to ${p.info.total - 1}.`); writeFileSync(path.join(out, `frame-${n}.jpg`), await p.shoot(n)); console.log(path.join(out, `frame-${n}.jpg`)); }),
@@ -111,8 +129,35 @@ const commands = {
     for (let f = 0; f < info.total; f += step) { let i = info.cuts.length - 1; while (info.cuts[i] > f) i--; for (let k = 0; k < n; k++) { if (!k || (f - info.cuts[i]) / FPS < info.shots[i].blur) times.push(f + k * .55 * step / n); order.push(times.length - 1); } }
     await draw(films, times, order, async (picture, k) => { const f = k / n * step; if (f && f % 90 === 0) console.log(`${f} of ${info.total} frames`); if (!ff.stdin.write(picture)) await new Promise(r => ff.stdin.once('drain', r)); });
     console.log(`Drawn in ${((Date.now() - began) / 1000).toFixed(0)}s with ${films.length} browser${films.length > 1 ? 's' : ''}.`);
-    ff.stdin.end(); await done; info.words = await film.run('words()'); writeFileSync(path.join(out, 'film.json'), JSON.stringify(info)); console.log(mp4);
+    ff.stdin.end(); await done; info.read = reading((await Promise.all(films.map(f => f.run('READ.splice(0)')))).flat().sort((a, b) => a[0] - b[0]), info); info.words = await film.run('words()'); writeFileSync(path.join(out, 'film.json'), JSON.stringify(info)); console.log(mp4);
   }),
+  /** What a company looks like, from its own site: pictures, colours, letters, logo and words, in brand/. brand my-film https://example.com */
+  brand: async () => {
+    const dir = path.resolve(folder ?? stop('Name the film folder, then the site: brand my-film https://example.com')), site = /^https?:\/\//i.test(rest[0] ?? '') ? rest[0] : `https://${rest[0] ?? stop('Name the site too: brand my-film https://example.com')}`; if (!URL.canParse(site)) stop(`${rest[0]} is not the address of a site.`);
+    const to = path.join(dir, 'brand'), save = (name, bytes) => { writeFileSync(path.join(to, name), bytes); return name; }, chrome = await openChrome({ live: true }); mkdirSync(to, { recursive: true });
+    try {
+      const p = await chrome.visit(site, 1440, 900), found = await p.run(`(${ask})()`), brand = tidy(found), files = [save('screen.png', await p.shoot())];
+      files.push(save('page.png', await p.shoot({ x: 0, y: 0, width: 1440, height: Math.min(found.tall, 7000) }, .5)));
+      if (found.logo) { if (found.logo.svg) files.push(save('logo.svg', found.logo.svg)); files.push(save('logo.png', await p.shoot(found.logo.box, 3))); }
+      files.push(save('brand.json', JSON.stringify({ site, ...brand }, null, 2))); console.log(report(brand, files.map(f => `brand/${f}`)));
+    } catch (e) { console.error(e.message.split('\n')[0]); process.exitCode = 1; } finally { await chrome.close(); }
+  },
+  /** Makes 3D keys from keys.json in the film folder, one clear picture for each. */
+  keys: async () => {
+    const dir = path.resolve(folder ?? stop('Name the film folder.')), file = path.join(dir, 'keys.json'); if (!existsSync(file)) stop(`Write ${file} first. references/materials.md shows how.`);
+    let plan; try { plan = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { stop(`keys.json is not JSON: ${e.message}`); }
+    const { keys = {}, ...all } = plan, wanted = Object.entries(keys).filter(([name]) => !rest.length || rest.includes(name)); if (!wanted.length) stop('keys.json has no keys with that name.');
+    const chrome = await openChrome();
+    try {
+      const p = await chrome.page(pathToFileURL(path.join(ENGINE, 'keys.html')).href);
+      for (const [name, own] of wanted) {
+        const key = { ...all, ...(typeof own === 'string' ? { made: own } : own), name }; if (!/^[\w-]+$/.test(name)) throw new Error(`"${name}" cannot be a file name. Use letters, numbers and dashes.`); if (!p.info.kinds.includes(key.made)) throw new Error(`"${name}" is made of "${key.made}". Pick one of: ${p.info.kinds.join(', ')}.`);
+        for (const c of ['colour', 'ink']) if (key[c] && !/^#[\da-f]{6}$/i.test(key[c])) throw new Error(`The ${c} of "${name}" must look like #ff5a1f.`);
+        if (key.icon?.endsWith('.svg')) { const svg = path.resolve(dir, key.icon); if (!existsSync(svg)) throw new Error(`${key.icon} is not in the film folder.`); key.icon = readFileSync(svg, 'utf8').replace(/^[\s\S]*?(?=<svg)/, ''); }
+        writeFileSync(path.join(dir, `key-${name}.webp`), Buffer.from((await p.run(`make(${JSON.stringify(key)})`)).split(',')[1], 'base64')); console.log(`key-${name}.webp  ${key.made}`);
+      }
+    } catch (e) { console.error(e.message.replace(/^Error: /, '').split('\n')[0]); process.exitCode = 1; } finally { await chrome.close(); }
+  },
   // A film with nothing behind it, to lay over other footage or a web page: out/film.webm. Leave out bg() and anything else that fills the page.
   clear: () => withFilm(async (chrome, url, out, dir) => {
     const film = await chrome.page(url, true), { info } = film, wav = film.wav ?? soundtrack(info, dir, out), webm = path.join(out, 'film.webm'), ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'png', '-i', '-', '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-crf', '24', '-b:v', '0', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '4', '-c:a', 'libopus', '-b:a', '192k', '-t', String(info.total / FPS), webm], { stdio: ['pipe', 'inherit', 'inherit'] }), done = new Promise((ok, no) => { ff.on('error', no); ff.on('close', c => c ? no(new Error('ffmpeg failed')) : ok()); });
@@ -122,7 +167,7 @@ const commands = {
   sound: () => withFilm(async (chrome, url, out, dir) => {
     const mp4 = path.join(out, 'film.mp4'), { info, wav: made } = await chrome.page(url), was = existsSync(mp4) && JSON.parse(readFileSync(path.join(out, 'film.json'), 'utf8')), wav = made ?? soundtrack(info, dir, out); if (!was) { console.log(`${wav}\nNo film is rendered yet, so this is the sound alone.`); return; }
     if (String(was.cuts) !== String(info.cuts) || was.total !== info.total) stop('The shots have changed since the last render, so render the film again.');
-    const next = path.join(out, 'next.mp4'); ffmpeg(['-i', mp4, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '320k', '-t', String(info.total / FPS), '-movflags', '+faststart', next]); cpSync(next, mp4); rmSync(next); writeFileSync(path.join(out, 'film.json'), JSON.stringify({ ...info, words: was.words })); console.log(mp4);
+    const next = path.join(out, 'next.mp4'); ffmpeg(['-i', mp4, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '320k', '-t', String(info.total / FPS), '-movflags', '+faststart', next]); cpSync(next, mp4); rmSync(next); writeFileSync(path.join(out, 'film.json'), JSON.stringify({ ...info, words: was.words, read: was.read })); console.log(mp4);
   }),
   // Every music style as it grows from its held notes to the whole band, and one of each effect, to choose from by ear: sounds my-sounds
   sounds: () => {
@@ -133,7 +178,7 @@ const commands = {
   // You cannot hear, so look: the film, its loudness and its pitches in one picture, with a line on every cut. Then a table of how the sound follows the shots.
   listen: () => {
     const out = path.join(path.resolve(folder ?? stop('Name the film folder.')), 'out'), mp4 = path.join(out, 'film.mp4'), about = path.join(out, 'film.json'); if (!existsSync(about)) stop('Render the film first.');
-    const { cuts, shots, total, width: W, height: H } = JSON.parse(readFileSync(about, 'utf8')), wide = 1800, rate = 16000, n = W > H ? 10 : 18, w = wide / n, h = Math.round(w * H / W / 2) * 2, png = path.join(out, 'listen.png'), lines = cuts.slice(1).map(c => `drawbox=x=${Math.round(c / total * wide)}:y=0:w=2:h=ih:color=white@.8:t=fill`).join(',');
+    const { cuts, shots, total, width: W, height: H, tune } = JSON.parse(readFileSync(about, 'utf8')), wide = 1800, rate = 16000, n = W > H ? 10 : 18, w = wide / n, h = Math.round(w * H / W / 2) * 2, png = path.join(out, 'listen.png'), lines = cuts.slice(1).map(c => `drawbox=x=${Math.round(c / total * wide)}:y=0:w=2:h=ih:color=white@.8:t=fill`).join(',');
     const raw = ffmpeg(['-i', mp4, '-vn', '-ac', '1', '-ar', String(rate), '-f', 's16le', '-']), x = Float32Array.from({ length: raw.length / 2 }, (_, i) => raw.readInt16LE(i * 2) / 32768), notes = path.join(out, 'notes.ppm'); writeFileSync(notes, pitches(x, rate, wide, 400));
     ffmpeg(['-i', mp4, '-i', notes, '-filter_complex', `[0:v]fps=${n * FPS / total},scale=${w}:${h},tile=${n}x1[a];[0:a]showwavespic=s=${wide}x160:colors=0xffb000|0xff6a3d:split_channels=0[b];[b][1:v]vstack=2${lines ? ',' + lines : ''}[d];[a]format=rgb24[e];[d]format=rgb24[f];[e][f]vstack=2[o]`, '-map', '[o]', '-frames:v', '1', png]);
     rmSync(notes); const loud = (from, to) => { let e = 0, low = 0, k = 0; for (let i = Math.max(0, from | 0); i < Math.min(x.length, to | 0); i++) { low += .05 * (x[i] - low); e += (x[i] - low) ** 2 + .15 * low * low; k++; } return 10 * Math.log10(e / Math.max(1, k) + 1e-9); };
@@ -141,8 +186,8 @@ const commands = {
     shots.forEach((s, i) => console.log(`${String(i + 1).padStart(2)}  ${(cuts[i] / FPS).toFixed(1).padStart(4)}s  ${'#'.repeat(Math.max(1, Math.round((all[i].level - top + 24) / 1.2))).padEnd(21)} ${all[i].level.toFixed(0)} dB  ${s.name}${s.thump ? ' (big moment)' : ''}${s.sound ? `: ${[...new Set([s.sound].flat(Array.isArray(s.sound) ? 1 : 0).map(v => Array.isArray(v) ? v[0] : v))].filter(v => typeof v === 'string').join(', ')}` : ''}`));
     say(top - quiet >= 4 || shots.length < 3, `From the quietest shot to the loudest is ${(top - quiet).toFixed(0)} dB${top - quiet < 4 ? '. It never breathes: give a shot { music: 1 }, or hold everything back before the big moment' : ''}.`);
     shots.forEach((s, i) => { if (s.thump && i && i < shots.length - 1 && (s.music?.energy ?? s.music) !== 0 && all[i].first < all[i].before + 1) say(false, `"${s.name}" is a big moment, but it starts no louder than what came before it. Make the shot before it quieter.`); if (all[i].level < -45) say(false, `"${s.name}" is almost silent. Fine if you meant it.`); });
-    shots.forEach((s, i) => { const v = sharp(x, rate, cuts[i] / FPS * rate, (cuts[i] + s.frames) / FPS * rate); if (v > -11 && all[i].level > -30) say(false, `"${s.name}" is sharp on the ears (${v.toFixed(0)} dB around 3 kHz, and -11 is plenty). Use fewer bells, ticks and claps, play it an octave lower, or give it a muffle of 5000.`); });
-    if (!shots.some(s => s.sound)) say(false, 'Nothing on screen makes a sound.'); console.log(`Look at ${png}: the film above, how loud it is, then every pitch from low to high. White lines are the cuts.`);
+    shots.forEach((s, i) => { const v = sharp(x, rate, cuts[i] / FPS * rate, (cuts[i] + s.frames) / FPS * rate); if (tune?.style !== 'typed' && v > -11 && all[i].level > -30) say(false, `"${s.name}" is sharp on the ears (${v.toFixed(0)} dB around 3 kHz, and -11 is plenty). Use fewer bells, ticks and claps, play it an octave lower, or give it a muffle of 5000.`); });
+    if (!shots.some(s => s.sound) && tune?.style !== 'typed') say(false, 'Nothing on screen makes a sound.'); console.log(`Look at ${png}: the film above, how loud it is, then every pitch from low to high. White lines are the cuts.`);
   },
   // How close the picture is to the sound, measured in the finished film: every cut and jump against the nearest beginning of a sound.
   sync: () => {
@@ -151,18 +196,23 @@ const commands = {
     console.log(`${found.length} jumps in the picture. ${on.length} land on a sound${on.length ? `, ${Math.round(on.reduce((a, j) => a + Math.abs(j.ms), 0) / on.length)} ms away on average` : ''}. ${alone.length} have no sound near them.`);
     off.forEach(j => console.log(`LOOK ${where(j.frame)}: the sound is ${Math.abs(j.ms)} ms ${j.ms > 0 ? 'late' : 'early'}. Move one of them.`)); alone.forEach(j => console.log(`     ${where(j.frame)}: silent. Fine if you meant it.`)); if (!off.length) console.log('ok   Nothing is almost in time.');
   },
+  // The art director: what makes this film look cheap, and what to do about it. out/judge.jpg shows every shot small, and again with the eyes half closed.
+  judge: () => {
+    const out = path.join(path.resolve(folder ?? stop('Name the film folder.')), 'out'), mp4 = path.join(out, 'film.mp4'), about = path.join(out, 'film.json'); if (!existsSync(about)) stop('Render the film first.');
+    const info = JSON.parse(readFileSync(about, 'utf8')), h = Math.round(WIDE * info.height / info.width / 2) * 2, small = ffmpeg(['-i', mp4, '-an', '-vf', `fps=${PER},scale=${WIDE}:${h}:flags=area`, '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-']), notes = judge(small, WIDE, h, info), bad = notes.filter(v => !v[0]);
+    for (const [ok, text, fix] of notes) console.log(ok ? `ok   ${text}` : `LOOK ${text}\n     ${fix}`);
+    const picks = info.shots.map((s, i) => Math.min(info.total - 1, Math.round(info.cuts[i] + s.frames * .7))), across = info.width > info.height ? 6 : 10, wide = Math.round(1800 / across / 2) * 2, down = Math.ceil(picks.length / across), jpg = path.join(out, 'judge.jpg');
+    ffmpeg(['-i', mp4, '-an', '-vf', `fps=${FPS},select='${picks.map(f => `eq(n,${f})`).join('+')}',scale=${wide}:-2,tile=${across}x${down}:padding=6:color=white,format=yuv444p,split[a][b];[b]hue=s=0,boxblur=9:2[c];[a][c]vstack,format=yuvj420p`, '-fps_mode', 'passthrough', '-frames:v', '1', '-q:v', '3', jpg]);
+    console.log(`\n${bad.length ? `${bad.length} thing${bad.length > 1 ? 's' : ''} to fix or to defend.` : 'Nothing cheap was found.'} It measures and has no taste, so now look at ${jpg} and answer references/judge.md.`);
+  },
   // Where the beats of a song are, so cuts can land on them.
   beats: () => {
-    const rate = 8000, hop = 80, step = rate / hop, raw = ffmpeg(['-i', path.resolve(folder ?? stop('Name the song.')), '-ac', '1', '-ar', String(rate), '-f', 's16le', '-']), n = Math.floor(raw.length / 2 / hop); let low = 0;
-    const bass = new Float64Array(n), all = new Float64Array(n); for (let i = 0; i < n; i++) { for (let k = 0; k < hop; k++) { const v = raw.readInt16LE((i * hop + k) * 2) / 32768; low += .1 * (v - low); bass[i] += low * low; all[i] += v * v; } }
-    const rise = Float64Array.from({ length: n }, (_, i) => i < 3 ? 0 : Math.max(0, Math.log1p(300 * bass[i]) - Math.log1p(300 * bass[i - 3])) + .4 * Math.max(0, Math.log1p(300 * all[i]) - Math.log1p(300 * all[i - 3])));
-    const mean = rise.reduce((a, b) => a + b, 0) / n; let best = { score: -1 };
-    for (let bpm = 70; bpm < 180; bpm += .25) { const gap = 60 / bpm * step; for (let p = 0; p < gap; p += 2) { let sum = 0, count = 0; for (let t = p; t < n; t += gap) { const i = Math.round(t); sum += Math.max(rise[i] ?? 0, rise[i + 1] ?? 0, rise[i - 1] ?? 0) - mean; count++; } const score = sum / count * Math.sqrt(count); if (score > best.score) best = { score, bpm, first: p / step }; } }
-    if (!(best.score > 0)) stop('No beat was found.'); const frames = 60 / best.bpm * FPS; console.log(`${best.bpm} beats a minute, the first at ${best.first.toFixed(2)}s. One beat is ${frames.toFixed(2)} frames.\nUse music: { file: '${path.basename(folder)}', from: ${best.first.toFixed(2)} } then tempo(${best.bpm}) at the top of film.js, and give each shot beat(from, to) frames.`);
+    const raw = ffmpeg(['-i', path.resolve(folder ?? stop('Name the song.')), '-ac', '1', '-ar', '8000', '-f', 's16le', '-']), best = speedOf(Float32Array.from({ length: raw.length >> 1 }, (_, i) => raw.readInt16LE(i * 2) / 32768), 8000);
+    if (!best) stop('No beat was found.'); const frames = 60 / best.bpm * FPS; console.log(`${best.bpm} beats a minute, the first at ${best.first.toFixed(2)}s. One beat is ${frames.toFixed(2)} frames.\nUse music: { file: '${path.basename(folder)}', from: ${best.first.toFixed(2)} } then tempo(${best.bpm}) at the top of film.js, and give each shot beat(from, to) frames.`);
   },
   check: async () => {
     const out = path.join(path.resolve(folder ?? stop('Name the film folder.')), 'out'), mp4 = path.join(out, 'film.mp4'); if (!existsSync(path.join(out, 'film.json'))) stop('Render the film first, and wait for it to finish.');
-    const { cuts, shots, total, width: W, height: H, mark: hasMark, words } = JSON.parse(readFileSync(path.join(out, 'film.json'), 'utf8')); let bad = 0; const say = (ok, text) => { bad += !ok; console.log(`${ok ? 'ok  ' : 'FIX '} ${text}`); };
+    const { cuts, shots, total, width: W, height: H, mark: hasMark, words, read } = JSON.parse(readFileSync(path.join(out, 'film.json'), 'utf8')); let bad = 0; const say = (ok, text) => { bad += !ok; console.log(`${ok ? 'ok  ' : 'FIX '} ${text}`); };
     // The mark: the middle of its square, compared with the first frame. Compression leaves small differences.
     if (hasMark) { const m = 100, mark = ffmpeg(['-i', mp4, '-vf', `fps=${FPS},crop=${m}:${m}:${W / 2 - m / 2}:${H / 2 - m / 2}`, '-pix_fmt', 'gray', '-f', 'rawvideo', '-']), n = m * m; let worst = 0, where = 0;
     for (let f = 0; f < Math.min(total, mark.length / n); f++) { let i = cuts.length - 1; while (cuts[i] > f) i--; if (shots[i].alive) continue; let sum = 0; for (let k = 0; k < n; k++) sum += Math.abs(mark[f * n + k] - mark[k]); if (sum / n > worst) { worst = sum / n; where = i; } }
@@ -175,8 +225,11 @@ const commands = {
     { const last = (g.length / cells - 1) * cells; let far = 0; for (let c = 0; c < cells; c++) far += Math.abs(g[c] - g[last + c]); if (far / cells < 7) say(true, 'It loops: the last picture is the first one.'); }
     const heard = ffmpeg(['-i', mp4, '-vn', '-ac', '1', '-ar', '16000', '-f', 's16le', '-']); let loudest = 0, power = 0; for (let i = 0; i + 1 < heard.length; i += 2) { const v = heard.readInt16LE(i) / 32768; loudest = Math.max(loudest, Math.abs(v)); power += v * v; } const level = 10 * Math.log10(power / (heard.length / 2) + 1e-12);
     say(loudest < .999 && level > -32, `Sound: average ${level.toFixed(0)} dB, loudest ${(loudest * 100).toFixed(0)}% of full${loudest >= .999 ? ', so it may crackle' : level <= -32 ? ', which is very quiet' : ''}.`);
-    say(total / FPS <= 60, `Length ${(total / FPS).toFixed(1)}s.`); say(!words.length, words.length ? `Words to look at: ${words.map(([s, t, why]) => `"${t}" in "${s}" ${why}`).join('; ')}.` : 'Every word is on the page and big enough to read.'); say(shots.at(-1).frames >= 45, `The last shot holds ${(shots.at(-1).frames / FPS).toFixed(1)}s.`); process.exitCode = bad ? 1 : 0;
+    say(total / FPS <= 60, `Length ${(total / FPS).toFixed(1)}s.`); say(!words.length, words.length ? `Words to look at: ${words.map(([s, t, why]) => `"${t}" in "${s}" ${why}`).join('; ')}.` : 'Every word is on the page and big enough to read.'); say(shots.at(-1).frames >= 45, `The last shot holds ${(shots.at(-1).frames / FPS).toFixed(1)}s.`);
+    // Reading. Measured in every frame that was drawn. It cannot know what is meant to flash past, so it asks.
+    if (read) { const look = (list, line, fine) => { if (!list.length) console.log(`ok   ${fine}`); list.slice(0, 6).forEach(v => console.log(`LOOK ${line(...v)}`)); if (list.length > 6) console.log(`     and ${list.length - 6} more like it.`); };
+      look(read.short, (shot, text, has, want) => `"${text}" in "${shot}" can be read for ${has.toFixed(1)}s and needs about ${want.toFixed(1)}s. Hold it longer, or use fewer words.`, 'Every line stays long enough to read.'); look(read.over, (shot, a, b, q) => `"${a}" and "${b}" are printed over each other in "${shot}", from q = ${q.toFixed(2)}. Let one leave first.`, 'No words land on other words.'); } const left = starterLeft(path.dirname(out)); if (left) console.log(left); process.exitCode = bad ? 1 : 0;
   },
 };
 if (+process.versions.node.split('.')[0] < 22) stop('Universal Motion needs Node 22 or newer.');
-await (commands[command] ?? (() => stop('Use: motion.mjs new <folder> launch | product | edit | aesthetic | words | data | still | pencil | pixel | paper, motion.mjs sheet | strip | frame | render | clear | sound | listen | sync | check <folder>, motion.mjs sounds <folder>, or motion.mjs beats <song>')))();
+await (commands[command] ?? (() => stop('Use: motion.mjs brand <folder> <site>, motion.mjs new <folder> scene | launch | product | demo | edit | manifesto | aesthetic | words | data | still | pencil | pixel | paper, motion.mjs sheet | strip | frame | render | clear | sound | listen | sync | judge | check <folder>, motion.mjs keys <folder>, motion.mjs sounds <folder>, or motion.mjs beats <song>')))();
