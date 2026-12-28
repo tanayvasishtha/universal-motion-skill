@@ -66,6 +66,8 @@ shot('incurable?', 24, q => footage('laugh', { look: 'none', grain: .3, zoom: 1.
 
 **Print it.** `{ print: 'dither', ramp: ['#0b0a12', '#5a1712', '#ff5b1f', '#ffb3dc', '#ffffff'] }` turns a painted sea or sunset into the brand's own five colours in small squares, and `print: 'dots'` into a newspaper. One look for the whole film, or one shot that stands out. Keep `size` at 10 or more, or video sites turn it to mush.
 
+**Engrave it.** `painted(scene, { look: 'none', print: 'lines', ramp: [ink, ink, ink, paper, paper] })` draws the scene like a banknote: lines that swell in the dark and bend round every hill. Paint in two or three flat, bright colours, and give each form a light side and a dark side, because the lines are the shading. Keep `size` at 12 or more, or a phone turns the lines into shimmer, and keep words on a solid strip, never straight on the lines. See `examples/upnight/film.js`.
+
 **Give every cut its own sound**, not the same whoosh. A thorn, a door and an eye do not sound alike.
 
 If they have a song, run `MOTION beats` and cut to it. Without one, use `drive` for tension or `cinema` for a story, put a new `chord` on the best cuts, and let people hear what they see: `sea`, `rain`, `thunder`, `wind`. See `references/sound.md`.

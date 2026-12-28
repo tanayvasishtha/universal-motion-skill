@@ -58,7 +58,11 @@ Ask for one by name, or say what you need and it picks for you.
 
 ![Lull](videos/lull.webp)
 
-Three more to watch: [moths, moons and an eclipse](videos/moth.mp4), [what a slice of bread sees](videos/toast.mp4), and [an imaginary bakery](videos/pennybun.mp4). Lull, Dusk, Tidewise, Goodnight and Penny Bun are not real products. Distances in the sunlight film come from the NASA planetary fact sheet.
+**[Upnight](videos/upnight.mp4)** asks its question in silence, and the first beat is the answer. The valley is engraved like a banknote, squares carry one shot into the next, and a button opens into a tunnel of itself, once on every beat.
+
+![Upnight](videos/upnight.webp)
+
+Three more to watch: [moths, moons and an eclipse](videos/moth.mp4), [what a slice of bread sees](videos/toast.mp4), and [an imaginary bakery](videos/pennybun.mp4). Lull, Upnight, Dusk, Tidewise, Goodnight and Penny Bun are not real products. Distances in the sunlight film come from the NASA planetary fact sheet.
 
 ## The film conducts the music
 
@@ -111,12 +115,12 @@ Then it is measured. `sync` lists each jump in the picture and how far it is fro
 - **Real light.** Objects, glass, water and planets are lit for every pixel, with reflections and soft shadows.
 - **Any material.** Give it a logo, and it can be dust, dots, letters, fur, shards, metal, fire or a lit up office block.
 - **Cuts that mean something.** The camera lines up the moon with an egg, and one becomes the other. Pages turn, paper tears, light leaks in, each with a soft sound of its own.
-- **Print.** Any painted scene in woven squares like an old screen, or in dots like a newspaper, in your own colours.
+- **Print.** Any painted scene in woven squares like an old screen, in dots like a newspaper, or in lines like a banknote, in your own colours.
 - **Camera blur.** Fast moves are drawn six times inside each frame, like an open shutter.
 - **Any language.** Titles move word by word in Hindi, Arabic, Chinese, Japanese, Korean or Thai, with joined letters kept whole.
 - **It can be read.** Every line is timed in the finished film. If it leaves too soon, or lands on another line, your agent is told where.
 - **Many things at once.** A wall of screens becomes a ring, and one of them comes to you. A screenshot lies down in space and comes apart.
-- **A cast.** People of any age, a cat, a dog, trees, a house, a birthday cake, ready to be cut from paper or lit like objects. Most agents draw people badly, so they do not have to.
+- **A cast.** People of any age, a cat, a dog, trees, a house, a birthday cake, and a furnished room to stand in, ready to be cut from paper, lit like objects, or stuck down like stickers. Most agents draw people badly, so they do not have to.
 - **True sizes.** One move from the Earth to the Sun, or from a flat to a tower, with every size worked out from your numbers.
 - **A strict art director.** Every film is judged before you see it: flat endings, dull openings, slide show timing. Below 16 of 20, your agent has to go back and do better.
 - **An idea first.** The guide makes your agent find one only your product could own, then checks every shot against it.
@@ -171,7 +175,8 @@ MOTION="node skills/universal-motion/engine/motion.mjs"
 $MOTION brand my-film https://example.com   # its colours, letters, logo and words, from its own site
 $MOTION new my-film        # one small world, for an idea with nothing to film yet
 $MOTION new my-film launch # or product, demo, edit, aesthetic, words, data, still, pencil, pixel, paper, manifesto
-$MOTION dry my-film        # does it run? No browser needed, and it names the line that breaks
+$MOTION dry my-film        # does it run, and is it dull? No browser needed, and it names the line
+$MOTION try my-film 120 GLOW .3 .6 .9   # one number at three values, side by side
 $MOTION sheet my-film      # every shot in one picture
 $MOTION strip my-film      # how each shot moves
 $MOTION render my-film     # my-film/out/film.mp4

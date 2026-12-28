@@ -86,6 +86,38 @@ say.end = ({ name, line = '', address = '', thing = null, from = null, ground = 
 };
 
 /**
+ * Anything as a sticker: a thick pale edge cut round it, and a soft shadow. Put it on a person, a cat, a picture, a word. edge is how wide, c its colour. peel: 0 is flat, 1 is just lifted off the sheet, so 1 - spring(q, .2) sticks it down.
+ *   at(500, 700, form.sticker(actor.cat({ how: 'flat' }), { peel: 1 - spring(q, .2) }), { turn: -6 })
+ */
+form.sticker = (inside, { edge = 9, c = '#ffffff', peel = 0 } = {}) => { const id = `stick${clips++}`, up = Math.max(0, peel); return `<filter id="${id}" x="-25%" y="-25%" width="150%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius="${edge}" result="wide"/><feGaussianBlur in="wide" stdDeviation="1.6"/><feComponentTransfer result="cut"><feFuncA type="linear" slope="6" intercept="-2.4"/></feComponentTransfer><feFlood flood-color="${c}"/><feComposite in2="cut" operator="in" result="edge"/><feGaussianBlur in="cut" stdDeviation="${3 + up * 12}"/><feOffset dx="${2 + up * 10}" dy="${5 + up * 26}"/><feComponentTransfer result="shade"><feFuncR type="linear" slope="0"/><feFuncG type="linear" slope="0"/><feFuncB type="linear" slope="0"/><feFuncA type="linear" slope="${.34 - Math.min(1, up) * .12}"/></feComponentTransfer><feMerge><feMergeNode in="shade"/><feMergeNode in="edge"/><feMergeNode in="SourceGraphic"/></feMerge></filter><g transform="scale(${1 + up * .12}) rotate(${up * -7})"><g filter="url(#${id})">${inside}</g></g>`; };
+
+/**
+ * Words on a strip of card, for a picture that is full: a room, a landscape, footage. They can be read whatever is behind them. lines come one after another, `gap` seconds apart. at: 'top' 'bottom' 'top left' 'bottom left' 'bottom right' and so on.
+ *   say.card(['Happy birthday,', 'Nani.'], { at: 'top', on: '#fff6df', c: '#3a2230' })(q)
+ */
+say.card = (lines, { at: where = 'bottom left', c = '#ffffff', on = '#14121c', size = Math.min(W, H) * .1, from = .15, gap = .6, round = 6 } = {}) => q => {
+  const list = [lines].flat(), pad = .26, k = Math.min(...list.map(t => fit(t, size, W * .84))), step = k * 1.44, edge = Math.min(W, H) * .075, left = where.includes('left'), right = where.includes('right'), top = where.includes('top') ? edge : where.includes('bottom') ? H - edge - step * list.length + step - k * 1.34 : H / 2 - step * list.length / 2;
+  return list.map((t, i) => { const p = spring(q, from + i * gap, { stiff: 260, damp: 22 }), w = wide(t, k) + k * pad * 2, x = left ? edge : right ? W - edge - w : W / 2 - w / 2, y = top + i * step; return p > .01 ? mask(x - 4, y - 4, (w + 8) * clamp(p), k * 1.34 + 12, `<g transform="translate(${((p - 1) * k * .3).toFixed(1)} 0)">${box(x, y, w, k * 1.34, on, round)}${word(x + k * pad, y + k * .99, k, t, c, 'start')}</g>`) : ''; }).join('');
+};
+
+/** A fat word with a solid side, like a sign in a sweet shop. Each letter lands on its own, a little crooked. deep is how thick it is, side the colour of the side. One or two short words. */
+say.block = (text, { x = W / 2, y = H / 2, size = 300, c = '#ffffff', side = '#6a4fd8', deep = .1, gap = .05, from = 0, room = W * .84 } = {}) => q => { const k = fit(text, size, room), list = [...text], total = wide(text, k); let left = x - total / 2;
+  const put = list.map((t, i) => { const w = wide(text.slice(0, i + 1), k) - wide(text.slice(0, i), k), p = spring(q, from + i * gap, { stiff: 240, damp: 15 }), here = left + w / 2; left += w; return [here, w, p, t, i]; }).filter(v => v[2] > .02 && v[3] !== ' ');
+  const layer = (dy, colour, line) => put.map(([a, , p, t, i]) => `<g transform="translate(${a} ${y + dy - k * .35}) rotate(${((rnd(i * 5 + 3) - .5) * 7).toFixed(2)}) scale(${p})"><g stroke="${line}" stroke-width="${k * .075}" stroke-linejoin="round" paint-order="stroke">${word(0, k * .35, k, t, colour)}</g></g>`).join('');
+  return Array.from({ length: 6 }, (_, i) => layer(k * deep * (1 - i / 6), side, side)).join('') + layer(0, c, side); };
+
+/**
+ * One shape opens into a tunnel of itself, turning as it comes: a button, a tile, a badge that was pressed. A new one is born every `every` seconds, so give it the beat, 60 / bpm, and each lands on the music.
+ * shape is a path round 0,0, about 100 from the middle to the edge. mark is drawn on top, still, round 0,0. It covers the page after about two seconds and is a good way into the next place.
+ *   form.nest('M-70-70H70V70H-70z', ['#ff5b2e', '#ffd9c7', '#0e1514'], { every: 60 / 124, mark: logo })(q)
+ */
+form.nest = (shape, colours, { x = W / 2, y = H / 2, every = .48, first = 1, speed = 2.3, turn = 24, from = 0, mark = '' } = {}) => q => {
+  const u = q - from; if (u < 0) return ''; const born = Math.floor(u / every), far = Math.hypot(W, H) / 60; let s = '';
+  for (let i = Math.max(0, born - 14); i <= born; i++) { const age = u - i * every, k = first * spring(age, 0, { stiff: 260, damp: 19 }) * Math.exp(speed * Math.max(0, age - .1)); if (k > far * 3 || k < .01) continue; s += `<g transform="translate(${x} ${y}) rotate(${((i % 2 ? -1 : 1) * turn * (.35 + age * .55) + i * 11).toFixed(2)}) scale(${k.toFixed(4)})"><path d="${shape}" transform="translate(3 5)" fill="#05030f" opacity=".22"/><path d="${shape}" fill="${colours[i % colours.length]}"/></g>`; }
+  return s + (mark ? at(x, y, mark, { k: 1 + .06 * Math.max(0, 1 - (u % every) / .18) }) : '');
+};
+
+/**
  * How large things really are, in one move. The camera starts on the smallest and pulls back, and back, until the largest fills the page and the first is a speck beside it. The sizes are true: nobody draws them, they come from the numbers.
  * things: [{ name, said, size, look }], smallest first. look is 'sea', 'gas', 'rock', 'star', 'ice' or 'rings' for a world with a surface. size is the width in any unit, the same for all. said is that number for people. For anything else draw(r, q) gives a drawing round 0,0 with a radius of r, or give only c for a lit ball.
  * line: what it means, as one or two short lines, said over the last picture while the first thing is still a speck in it. Then you need no other end.

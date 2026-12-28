@@ -148,7 +148,7 @@ const LEAN = [1.04, .78, .92, .82, 1, .76, .94, .86, 1.04, .78, .92, .84, 1, .82
 const FILLS = { drive: ['tom', .5], cinema: ['taiko', .4], pulse: ['snare', .3], house: ['rim', .45], beat: ['snare', .4], chip: ['snare', .45], folk: ['wood', .5], jazz: ['brush', .9], lofi: ['rim', .4], neon: ['snare', .32], space: ['tom', .25] };
 const TURNS = [[[3, .5], [3.5, .75], [3.75, 1]], [[2.75, .4], [3.25, .6], [3.5, .8], [3.75, 1]], [[3, .45], [3.25, .55], [3.5, .75], [3.75, 1]], [[2.5, .5], [3.25, .6], [3.75, 1]]];
 /** What each way from one shot to the next sounds like: [effect, where in the change, how loud]. */
-const JOIN_SOUNDS = { whip: [['whoosh', .5, .7]], dive: [['whoosh', .5, .6]], doors: [['whoosh', .5, .45]], slices: [['whoosh', .55, .55]], tear: [['paper', .05, 1], ['paper', .45, .9]], page: [['paper', .3, 1]], ink: [['splash', .02, .4]], melt: [['wave', .45, .5]], leak: [['glow', .1, .5]] };
+const JOIN_SOUNDS = { whip: [['whoosh', .5, .7]], dive: [['whoosh', .5, .6]], doors: [['whoosh', .5, .45]], slices: [['whoosh', .55, .55]], tear: [['paper', .05, 1], ['paper', .45, .9]], page: [['paper', .3, 1]], ink: [['splash', .02, .4]], melt: [['wave', .45, .5]], leak: [['glow', .1, .5]], blocks: [['notch', .06, .5], ['notch', .2, .6], ['notch', .34, .7], ['thock', .5, .7]] };
 
 /** What each shot asks of the band, with the gaps filled in. */
 function read(shots, tune) {

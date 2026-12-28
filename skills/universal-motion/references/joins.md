@@ -20,6 +20,7 @@ Pick by what is on screen, not by what looks exciting.
 | `page` | A page turns | Stories, chapters, books |
 | `slices` | Cut across, and the slices are pulled away | Food, music, anything sharp |
 | `doors` | The old shot opens in the middle | A reveal |
+| `blocks` | Squares in the film's colours run across like a sign at a station, and the new shot stands behind them. `enterColour: ['#10261f', '#ff8fb1', '#ffd34d']` | A full stop between chapters. Use the same one two or three times in a film and it becomes yours |
 | `ink` | Ink lands, spreads, and the new shot is inside it | Thoughts, myths, drawings |
 | `melt` | Both turn to liquid, and it sets as the new one | Time, heat, dreams |
 | `leak` | Warm light gets into the camera | Memories, summer, weddings |

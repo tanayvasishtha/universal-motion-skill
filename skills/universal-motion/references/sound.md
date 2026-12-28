@@ -94,6 +94,15 @@ shot('drop', 24, draw, { thump: true, music: 3 })                               
 
 Later let the bass fall away for four beats, climb again with `bend: [0, 5]`, stop for a tenth of a second, and drop once more at energy 4. **The picture goes black where the sound stops.** The silence is what makes the drop hit, so never fill it.
 
+**Ask in silence, answer on the first beat.** The strongest opening for a launch, and the cheapest. Two seconds with no music at all: only a key for each word of a question. Then everything starts at once, on one frame: the band, the largest picture, the first colour. People turn a film up when it is quiet, and then it begins.
+
+```js
+shot('the question', beat(0, 4), ask, { music: 0, sound: [['thock', 0], ['thock', .48], ['thock', .97, { big: 1 }]] })
+shot('the world', beat(4, 12), world, { enter: 'blocks', thump: true, music: 3 })
+```
+
+Take the floor away **once** more, in the middle, for the thing they have to read or understand: `energy: 1, muffle: 2600` for three or four seconds. Bring it back on the next large picture. Loud, thin, loud is the whole shape, and it is felt by people who could not say why.
+
 **The even bed.** For a film with words or voices over real clips, do the opposite: `calm` or `cinema` at energy 2 from start to end, no drop, one swell near the close, and small true sounds under each clip. The words are the drums.
 
 **In a major scale**, chords 0, 3 and 4 are bright, 1 and 5 are tender, and 4 wants to go home to 0. **In a minor scale**, 0 and 3 are dark, 2 and 5 are hope. End dark films on 2 or 5 and they end with light. Put the best chord change on the best cut.

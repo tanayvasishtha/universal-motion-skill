@@ -5,7 +5,7 @@
 //   match        for 'match' only: [[x, y, size], [x, y, size]], the same thing in the old shot and in the new one
 //   portal       for 'portal' only: [x, y, r], a round hole in the old shot. Or { x, y, r, path }, any shape drawn round 0,0, with r the largest circle that fits in it
 // p runs from 0 to 1 over the change, a is the old picture and b the new one.
-const JOIN_FRAMES = { fade: 14, dip: 18, whip: 11, dive: 14, doors: 20, slices: 18, tear: 24, page: 26, ink: 28, melt: 22, leak: 24, match: 26, portal: 24 };
+const JOIN_FRAMES = { fade: 14, dip: 18, whip: 11, dive: 14, doors: 20, slices: 18, tear: 24, page: 26, ink: 28, melt: 22, leak: 24, match: 26, portal: 24, blocks: 20 };
 const enter = (() => {
 const joinId = () => `j${clips++}`, about = (x, y, k, turn = 0) => `translate(${x} ${y}) rotate(${turn}) scale(${k}) translate(${-x} ${-y})`;
 /** Smears a picture along x and y, the way a fast camera does. */
@@ -55,6 +55,10 @@ return {
   /** Light gets into the camera: warm, bright, and gone. */
   leak: (a, b, p) => { const id = joinId(), s = Math.sin(Math.PI * p), e = clamp((p - .32) / .36), glow = (x, y, r, c, o) => `<radialGradient id="${id}${c.slice(1)}"><stop offset="0" stop-color="${c}" stop-opacity="${o}"/><stop offset=".5" stop-color="${c}" stop-opacity="${o * .45}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id}${c.slice(1)})"/>`; return a + `<g opacity="${e * e * (3 - 2 * e)}">${b}</g><g style="mix-blend-mode:screen" opacity="${s ** .8}">${glow(mix(-W * .1, W * .9, p), H * .3, W * .75, '#ff5a1f', 1) + glow(mix(W * .05, W * 1.1, p), H * .62, W * .52, '#ffb347', 1) + glow(mix(W * .2, W * .8, p), H * .45, W * .36, '#fff3d6', s)}</g>`; },
   /** Through a hole in something: the o of a word, a window, a ring. The new shot was behind it all along. */
+  // Squares in the film's own colours run across, and behind them stands the new shot. Each comes in two sizes, small and then full, so it snaps like a sign at a station and does not slide.
+  blocks: (a, b, p, c, s) => { const list = [c ?? ['#0e1514', '#ff5b2e', '#fff6df']].flat(), n = Math.max(4, Math.round(Math.min(W, H) / 90)), k = Math.min(W, H) / n, cols = Math.ceil(W / k), rows = Math.ceil(H / k), seed = Math.round(s?.frames ?? 1); let open = '', on = '';
+    for (let i = 0; i < cols * rows; i++) { const x = i % cols, y = Math.floor(i / cols), late = (x / cols * .62 + y / rows * .1 + rnd(i + seed) * .28) * .56, u = p - late, size = u < 0 || u > .44 ? 0 : u < .05 || u > .39 ? .5 : 1; if (u > .39) open += `M${(x * k).toFixed(1)} ${(y * k).toFixed(1)}h${(k + .6).toFixed(1)}v${(k + .6).toFixed(1)}h${(-k - .6).toFixed(1)}z`; if (size) on += `<rect x="${((x + (1 - size) / 2) * k).toFixed(1)}" y="${((y + (1 - size) / 2) * k).toFixed(1)}" width="${(k * size + .6).toFixed(1)}" height="${(k * size + .6).toFixed(1)}" fill="${list[Math.floor(rnd(i * 3 + seed) ** 1.5 * list.length)]}"/>`; }
+    return p >= 1 ? b : a + (open ? cutOut(`<path d="${open}"/>`, b) : '') + on; },
   portal: (a, b, p, c, s) => {
     if (!s?.portal) throw new Error("enter: 'portal' needs portal: [x, y, r], the hole in the old shot that you go through.");
     const { x, y, r, path: shape } = Array.isArray(s.portal) ? { x: s.portal[0], y: s.portal[1], r: s.portal[2] } : s.portal, e = p ** 1.7 * (1.7 - .7 * p), far = Math.hypot(W, H) / 2 / r * 1.06, k = far ** e, v = (far ** ((p + .02) ** 1.7 * (1.7 - .7 * (p + .02))) - k) / k, id = joinId(), X = mix(x, W / 2, clamp(e * 1.25)), Y = mix(y, H / 2, clamp(e * 1.25));

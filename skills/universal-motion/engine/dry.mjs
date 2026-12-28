@@ -1,4 +1,4 @@
-// Runs a film without a browser: every shot is drawn as text, several times, and thrown away. It finds what would stop the film, and says on which line. It cannot see, so it says nothing about how the film looks.
+// Runs a film without a browser: every shot is drawn as text, several times, and thrown away. It finds what would stop the film, and says on which line. It cannot see. But it knows who is in each shot, and whether the camera ever moves, so it also says what most often makes a film dull.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -10,7 +10,7 @@ const pretend = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.to
 const line = e => String(e.stack).match(/film\.js:(\d+)/)?.[1], words = (e, where) => `${line(e) ? `film.js line ${line(e)}` : 'film.js'}${where ? `, ${where}` : ''}: ${e.message}`;
 const list = v => v === undefined ? [] : Array.isArray(v) && !Array.isArray(v[0]) && typeof v[1] !== 'string' ? [v] : [v].flat();
 
-/** Gives { bad: [what is wrong, ...], shots: [[name, seconds], ...] } */
+/** Gives { bad: [what is wrong, ...], dull: [what would make it better, ...], shots: [[name, seconds], ...] } */
 export function dry(dir, parts) {
   const bad = [], add = text => { if (!bad.includes(text)) bad.push(text); }, box = vm.createContext({ console: { log() {}, warn() {}, error() {} }, document: pretend(), location: { hash: '' }, performance, Image: pretend(), OffscreenCanvas: pretend(), Path2D: pretend(), requestAnimationFrame() {}, setTimeout() {} }); box.window = box;
   for (const [name, code] of parts) vm.runInContext(code, box, { filename: name });
@@ -24,7 +24,9 @@ export function dry(dir, parts) {
   let FILM; try { FILM = vm.runInContext('FILM', box); } catch { /* said below */ } if (!FILM?.shots?.length) return { bad: ['There is no film({ shots: [...] }) in film.js.'], shots: [] };
   for (const p of FILM.pictures ?? []) { if (!existsSync(path.join(dir, p))) add(`The picture ${p} is not in the folder.`); vm.runInContext(`PICTURES.set(${JSON.stringify(p)}, { width: 1600, height: 1000, naturalWidth: 1600, naturalHeight: 1000 })`, box); }
   const known = new Set([...names.effects, ...names.instruments]); if (FILM.tune?.style && !names.styles.includes(FILM.tune.style)) add(`There is no music called '${FILM.tune.style}'. There is: ${names.styles.join(', ')}`);
-  let from = 0; for (const s of FILM.shots) {
+  // Who is in each shot. A room or a cloud is not somebody.
+  const cast = FILM.shots.map(() => new Set()); let now_ = 0; box.HERE_ = who => cast[now_].add(who); try { vm.runInContext("for (const k of Object.keys(actor)) { const draw = actor[k]; actor[k] = (...a) => { HERE_(k); return draw(...a); }; }", box); } catch { /* an older copy of the engine has no cast */ }
+  let from = 0; for (const [i, s] of FILM.shots.entries()) { now_ = i;
     const long = s.frames / FPS; if (!(s.frames > 0)) add(`"${s.name}" has no length: shot(name, frames, draw).`);
     for (const u of [0, .15, .4, .7, .999]) { const q = u * long; try {
       vm.runInContext(`NOW = ${from + q}`, box); const svg = s.draw(q); if (typeof svg !== 'string') { add(`"${s.name}" gives ${svg === undefined ? 'nothing back. Is a return missing' : `a ${typeof svg}, not a string of SVG. Is (q) missing at the end`}?`); break; }
@@ -34,5 +36,8 @@ export function dry(dir, parts) {
     for (const v of list(s.sound)) { const [name, when = 0] = [v].flat(); if (typeof name === 'string' && !known.has(name)) add(`"${s.name}" asks for a sound called '${name}'. There is: ${names.effects.join(', ')}`); else if (when > long + .4) add(`"${s.name}" is ${long.toFixed(1)}s long, and '${name}' would come at ${when}s. Seconds count from the start of the shot.`); }
     from += long;
   }
-  return { bad, shots: FILM.shots.map(s => [s.name, s.frames / FPS]) };
+  const some = c => [...c].filter(k => !['room', 'cloud', 'table'].includes(k)), peopled = cast.slice(0, -1).filter(c => some(c).length), dull = [];
+  if (peopled.length > 2 && !/\bcamera\s*\(/.test(code)) dull.push(`${peopled.length} shots show the same place from the same spot, so it will feel like a slide show. Put the whole place in one function of the second of the film, const place = second => ..., and let every shot look at it differently: camera(place, [[0, 'whole'], [1, 'wide']], { hero: [x, y, w, h] })(q). engine/starter-paper.js does it.`);
+  if (peopled.length > 1 && !some(cast.at(-1)).length) dull.push(`The last shot, "${FILM.shots.at(-1).name}", has nobody from the film in it. End with ${[...new Set(peopled.flatMap(some))].slice(0, 3).join(', ')} still in the picture, and the words above them.`);
+  return { bad, dull, shots: FILM.shots.map(s => [s.name, s.frames / FPS]) };
 }
