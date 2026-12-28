@@ -15,7 +15,7 @@ const STEPS = [
 
 film({
   font: 'system-ui, sans-serif',
-  tune: { style: 'lofi', bpm: 100, root: 196 },
+  tune: { style: 'lofi', bpm: 100, root: 196, follow: 1 },
   shots: [
     shot('the wish', beat(0, 3), q => DUSK(q) + say.rise('One thing left.', { y: 600, size: 200, c: WHITE, from: -.1 })(q), { music: { energy: 1, chord: 5 } }),
     shot('the job', beat(3, 13), ui.demo(screen(false), STEPS, { ground: q => DUSK(q + 1.8), dark: .34, veil: '#2a1c4a' }), { enter: 'zoom', music: { energy: 3, chord: [0, 3, 4] }, sound: [...ui.presses(STEPS), ['bell', 2.1, { note: [4, 7, 9], gap: .07 }]] }),

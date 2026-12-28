@@ -118,6 +118,40 @@ form.nest = (shape, colours, { x = W / 2, y = H / 2, every = .48, first = 1, spe
 };
 
 /**
+ * One line that runs through a film and carries the eye with it. Give every point the second at which the line is there: [x, y, second]. Corners are round. Points may lie far outside the page, and form.follow takes the camera along.
+ *   const rope = form.thread([[200, 800, 0], [900, 800, onbeat(2)], [900, 300, onbeat(3)], [1900, 300, onbeat(4)]], { c: '#ff5b2e', width: 22 });
+ *   rope(q) draws it. rope.tip(q) is { x, y, turn }, so something can ride on the end. tail: 600 lets go of everything more than 600 behind.
+ * Put a sound on the corners, with the same seconds, and the picture plays the line.
+ */
+form.thread = (points, { c = '#ff5b2e', width = 20, round = 90, tail = 0 } = {}) => {
+  const way = [], stops = []; let long = 0; const put = (x, y) => { const last = way.at(-1); if (last) long += Math.hypot(x - last[0], y - last[1]); way.push([x, y, long]); };
+  points.forEach(([x, y, t], i) => { const a = points[i - 1], b = points[i + 1]; if (!a || !b) { put(x, y); stops.push([t, long]); return; }
+    const da = Math.hypot(x - a[0], y - a[1]), db = Math.hypot(b[0] - x, b[1] - y), r = Math.min(round, da / 2, db / 2), p = [x + (a[0] - x) * r / (da || 1), y + (a[1] - y) * r / (da || 1)], n = [x + (b[0] - x) * r / (db || 1), y + (b[1] - y) * r / (db || 1)];
+    for (let k = 0; k <= 12; k++) { const u = k / 12; put((1 - u) ** 2 * p[0] + 2 * u * (1 - u) * x + u * u * n[0], (1 - u) ** 2 * p[1] + 2 * u * (1 - u) * y + u * u * n[1]); if (k === 6) stops.push([t, long]); } });
+  const reach = q => { let i = stops.findIndex(s => s[0] > q); if (i === 0) return 0; if (i < 0) return long; const [t0, a] = stops[i - 1], [t1, b] = stops[i], p = (q - t0) / (t1 - t0); return mix(a, b, mix(p, 1 - (1 - p) ** 3, .55)); };
+  const spot = far => { let i = way.findIndex(w => w[2] >= far); if (i < 1) i = 1; const a = way[i - 1], b = way[i] ?? a, p = clamp((far - a[2]) / Math.max(1e-6, b[2] - a[2])); return { x: mix(a[0], b[0], p), y: mix(a[1], b[1], p), turn: Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI }; };
+  const rope = q => { const far = reach(q), from = tail ? Math.max(0, far - tail) : 0; if (far <= from) return ''; if (WATCH) for (const [t] of stops) WATCH.push([NOW - q + t, NOW - q + t]); const s = spot(from), e = spot(far); return `<path d="M${s.x.toFixed(1)} ${s.y.toFixed(1)}${way.filter(w => w[2] > from && w[2] < far).map(w => `L${w[0].toFixed(1)} ${w[1].toFixed(1)}`).join('')}L${e.x.toFixed(1)} ${e.y.toFixed(1)}" fill="none" stroke="${c}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`; };
+  rope.tip = q => spot(reach(q)); rope.stops = stops.map(s => s[0]); return rope;
+};
+/** The camera runs beside the end of a thread, a breath behind it, through a world that may be much larger than the page. world: q => svg. to: 'wide' at the end pulls back to { x, y, k } from that second on. */
+form.follow = (world, rope, { k = 1, lag = .16, wide: back = null, from = 99, time = .9 } = {}) => q => {
+  let x = 0, y = 0; for (let i = 0; i < 7; i++) { const t = rope.tip(Math.max(0, q - lag * i / 3)); x += t.x / 7; y += t.y / 7; } let near = k;
+  if (back) { const p = go(q, from, time, ease.both); x = mix(x, back.x, p); y = mix(y, back.y, p); near = k * (back.k / k) ** p; }
+  return `<g transform="translate(${(W / 2 - x * near).toFixed(2)} ${(H / 2 - y * near).toFixed(2)}) scale(${near.toFixed(4)})">${world(q)}</g>`;
+};
+
+/**
+ * One becomes many. Copies of a thing are dealt out behind it, one on each half beat, wait long enough to be counted, and fold back into the first: "one file, forty formats", "one prompt, eight shots".
+ * inside is svg round 0,0, or (i) => svg to give each copy its own. to: [x, y] is how far the last one goes. back: the second when they are all home again.
+ *   form.copies(card, { count: 7, to: [620, -260], from: onbeat(1), gap: onbeat(.5), back: onbeat(7) })(q)
+ */
+form.copies = (inside, { x = W / 2, y = H / 2, count = 7, to = [W * .3, -H * .2], from = .2, gap = .12, back = 99, small = .62, how = { stiff: 260, damp: 20 } } = {}) => q => {
+  const draw = typeof inside === 'function' ? inside : () => inside, home = back < 99 ? go(q, back - .34, .34, ease.in) : 0; let s = '';
+  for (let i = count; i > 0; i--) { const p = arrive(q, from + (i - 1) * gap, how) * (1 - home); if (p <= .004) continue; const u = i / count * p; s += at(x + to[0] * u, y + to[1] * u, draw(i), { k: mix(1, small, u), fade: Math.min(1, p * 3) }); }
+  const hit = back < 99 && q >= back ? .09 * Math.exp(-(q - back) * 9) * Math.cos((q - back) * 26) : 0; return s + at(x, y, draw(0), { k: 1 + hit });
+};
+
+/**
  * How large things really are, in one move. The camera starts on the smallest and pulls back, and back, until the largest fills the page and the first is a speck beside it. The sizes are true: nobody draws them, they come from the numbers.
  * things: [{ name, said, size, look }], smallest first. look is 'sea', 'gas', 'rock', 'star', 'ice' or 'rings' for a world with a surface. size is the width in any unit, the same for all. said is that number for people. For anything else draw(r, q) gives a drawing round 0,0 with a radius of r, or give only c for a lit ball.
  * line: what it means, as one or two short lines, said over the last picture while the first thing is still a speck in it. Then you need no other end.

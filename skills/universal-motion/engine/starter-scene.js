@@ -24,7 +24,7 @@ const room = t => { const b = bright(t); return bg(NIGHT) + form.glow(LAMP_X, TA
   + form.shadow(W * .36, TABLE_Y + 62, 400) + form.block(W * .27, TABLE_Y + 14, 350, 46, '#7c3f58', 7) + form.block(W * .28, TABLE_Y - 30, 310, 44, '#c98a5b', 7); };
 
 film({
-  font: 'Georgia, serif', tune: { style: 'calm', bpm: 84, root: 196 },
+  font: 'Georgia, serif', tune: { style: 'calm', bpm: 84, root: 196, follow: 1 },
   shots: [
     // Very close, in the dark. Something is there, and it is trying.
     shot('the edge', 66, camera(room, [[0, 'close']], { hero: LAMP, drift: .05 }), { music: { energy: 1, chord: 5 }, sound: [['click', .3, .5], ['click', 1.15, .7]] }),

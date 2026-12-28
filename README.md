@@ -62,7 +62,11 @@ Ask for one by name, or say what you need and it picks for you.
 
 ![Upnight](videos/upnight.webp)
 
-Three more to watch: [moths, moons and an eclipse](videos/moth.mp4), [what a slice of bread sees](videos/toast.mp4), and [an imaginary bakery](videos/pennybun.mp4). Lull, Upnight, Dusk, Tidewise, Goodnight and Penny Bun are not real products. Distances in the sunlight film come from the NASA planetary fact sheet.
+**[Lastbus](videos/lastbus.mp4)** is one line that finds the way home. It turns each corner on a beat, every corner is a note, and the camera only follows. All of its 23 moves are on a sound. By luck it would be 9.
+
+![Lastbus](videos/lastbus.webp)
+
+Three more to watch: [moths, moons and an eclipse](videos/moth.mp4), [what a slice of bread sees](videos/toast.mp4), and [an imaginary bakery](videos/pennybun.mp4). Lull, Upnight, Lastbus, Dusk, Tidewise, Goodnight and Penny Bun are not real products. Distances in the sunlight film come from the NASA planetary fact sheet.
 
 ## The film conducts the music
 
@@ -108,7 +112,9 @@ hear.count('kick')    // the next picture on every kick
 hear.level('low')     // breathe with the bass
 ```
 
-Then it is measured. `sync` lists each jump in the picture and how far it is from its sound, in thousandths of a second.
+It works the other way round too. With `follow: 1` the band watches the film, and plays a soft note, in key, whenever something lands. And `arrive(q, onbeat(3))` sets off early, so a thing is there exactly on the beat.
+
+Then it is measured. `sync` says how many moves are on a sound, and how many would be by luck. We ran it on our own older films, and one scored 50% where luck was 50%. That is why `follow` exists.
 
 ## What makes it look expensive
 
@@ -184,7 +190,7 @@ $MOTION render my-film 60  # the same at 60 pictures a second
 $MOTION clear my-film      # see-through, to lay over a page or other footage
 $MOTION sound my-film      # new sound under the same pictures
 $MOTION listen my-film     # the film, its loudness and every pitch in one picture
-$MOTION sync my-film       # is every cut on its sound?
+$MOTION sync my-film       # is it on the music, or only next to it?
 $MOTION judge my-film      # an art director: what looks cheap, and how to fix it
 $MOTION check my-film      # flashing, words that are cut off or gone too soon, sound level, ending
 $MOTION sounds my-sounds   # every music style and effect, to listen to

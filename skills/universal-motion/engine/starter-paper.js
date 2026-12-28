@@ -17,7 +17,7 @@ const people = [545, GROUND - 120, 560, 300]; // where to look: middle, width, h
 const see = moves => q => camera(street, moves, { hero: people })(q) + paper.grain();
 
 film({
-  tune: { style: 'folk', bpm: 104, lead: { play: 'flute' } },
+  tune: { style: 'folk', bpm: 104, lead: { play: 'flute' }, follow: 1 },
   shots: [
     shot('off to school', beat(0, 5), see([[0, 'whole'], [.9, 'wide']]), { music: { energy: 3, chord: [0, 3], lead: '4 - 5 4 2 - 4 .' }, sound: [['paper', .1, .5], ['birds', .4, .7]] }),
     shot('it gets late', beat(5, 10), see([[0, 'wide'], [1.3, { x: 560, y: GROUND - 130, k: 2.5 }]]), { music: { style: 'calm', energy: 2, chord: [5, 3] }, sound: [['paper', 0, .7], ['crickets', .4, .8], ['ding', .95, .5]] }),

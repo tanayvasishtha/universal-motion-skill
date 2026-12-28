@@ -10,8 +10,16 @@ const pretend = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.to
 const line = e => String(e.stack).match(/film\.js:(\d+)/)?.[1], words = (e, where) => `${line(e) ? `film.js line ${line(e)}` : 'film.js'}${where ? `, ${where}` : ''}: ${e.message}`;
 const list = v => v === undefined ? [] : Array.isArray(v) && !Array.isArray(v[0]) && typeof v[1] !== 'string' ? [v] : [v].flat();
 
+/** Every time something in a shot sets off and is there: [{ shot, from, first, last }], in seconds of the film. Things that follow each other closely, like the letters of a word, are one move. Slow drifts and fades are left out, because nobody waits for them. */
+function watched(box, s, shot, start) {
+  const long = s.frames / FPS, seen = new Map(); vm.runInContext('WATCH = []', box);
+  for (let k = 0; k <= 12; k++) { const q = long * Math.min(.999, k / 12); vm.runInContext(`NOW = ${start + q}; WATCH.length = 0`, box); try { s.draw(q); } catch { break; } for (const [a, b] of vm.runInContext('WATCH', box)) { if (!(b - a < .9) || b < start + .03 || a > start + long - .05 || b > start + long + .05) continue; const key = `${a.toFixed(2)} ${b.toFixed(2)}`; seen.set(key, [a, b, (seen.get(key)?.[2] ?? 0) + 1]); } }
+  vm.runInContext('WATCH = null', box); const list = [...seen.values()].filter(v => v[2] > 1).sort((a, b) => a[1] - b[1]), moves = [];
+  for (const [a, b] of list) { const m = moves.at(-1); if (m && b - m.last < .085) { m.from = Math.min(m.from, a); m.last = b; } else moves.push({ shot, from: a, first: b, last: b }); } return moves;
+}
+
 /** Gives { bad: [what is wrong, ...], dull: [what would make it better, ...], shots: [[name, seconds], ...] } */
-export function dry(dir, parts) {
+export function dry(dir, parts, { watch = false } = {}) {
   const bad = [], add = text => { if (!bad.includes(text)) bad.push(text); }, box = vm.createContext({ console: { log() {}, warn() {}, error() {} }, document: pretend(), location: { hash: '' }, performance, Image: pretend(), OffscreenCanvas: pretend(), Path2D: pretend(), requestAnimationFrame() {}, setTimeout() {} }); box.window = box;
   for (const [name, code] of parts) vm.runInContext(code, box, { filename: name });
   const code = readFileSync(path.join(dir, 'film.js'), 'utf8');
@@ -26,7 +34,7 @@ export function dry(dir, parts) {
   const known = new Set([...names.effects, ...names.instruments]); if (FILM.tune?.style && !names.styles.includes(FILM.tune.style)) add(`There is no music called '${FILM.tune.style}'. There is: ${names.styles.join(', ')}`);
   // Who is in each shot. A room or a cloud is not somebody.
   const cast = FILM.shots.map(() => new Set()); let now_ = 0; box.HERE_ = who => cast[now_].add(who); try { vm.runInContext("for (const k of Object.keys(actor)) { const draw = actor[k]; actor[k] = (...a) => { HERE_(k); return draw(...a); }; }", box); } catch { /* an older copy of the engine has no cast */ }
-  let from = 0; for (const [i, s] of FILM.shots.entries()) { now_ = i;
+  const moves = []; let from = 0; for (const [i, s] of FILM.shots.entries()) { now_ = i; if (watch) moves.push(watched(box, s, i, from));
     const long = s.frames / FPS; if (!(s.frames > 0)) add(`"${s.name}" has no length: shot(name, frames, draw).`);
     for (const u of [0, .15, .4, .7, .999]) { const q = u * long; try {
       vm.runInContext(`NOW = ${from + q}`, box); const svg = s.draw(q); if (typeof svg !== 'string') { add(`"${s.name}" gives ${svg === undefined ? 'nothing back. Is a return missing' : `a ${typeof svg}, not a string of SVG. Is (q) missing at the end`}?`); break; }
@@ -36,8 +44,10 @@ export function dry(dir, parts) {
     for (const v of list(s.sound)) { const [name, when = 0] = [v].flat(); if (typeof name === 'string' && !known.has(name)) add(`"${s.name}" asks for a sound called '${name}'. There is: ${names.effects.join(', ')}`); else if (when > long + .4) add(`"${s.name}" is ${long.toFixed(1)}s long, and '${name}' would come at ${when}s. Seconds count from the start of the shot.`); }
     from += long;
   }
+  const speed = vm.runInContext('BPM', box), band = FILM.tune?.bpm, off = band && speed && Math.min(...[1, 2, .5].map(k => Math.abs(band * k - speed)));
+  if (off > .6 && !FILM.music && /\b(beat|onbeat|surge)\s*\(/.test(code)) add(`The picture counts ${speed} beats a minute and the band plays ${band}, so they drift apart. Write tempo(${band}) under size(), or give the tune bpm: ${speed}.`);
   const some = c => [...c].filter(k => !['room', 'cloud', 'table'].includes(k)), peopled = cast.slice(0, -1).filter(c => some(c).length), dull = [];
   if (peopled.length > 2 && !/\bcamera\s*\(/.test(code)) dull.push(`${peopled.length} shots show the same place from the same spot, so it will feel like a slide show. Put the whole place in one function of the second of the film, const place = second => ..., and let every shot look at it differently: camera(place, [[0, 'whole'], [1, 'wide']], { hero: [x, y, w, h] })(q). engine/starter-paper.js does it.`);
   if (peopled.length > 1 && !some(cast.at(-1)).length) dull.push(`The last shot, "${FILM.shots.at(-1).name}", has nobody from the film in it. End with ${[...new Set(peopled.flatMap(some))].slice(0, 3).join(', ')} still in the picture, and the words above them.`);
-  return { bad, dull, shots: FILM.shots.map(s => [s.name, s.frames / FPS]) };
+  return { bad, dull, moves: moves.flat(), film: FILM, shots: FILM.shots.map(s => [s.name, s.frames / FPS]) };
 }

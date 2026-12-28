@@ -153,6 +153,8 @@ Each mark is half a beat. A number is a step of the scale (0 is home, 7 is home 
 
 Something passes fast? `whoosh` is right once, at most. On every cut it is the sound of a template.
 
+Any small sound can run: `['notch', .1, { run: 6, time: .6 }]` is six of them, closer and louder towards the end, for a number that counts up or a dial that turns.
+
 The drummer plays a short turn at the end of every fourth bar. `without: ['fill']` on a shot leaves it out.
 
 `whoosh` peaks on the moment you give, and `rise`, `swell` and `roll` end on it. Weather, `typing`, `pencil`, `clock` and held notes last until the shot ends, unless you give a `time`.
@@ -178,7 +180,28 @@ Names are `kick snare clap hat bass sub chord tune hit`, any instrument, and any
 - **Things that travel need `until`.** Something that starts to move on the beat arrives late. `1 - clamp(hear.until('kick') / .25)` starts a quarter of a second early and lands on it.
 - **Leave some notes alone.** Three hits seen and one only heard is better than four seen.
 
-`MOTION sync my-film` measures it. 20 ms or less is tight, and over 45 people start to feel it.
+`MOTION sync my-film` measures it. 20 ms or less is tight, and over 45 people start to feel it. Strings and voices open slowly, so the engine starts them early by itself, and the chord is there on the cut.
+
+### And the band sees the picture
+
+```js
+tune: { style: 'lofi', bpm: 92, follow: 1 }
+```
+
+The engine knows when each thing on screen is there, because `go`, `spring` and `arrive` tell it. With `follow` the band plays a soft note of the chord at that very moment, a row of things climbs, and nothing is added where you wrote a sound or a silence yourself. `.5` is only just heard, `1` is normal. With `typed` or `none` it is a small tick. Leave it out of films with an even bed, or when the drums already do the work.
+
+**Arrive, do not depart.** People feel the moment a thing is there, not the moment it sets off, and a spring needs a fifth of a second. `arrive(q, onbeat(3))` leaves early and is there on beat 3. Write the sound with the same `onbeat(3)`, and the two are one event.
+
+| | |
+|---|---|
+| `arrive(q, when)` | A spring that is there at `when` |
+| `onbeat(n)` | The second in this shot of its nth beat. `.5` is between two |
+| `surge(q)` | Time that rushes on each beat and coasts between. For a camera, a road, a wheel: `draw(surge(q))`. `{ per: 2 }` is every second beat |
+| `freeze(q, [when])` | The picture stands still for three frames, then catches up. For the one hit of a film |
+
+**A row on the half beats.** Cards, names, stops: `gap: onbeat(.5)`. Six things in three beats are heard as a phrase, and six things in a third of a second are one blur.
+
+**Is it better than luck?** With a hat on every eighth, a third of all moments are near some sound without anybody trying. `MOTION sync` says how many moves are in time and how many would be by luck. A film where both are 60% has music, but no timing. Good ones are above 80%, and well above luck.
 
 ## 7. Easy on the ears
 

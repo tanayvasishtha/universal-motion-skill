@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dry } from './dry.mjs';
 import { names, score } from './sound.mjs';
-import { hear, sharp, sync, speedOf } from './hear.mjs';
+import { hear, sharp, sync, speedOf, timing } from './hear.mjs';
 import { PER, WIDE, judge, glance } from './eye.mjs';
 import { reading } from './read.mjs';
 import { ask, report, tidy } from './brand.mjs';
@@ -95,7 +95,7 @@ function soundtrack(info, dir, out) {
 }
 const mono = (file, rate) => { const raw = ffmpeg(['-i', file, '-vn', '-ac', '1', '-ar', String(rate), '-f', 's16le', '-']); return Float32Array.from({ length: raw.length >> 1 }, (_, i) => raw.readInt16LE(i * 2) / 32768); };
 function mix(info, dir, out, notes) {
-  const length = info.total / FPS, own = info.music && (typeof info.music === 'string' ? { file: info.music } : info.music), wav = path.join(out, 'tune.wav'); if (!own) { writeFileSync(wav, score(info, { notes })); return wav; }
+  const length = info.total / FPS, own = info.music && (typeof info.music === 'string' ? { file: info.music } : info.music), wav = path.join(out, 'tune.wav'); if (!own) { writeFileSync(wav, score(info, { notes, moves: info.tune?.follow ? dry(dir, parts(), { watch: true }).moves : [] })); return wav; }
   const song = path.resolve(dir, own.file), over = path.join(out, 'effects.wav'), some = info.shots.some(s => s.sound), end = `afade=t=out:st=${Math.max(0, length - .8)}:d=0.8`; if (!existsSync(song)) stop(`${own.file} is not in the film folder.`); if (some) writeFileSync(over, score(info, { only: 'effects' }));
   ffmpeg(['-ss', String(own.from ?? 0), '-i', song, ...(some ? ['-i', over] : []), '-filter_complex', some ? `[0:a]aresample=48000,apad[a];[1:a]volume=${own.effects ?? .6}[b];[a][b]amix=2:duration=first:normalize=0,alimiter=limit=.95,${end}[o]` : `[0:a]aresample=48000,apad,${end}[o]`, '-map', '[o]', '-t', String(length), '-ac', '2', wav]); return wav;
 }
@@ -115,7 +115,7 @@ function pitches(x, rate, wide, high) {
 }
 
 /** What would stop this film, found without a browser. */
-const dryRun = dir => dry(dir, PARTS.filter(p => p.endsWith('.js') && !['play.js', 'notes.js'].includes(p)).map(p => [p, readFileSync(path.join(ENGINE, p), 'utf8')]));
+const parts = () => PARTS.filter(p => p.endsWith('.js') && !['play.js', 'notes.js'].includes(p)).map(p => [p, readFileSync(path.join(ENGINE, p), 'utf8')]), dryRun = dir => dry(dir, parts());
 
 const commands = {
   dry: () => { const dir = path.resolve(folder ?? stop('Name the folder of the film.')); if (!existsSync(path.join(dir, 'film.js'))) stop(`There is no film.js in ${dir}`); const { bad, dull = [], shots } = dryRun(dir); let t = 0; shots.forEach(([name, long], i) => { console.log(`${String(i + 1).padStart(2)}  ${t.toFixed(2)}s  ${long.toFixed(1)}s  ${name}`); t += long; }); bad.forEach(b => console.log(`FIX  ${b}`)); dull.forEach(b => console.log(`LOOK  ${b}`)); console.log(bad.length ? `${bad.length} to fix.` : `It runs from start to finish, ${t.toFixed(1)}s. Nobody has seen it yet: that is what sheet is for.`); process.exitCode = bad.length ? 1 : 0; },
@@ -203,11 +203,20 @@ const commands = {
     shots.forEach((s, i) => { const v = sharp(x, rate, cuts[i] / FPS * rate, (cuts[i] + s.frames) / FPS * rate); if (tune?.style !== 'typed' && v > -11 && all[i].level > -30) say(false, `"${s.name}" is sharp on the ears (${v.toFixed(0)} dB around 3 kHz, and -11 is plenty). Use fewer bells, ticks and claps, play it an octave lower, or give it a muffle of 5000.`); });
     if (!shots.some(s => s.sound) && tune?.style !== 'typed') say(false, 'Nothing on screen makes a sound.'); console.log(`Look at ${png}: the film above, how loud it is, then every pitch from low to high. White lines are the cuts.`);
   },
-  // How close the picture is to the sound, measured in the finished film: every cut and jump against the nearest beginning of a sound.
+  // Whether the picture moves with the sound. First from the film's own clock, which needs no render: every move, against every note. Then, in a finished film, every jump in the picture against what is really heard.
   sync: () => {
-    const out = path.join(path.resolve(folder ?? stop('Name the film folder.')), 'out'), mp4 = path.join(out, 'film.mp4'), about = path.join(out, 'film.json'); if (!existsSync(about)) stop('Render the film first.');
-    const { cuts, shots } = JSON.parse(readFileSync(about, 'utf8')), g = ffmpeg(['-i', mp4, '-vf', `fps=${FPS},scale=64:64:flags=area`, '-pix_fmt', 'gray', '-f', 'rawvideo', '-']), found = sync(g, 64 * 64, mono(mp4, 16000), 16000, cuts), on = found.filter(j => j.ms != null && Math.abs(j.ms) <= 45), off = found.filter(j => j.ms != null && Math.abs(j.ms) > 45), alone = found.filter(j => j.ms == null), where = f => { let i = cuts.length - 1; while (cuts[i] > f) i--; return `"${shots[i].name}" at q = ${((f - cuts[i]) / FPS).toFixed(2)}`; };
-    console.log(`${found.length} jumps in the picture. ${on.length} land on a sound${on.length ? `, ${Math.round(on.reduce((a, j) => a + Math.abs(j.ms), 0) / on.length)} ms away on average` : ''}. ${alone.length} have no sound near them.`);
+    const dir = path.resolve(folder ?? stop('Name the film folder.')), out = path.join(dir, 'out'), { bad, moves, film: F } = dry(dir, parts(), { watch: true }); if (bad.length) stop(`${bad.join('\n')}\nMake it run first: motion.mjs dry ${folder}`);
+    const cuts = []; let total = 0; for (const s of F.shots) { cuts.push(total); total += s.frames; } const name = (i, t) => `"${F.shots[i].name}" at q = ${Math.max(0, t - cuts[i] / FPS).toFixed(2)}`, notes = [];
+    if (F.music) { const file = path.join(out, 'heard.js'); if (existsSync(file)) for (const [k, hits] of Object.entries(JSON.parse(readFileSync(file, 'utf8').match(/^window\.HEARD_BEFORE = (.*);$/m)[1]).hits)) hits.forEach(h => notes.push([h[0], k])); }
+    else score({ cuts, total, tune: F.tune ?? {}, shots: F.shots.map(s => ({ ...s, join: s.enter && { name: s.enter, frames: s.enterFrames ?? 14, sound: s.enterSound } })) }, { moves: F.tune?.follow ? moves : [], notes: { length: 0, push: n => { if (!['chord', 'sound', 'pad', 'strings', 'choir', 'saws'].includes(n[0])) notes.push([n[1], n[0]]); }, splice() {}, filter: () => [], [Symbol.iterator]: function* () {} } });
+    const { list, share, luck } = timing(moves, notes, total / FPS), pc = v => `${Math.round(v * 100)}%`;
+    if (list.length && notes.length) { console.log(`${list.length} moves in the film. ${pc(share)} set off or arrive on a sound. By luck it would be ${pc(luck)}.`);
+      if (list.length > 5 && share < luck + .1 && luck < .85) console.log('LOOK The picture and the sound live next to each other. Take the three moves people look at most and let them arrive on a beat: arrive(q, onbeat(2)) in place of spring(q, 1). For the rest let the band follow the picture: tune: { follow: 1 }.');
+      const miss = list.filter(m => !m.ok && Math.abs(m.there.ms) <= 150).sort((a, b) => Math.abs(a.there.ms) - Math.abs(b.there.ms)).slice(0, 5); miss.forEach(m => console.log(`     ${name(m.shot, m.first)}: something is there ${Math.abs(m.there.ms)} ms ${m.there.ms > 0 ? 'after' : 'before'} the ${m.there.name}. arrive(q, ${(m.there.s - cuts[m.shot] / FPS).toFixed(2)}) puts it on it.`)); }
+    const mp4 = path.join(out, 'film.mp4'), about = path.join(out, 'film.json'); if (!existsSync(about)) { console.log('Render the film to measure what is really seen and heard as well.'); return; }
+    const was = JSON.parse(readFileSync(about, 'utf8')); if (String(was.cuts) !== String(cuts)) { console.log('The shots have changed since the last render, so render again to measure the finished film.'); return; }
+    const g = ffmpeg(['-i', mp4, '-vf', `fps=${FPS},scale=64:64:flags=area`, '-pix_fmt', 'gray', '-f', 'rawvideo', '-']), found = sync(g, 64 * 64, mono(mp4, 16000), 16000, cuts), on = found.filter(j => j.ms != null && Math.abs(j.ms) <= 45), off = found.filter(j => j.ms != null && Math.abs(j.ms) > 45), alone = found.filter(j => j.ms == null), where = f => { let i = cuts.length - 1; while (cuts[i] > f) i--; return name(i, f / FPS); };
+    console.log(`${found.length} sudden jumps in the finished picture. ${on.length} land on a sound${on.length ? `, ${Math.round(on.reduce((a, j) => a + Math.abs(j.ms), 0) / on.length)} ms away on average` : ''}. ${alone.length} have no sound near them.`);
     off.forEach(j => console.log(`LOOK ${where(j.frame)}: the sound is ${Math.abs(j.ms)} ms ${j.ms > 0 ? 'late' : 'early'}. Move one of them.`)); alone.forEach(j => console.log(`     ${where(j.frame)}: silent. Fine if you meant it.`)); if (!off.length) console.log('ok   Nothing is almost in time.');
   },
   // The art director: what makes this film look cheap, and what to do about it. out/judge.jpg shows every shot small, and again with the eyes half closed.

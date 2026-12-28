@@ -12,16 +12,22 @@ const ease = {
   snap: p => 1 - (1 - p) ** 7,                                           // the hero of a shot, and an end: half of the way in a tenth of the time, then a long soft tail
   lean: p => p < .72 ? 1.08 * Math.sin(Math.PI * p / 1.44) ** 1.4 : 1 + .04 * (1 + Math.cos(Math.PI * (p - .72) / .28)),   // a little too far, late, and back. The one bounce of a film
 };
+/** While motion.mjs measures the timing, every move writes down here when it starts and when it is there. Otherwise null. */
+let WATCH = null;
 /** From 0 to 1, starting at `at` seconds and lasting `time`. */
-const go = (q, at = 0, time = .5, curve = ease.out) => curve(clamp((q - at) / time));
+const go = (q, at = 0, time = .5, curve = ease.out) => { if (WATCH) { let p = 0; while (p < 1 && curve(p) < .95) p += .02; WATCH.push([NOW - q + at, NOW - q + at + time * p]); } return curve(clamp((q - at) / time)); };
 /** When the next one of a row sets off: ripple(i) seconds after the first. Never quite even, so it looks placed and not counted. */
 const ripple = (i, gap = .06) => i ? gap * (i + (rnd(i * 7 + 2) - .5) * .7) : 0;
+/** How long a spring needs until it is there for the first time, in seconds. */
+const arrival = ({ stiff = 170, damp = 15 } = {}) => { const w = Math.sqrt(stiff), z = damp / (2 * w); if (z < 1) { const d = w * Math.sqrt(1 - z * z); return (Math.PI - Math.atan2(d, z * w)) / d; } let t = 0; while (Math.exp(-w * t) * (1 + w * t) > .04) t += .005; return t; };
 /** Like go, but with weight: it swings past 1 and settles. More `damp`, less swing. */
 const spring = (q, at = 0, { stiff = 170, damp = 15 } = {}) => {
-  const t = q - at; if (t <= 0) return 0;
+  if (WATCH) WATCH.push([NOW - q + at, NOW - q + at + arrival({ stiff, damp })]); const t = q - at; if (t <= 0) return 0;
   const w = Math.sqrt(stiff), z = damp / (2 * w); if (z >= 1) return 1 - Math.exp(-w * t) * (1 + w * t);
   const d = w * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w * t) * (Math.cos(d * t) + z * w / d * Math.sin(d * t));
 };
+/** A spring that is there AT `when`, and not one that sets off then. This is how a thing lands on a beat: it leaves early. arrive(q, onbeat(2)) */
+const arrive = (q, when, how) => spring(q, when - arrival(how), how);
 /** A value through several moments: track(q, [[0, 100], [.8, 400], [2, 380]]). */
 const track = (q, keys, curve = ease.both) => {
   let i = keys.findIndex(k => k[0] > q); if (i === 0) return keys[0][1]; if (i < 0) return keys.at(-1)[1];
@@ -30,6 +36,12 @@ const track = (q, keys, curve = ease.both) => {
 /** Frames from one beat to another: shot('dive', beat(2, 3)) runs from beat 2 to beat 3. Set the speed once with tempo(120). */
 let BPM = 120; const tempo = n => { BPM = n; };
 const beat = (a, b) => Math.round(b * 1800 / BPM) - Math.round(a * 1800 / BPM);
+/** The second of this shot on which its nth beat falls. onbeat(0) is the cut, onbeat(1.5) is between two beats. */
+const onbeat = n => n * 60 / BPM;
+/** Time that rushes on every beat and coasts between, and never drifts away: use surge(q) in place of q for a camera, a turning wheel, a road, or a clip. `much` is 0 to 1, `per` is how many beats a rush takes. */
+const surge = (q, { much = .8, per = 1 } = {}) => { const long = per * 60 / BPM, n = Math.floor(q / long + 1e-6), f = Math.max(0, q / long - n); return (n + mix(f, 1 - (1 - f) ** 4, much)) * long; };
+/** Time that stands still for a blink at each of these moments, and then catches up. Two or three frames are enough to feel a hit: freeze(q, [onbeat(4)]) */
+const freeze = (q, moments, hold = .09) => { for (const m of moments) { const u = q - m; if (u >= 0 && u < hold) return m; if (u >= hold && u < hold * 4) return m + (u - hold) * 4 / 3; } return q; };
 const at = (x, y, inside, { k = 1, turn = 0, fade = 1 } = {}) => fade <= 0 || k <= 0 ? '' : `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})" opacity="${clamp(fade)}">${inside}</g>`;
 /**
  * The picture hears the music. The soundtrack is made first, so a drawing can ask what is playing at this very moment, and what comes next.

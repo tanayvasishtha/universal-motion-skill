@@ -5,7 +5,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], CUPS = [3, 4, 4, 6, 9], HOT = 
 
 film({
   font: 'system-ui, sans-serif',
-  tune: { style: 'space', bpm: 100, root: 196 },
+  tune: { style: 'space', bpm: 100, root: 196, follow: 1 },
   shots: [
     shot('question', beat(0, 3), q => bg(HOT) + say.rise('How much coffee', { y: 860, size: 120, c: WHITE, from: -.1 })(q) + say.rise('is Friday?', { y: 1040, size: 190, c: INK, from: .15 })(q), { music: { energy: 1, chord: 4 } }),
     shot('number', beat(3, 6), q => bg(INK) + show.count(CUPS.at(-1), { y: 1060, size: 700, c: HOT, time: .8 })(q) + at(C, 1260, word(0, 0, 90, 'cups', CREAM), { fade: go(q, .4, .3) }), { thump: true, music: { energy: 3, chord: 0 }, sound: [['box', 0, { note: [0, 2, 4, 7, 9, 11, 14], gap: .11 }]] }),

@@ -17,6 +17,8 @@ const LOUD = { mallet: .24, string: .3, keys: .17, piano: .22, bell: .1, box: .1
 /** How loud the music of a shot is, next to a shot where everybody plays. The fader is moved to match, so energy is always heard. */
 const WANT = [0, .36, .62, 1, 1.18];
 const HELD = ['pad', 'strings', 'saws', 'choir', 'brass', 'flute'];
+/** How slowly bows and voices open when a style says nothing else, in seconds. Started on the beat they sound late, so the band starts them early, by a little under half of it, and the chord is there when the picture changes. */
+const OPENS = { strings: .4, pad: .25, choir: .6, brass: .18 };
 
 /**
  * Music styles. Each gets the instruments, the bars and the cuts.
@@ -147,8 +149,13 @@ const LEAN = [1.04, .78, .92, .82, 1, .76, .94, .86, 1.04, .78, .92, .84, 1, .82
 /** Who plays the turn at the end of every fourth bar, and how loud. The band leaves it out with { without: ['fill'] }. */
 const FILLS = { drive: ['tom', .5], cinema: ['taiko', .4], pulse: ['snare', .3], house: ['rim', .45], beat: ['snare', .4], chip: ['snare', .45], folk: ['wood', .5], jazz: ['brush', .9], lofi: ['rim', .4], neon: ['snare', .32], space: ['tom', .25] };
 const TURNS = [[[3, .5], [3.5, .75], [3.75, 1]], [[2.75, .4], [3.25, .6], [3.5, .8], [3.75, 1]], [[3, .45], [3.25, .55], [3.5, .75], [3.75, 1]], [[2.5, .5], [3.25, .6], [3.75, 1]]];
+/** The sounds of a shot as a list, however they were written. */
+const list = v => v == null ? [] : typeof v === 'string' ? [[v]] : v;
 /** What each way from one shot to the next sounds like: [effect, where in the change, how loud]. */
 const JOIN_SOUNDS = { whip: [['whoosh', .5, .7]], dive: [['whoosh', .5, .6]], doors: [['whoosh', .5, .45]], slices: [['whoosh', .55, .55]], tear: [['paper', .05, 1], ['paper', .45, .9]], page: [['paper', .3, 1]], ink: [['splash', .02, .4]], melt: [['wave', .45, .5]], leak: [['glow', .1, .5]], blocks: [['notch', .06, .5], ['notch', .2, .6], ['notch', .34, .7], ['thock', .5, .7]] };
+
+/** Who plays along with the picture in each style, when the tune says follow. Never anything high or hard. */
+const FOLLOW = { neon: 'pluck', pulse: 'mallet', house: 'keys', rush: 'pluck', drive: 'bow', cinema: 'bow', beat: 'keys', space: 'vibes', lofi: 'keys', calm: 'piano', folk: 'string', waltz: 'box', jazz: 'vibes', chip: 'pulse', mallet: 'mallet' };
 
 /** What each shot asks of the band, with the gaps filled in. */
 function read(shots, tune) {
@@ -157,7 +164,7 @@ function read(shots, tune) {
 }
 
 /** The whole soundtrack as a stereo WAV file. With only: 'effects' the music is left out, to lay over a song. Pass notes: [] and it comes back full of [name, seconds, loudness, pitch], so the picture can follow. */
-export function score({ cuts, shots, total, tune }, { only, notes } = {}) {
+export function score({ cuts, shots, total, tune }, { only, notes, moves = [] } = {}) {
   const note = (name, t, g, hz) => { if (notes && t >= 0) notes.push([name, t, g ?? .1, hz]); };
   if (only === 'effects') { tune = { ...tune, style: 'none', lead: null }; shots = shots.map(s => ({ ...s, music: undefined })); }
   const asked = read(shots, tune), base = STYLES[asked[0].style], home = STYLES[tune.style ?? 'mallet'], length = total / FPS, end = cuts.at(-1) / FPS, beat = 60 / (tune.bpm ?? 120), root = tune.root ?? home.root ?? base.root, start = cuts.map(c => c / FPS), stop = shots.map((s, i) => start[i] + s.frames / FPS);
@@ -182,7 +189,7 @@ export function score({ cuts, shots, total, tune }, { only, notes } = {}) {
   for (const part of new Set(asked.map(m => m.part))) {
     const i0 = asked.findIndex(m => m.part === part), style = STYLES[asked[i0].style], human = style.human ?? 0, mine = i => asked[i].part === part;
     const wants = (name, t, needs) => { const i = at(t), m = asked[i]; return mine(i) && (i === finish ? m.energy > 0 : m.energy >= needs) && !(m.without ?? []).includes(name); };
-    const seat = (from, needs, tuned) => Object.fromEntries(Object.entries(from).map(([name, sound]) => [name, (t, ...rest) => { if (!wants(name, t, style.early?.includes(name) ? 1 : NEEDS[name] ?? needs)) return; const i = at(t); if (!tuned && t > stop[i] - beat * .6 && shots[i + 1]?.thump && t < end) return; if (tuned) rest[0] *= 2 ** (asked[i].key / 12); const g = tuned ? 1 : 0, s16 = Math.round((t - (anchors.findLast(a => a <= t + .02) ?? 0)) / beat * 4); if (rest[g] && LEANS.includes(name)) rest[g] *= LEAN[s16 % 16] * (.95 + .04 * (s16 / 16 % 4 | 0)); else if (rest[g] && tuned && !HELD.includes(name)) rest[g] *= .93 + .13 * Math.sin(Math.PI * (s16 % 16) / 16); if (human && rest[g]) rest[g] *= 1 + noise() * .12; const when = Math.max(0, t + noise() * human); note(name, when, rest[g], tuned ? rest[0] : undefined); sound(when, ...rest); if (tuned && asked[i].energy > 3 && needs === 2 && !HELD.includes(name) && rest[0] > 200 && rest[0] < 900) sound(t, rest[0] * 2, (rest[1] ?? .1) * .35, ...rest.slice(2)); }]));
+    const seat = (from, needs, tuned) => Object.fromEntries(Object.entries(from).map(([name, sound]) => [name, (t, ...rest) => { if (!wants(name, t, style.early?.includes(name) ? 1 : NEEDS[name] ?? needs)) return; const i = at(t); if (!tuned && t > stop[i] - beat * .6 && shots[i + 1]?.thump && t < end) return; if (tuned) rest[0] *= 2 ** (asked[i].key / 12); const g = tuned ? 1 : 0, s16 = Math.round((t - (anchors.findLast(a => a <= t + .02) ?? 0)) / beat * 4); if (rest[g] && LEANS.includes(name)) rest[g] *= LEAN[s16 % 16] * (.95 + .04 * (s16 / 16 % 4 | 0)); else if (rest[g] && tuned && !HELD.includes(name)) rest[g] *= .93 + .13 * Math.sin(Math.PI * (s16 % 16) / 16); if (human && rest[g]) rest[g] *= 1 + noise() * .12; const when = Math.max(0, t + noise() * human); note(name, when, rest[g], tuned ? rest[0] : undefined); const lead = tuned && OPENS[name] && when > .3 ? Math.min(.2, .45 * (rest[3]?.rise ?? OPENS[name]), .4 * (rest[2] ?? 1)) : 0; if (lead) rest[2] = (rest[2] ?? 2) + lead; sound(when - lead, ...rest); if (tuned && asked[i].energy > 3 && needs === 2 && !HELD.includes(name) && rest[0] > 200 && rest[0] < 900) sound(t, rest[0] * 2, (rest[1] ?? .1) * .35, ...rest.slice(2)); }]));
     const bars = draw => cutUp.filter(b => mine(b.i)).forEach(draw), each = (b, per, draw) => { const from = Math.ceil(b.from / beat * per - .05); for (let i = from; (i / per) * beat < b.from + b.time - .02; i++) draw(b.t - b.from + i / per * beat, i); };
     const beats = (step, draw) => anchors.forEach((a, k) => { const to = Math.min(end, anchors[k + 1] ?? end); for (let n = 0; a + n * beat * step < to - .03; n++) if (mine(at(a + n * beat * step))) draw(a + n * beat * step, n); });
     const kit = seat(drum, 3, false), fill = FILLS[asked[i0].style], meter = style.meter ?? 4;
@@ -211,11 +218,18 @@ export function score({ cuts, shots, total, tune }, { only, notes } = {}) {
     for (const [name, late = 0, more = 1] of !s.sound ? [] : typeof s.sound === 'string' ? [[s.sound]] : s.sound) {
       const { gain = 1, time, note: asks, tone: near, gap = .1, octave = 0, ...rest2 } = typeof more === 'number' ? { gain: more } : more, when = t + late, c = chordAt(when), f = (asks != null ? [asks].flat() : near != null ? [near].flat().map(k => c.c[(k % 3 + 3) % 3] + scaleOf(i).length * Math.floor(k / 3)) : c.v).map(k => k == null ? null : hzAt(k, i) * 2 ** octave), left = Math.max(.1, rest - late);
       const tones = asks == null && near == null ? f.slice(0, 1) : f; note('sound', when, gain, f[0]); if (play[name]) tones.forEach((hz, k) => hz && note(name, when + k * gap, gain, hz)); else note(name, when, gain);
-      if (effect[name]) effect[name](when, gain, time ?? left, { f, time, ...rest2 });
+      // run: 6, time: .4 is the same small thing six times, quicker and louder towards the end, like a wheel that is let go. A key has its own way to do it.
+      const { run, ...plain } = rest2; if (run > 1 && name !== 'thock' && effect[name]) { for (let k = 0; k < run; k++) { const p = k / (run - 1); effect[name](when + (time ?? .4) * p ** .8, gain * (.4 + .5 * p), undefined, { f, ...plain }); } }
+      else if (effect[name]) effect[name](when, gain, time ?? left, { f, time, ...rest2 });
       else if (play[name]) desk.aside(() => tones.forEach((hz, k) => hz && play[name](when + k * gap, hz, LOUD[name] * gain, time ?? (HELD.includes(name) ? left : undefined), rest2)));
       else if (drum[name]) desk.aside(() => drum[name](when, LOUD[name] * gain));
       else throw new Error(`No sound called '${name}' in shot '${s.name}'. Use one of: ${[...names.effects, ...names.instruments].join(', ')}`);
     } });
+
+  // The band follows the picture: { follow: 1 } plays a soft note of the chord at the moment something on screen is there. moves come from the film's own clock. A row of things climbs. Nothing is added where the film already makes a sound, or where it asked for silence.
+  if (tune.follow && only !== 'effects') { let past = -1, step = 0; const own = shots.flatMap((s, i) => list(s.sound).map(v => start[i] + ([v].flat()[1] ?? 0)));
+    for (const m of moves) { const spread = m.last - m.first, times = spread > .16 ? [m.first, (m.first + m.last) / 2, m.last] : [m.first]; for (const t of times) { const i = at(t), style = asked[i].style, who = FOLLOW[style]; if (t < past + .09 || t > length - .3 || own.some(o => Math.abs(o - t) < .06) || (who && !asked[i].energy)) continue; step = t - past < .6 ? step + 1 : 0; past = t;
+      if (!who) { note('notch', t, .5); effect.notch(t, .5 * tune.follow); continue; } const c = chordAt(t).v; let hz = hzAt(c[step % c.length] + scaleOf(i).length * Math.floor(step % (c.length * 2) / c.length), i); while (hz > 720) hz /= 2; while (hz < 230) hz *= 2; note('follow', t, .5, hz); note(who, t, .5, hz); desk.aside(() => play[who](t, hz, LOUD[who] * 1.3 * tune.follow, undefined, { pan: step % 2 ? .25 : -.25 })); } } }
 
   // Volume and muffle can be one number, or [from, to], or [from, to, seconds] to get there sooner.
   const curve = (key, bend) => { const line = Float32Array.from({ length: Math.ceil(length * RATE / 64) + 1 }, (_, k) => { const t = k * 64 / RATE, i = at(t - .02), m = asked[i], v = m[key]; if (key === 'volume' && !m.energy) return 0; return Array.isArray(v) ? bend(v[0], v[1], clamp((t - start[i]) / (v[2] ?? stop[i] - start[i]))) : v; }); return t => line[Math.min(line.length - 1, t * RATE / 64 | 0)]; };

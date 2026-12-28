@@ -40,6 +40,15 @@ export function sync(frames, cells, x, rate, cuts) {
   for (let f = 1; f < n; f++) { const near = [...move.subarray(Math.max(1, f - 5), f), ...move.subarray(f + 1, f + 6)].sort((a, b) => a - b), usual = near[near.length >> 1] ?? 0; if (move[f] > 5 && move[f] > 3.5 * usual + 2 && move[f] >= move[f - 1] && move[f] >= (move[f + 1] ?? 0)) jumps.push(f); }
   return jumps.map(f => { const t = f / FPS, ms = heard.map(h => Math.round((h - t) * 1000)).sort((a, b) => Math.abs(a) - Math.abs(b))[0]; return { frame: f, at: t, ms: ms != null && Math.abs(ms) <= 220 ? ms : null, cut: cuts.includes(f) }; });
 }
+/**
+ * Whether the picture moves with the sound. moves: [{ shot, from, first, last }] from dry.mjs. sounds: [[seconds, name], ...]. A move is in time when it sets off on a sound or is there on one, 45 ms either way.
+ * luck is how many would be in time if nobody had planned anything: with a hat on every eighth, a third of all moments are near a sound. Only what is above luck was made.
+ */
+export function timing(moves, sounds, length) {
+  const NEAR = .045, times = [...new Set(sounds.map(s => s[0]))].sort((a, b) => a - b), close = t => sounds.reduce((m, s) => Math.abs(s[0] - t) < Math.abs(m[0] - t) ? s : m, [1e9, '']); let to = 0, covered = 0; for (const t of times) { const a = Math.max(to, t - NEAR), b = Math.min(length, t + NEAR); if (b > a) covered += b - a; to = Math.max(to, b); }
+  const list = moves.map(m => { const all = [m.from, m.first, m.last].map(t => { const [s, name] = close(t); return { t, s, name, ms: Math.round((t - s) * 1000) }; }), best = all.reduce((a, b) => Math.abs(b.ms) < Math.abs(a.ms) ? b : a); return { ...m, best, there: all[1], ok: Math.abs(best.ms) <= NEAR * 1000 }; }), one = Math.min(1, covered / Math.max(.1, length)), luck = moves.length ? moves.reduce((v, m) => v + 1 - (1 - one) ** (new Set([m.from, m.first, m.last].map(t => t.toFixed(2))).size), 0) / moves.length : 0;
+  return { list, share: list.length ? list.filter(m => m.ok).length / list.length : 1, luck };
+}
 /** The speed of a piece: { bpm, first }, where first is the first beat in seconds. null when there is none. x is mono at 8000 a second. */
 export function speedOf(x, rate) {
   const hop = Math.round(rate / 100), step = rate / hop, n = Math.floor(x.length / hop), bass = new Float64Array(n), all = new Float64Array(n); let low = 0;

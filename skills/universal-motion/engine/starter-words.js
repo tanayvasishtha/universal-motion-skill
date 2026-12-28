@@ -6,7 +6,7 @@ const pull = (text, y, k, c, sx, sy) => `<g transform="translate(${C} ${y}) scal
 
 film({
   font: 'system-ui, sans-serif',
-  tune: { style: 'beat', bpm: 110, root: 196 },
+  tune: { style: 'beat', bpm: 110, root: 196, follow: 1 },
   shots: [
     shot('plain', beat(0, 2), q => bg(CREAM) + say.rise('Make it', { y: 600, size: 240, from: -.1 })(q), { music: { energy: 3, chord: 0 } }),
     shot('tall', beat(2, 4), q => bg(RED) + pull('tall', 1000, 360, CREAM, 1, mix(.3, 2.8, spring(q, .1, { stiff: 130, damp: 12 }))), { music: { energy: 2, chord: 0 }, sound: [['slide', .1, { note: [-7, 7], time: .4 }]] }),

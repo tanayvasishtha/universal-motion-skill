@@ -7,7 +7,7 @@ const LOUD = '#ff5a36', SUNNY = '#ffd21f';
 film({
   font: 'system-ui, sans-serif',
   // fonts: [['Brand', 'brand-bold.woff2', '700']],   then font: 'Brand, sans-serif'
-  tune: { style: 'pulse', bpm: 112, root: 220 },
+  tune: { style: 'pulse', bpm: 112, root: 220, follow: 1 },
   shots: [
     shot('problem', beat(0, 3), q => bg(SUNNY) + say.drop('The problem.', { y: 610, size: 250 })(q), { music: { energy: 1, chord: 5 } }),
     shot('type it', beat(3, 6), q => bg('#f4efff') + ui.type('what people ask for')(q), { enter: 'push', music: { energy: 2, chord: 3 }, sound: [['typing', .2, { gain: .7, time: .9 }]] }),
