@@ -62,7 +62,7 @@ Ask for one by name, or say what you need and it picks for you.
 
 ![Upnight](videos/upnight.webp)
 
-**[Lastbus](videos/lastbus.mp4)** drives through a sleeping city. Every corner is a note, and the last one shows what the bus has been drawing all along. Give [`city`](skills/universal-motion/engine/city.js) another way to drive, and it draws something else.
+**[Lastbus](videos/lastbus.mp4)** drives through one city under four lights, with a cut on almost every beat and a key under every cut. The first picture is the answer, and it takes the bus seven seconds to draw it. Give [`city`](skills/universal-motion/engine/city.js) another way to drive, and it draws something else.
 
 ![Lastbus](videos/lastbus.webp)
 

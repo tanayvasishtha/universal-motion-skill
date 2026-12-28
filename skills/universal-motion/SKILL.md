@@ -110,7 +110,7 @@ What is in the kit:
 - **Sights**, `sights.js`: ready painted scenes for those looks, from a stormy sea to a planet. `references/edit.md` lists them.
 - **3D studio**, `sights.js`: `glsl(studio({ shape, colour, shine, side, glow }), q, colours)` lights any object in a dark room, with a table that mirrors it. Read the comment above it.
 - **A real room**, `lamplit.js`: `lamplit({ shape, skin })` puts your thing on a wooden table beside a lamp, with soft shadows, a wall and the moon. For anything that lives in a home: a cup, a book, a box, a phone. `examples/lull`.
-- **A real city**, `city.js`: `city({ way })` is a whole town at night with wet streets, and a bus that draws a line of light through it. From above, the way it drove is a picture. For travel, delivery, maps, and anything that finds its way. `examples/lastbus`.
+- **A real city**, `city.js`: `city({ way })` is a whole town at night with wet streets, and a bus that draws a line of light through it. From above, the way it drove is a picture. `sky` and `moon` light it red, gold or blue, so one city gives a new picture on every cut. For travel, delivery, maps, and anything that finds its way. `examples/lastbus`.
 - **From the inside**, `sights.js`: `glsl(inside({ hole, view, light, glow }), q, colours)`. You are a small thing in a big one, looking out: a letter in a letterbox, a coin in a jar. What passes the opening is the story, and the light changes with it. `examples/toast`.
 - **The picture hears the music**, `moves.js`: `hear.hit('kick')`, `hear.until('snare')`, `hear.level('low')`. See step 3.
 - **By hand**, `handmade.js`: `pen.line` `pen.scribble` `pen.tremble` for pencil, `paper.sheet` `paper.round` `paper.torn` `paper.grain` for cut paper, `pixel(g => ...)` for big pixels, with `g.fade` for skies.
@@ -170,10 +170,11 @@ The sheet shows each shot at 80% of its length. The strip shows how it moves, so
 5. Would it still work with a rival's name on it? Then it is not theirs yet.
 6. Is it a real drawing, or a blob? Redraw it before you move on.
 7. **Would somebody send this shot to a friend?** At least one has to earn that. If none does, throw out the safest shot and make the one you were not sure you could.
-8. **Is it lit, or only coloured in?** Flat shapes on a flat ground look like a template, however well they move. For a film that should look expensive, let one thing give the light and let everything else answer it: `lamplit`, `city`, `studio`, `inside`, `matter`, or at least `form` and `air`.
-9. **Look at the darkest part, three times brighter.** Stripes, steps or a pattern in the dark are what people call cheap without knowing why. `grit()` is grain without a pattern.
-10. **Is the thing that makes the sound in the picture at that moment?** If a note plays for a corner, the camera has to see the corner.
-11. **Make the sheet as small as a phone.** Can you still tell every shot apart, and read the words?
+8. **Would it stop a thumb?** The best picture belongs in the first half second, and a new one every second or two after that: another colour, another distance, another place. `judge` counts them. A film can be finished, well lit and boring: see "Finished is not the same as exciting" in `references/judge.md`.
+9. **Is it lit, or only coloured in?** Flat shapes on a flat ground look like a template, however well they move. For a film that should look expensive, let one thing give the light and let everything else answer it: `lamplit`, `city`, `studio`, `inside`, `matter`, or at least `form` and `air`.
+10. **Look at the darkest part, three times brighter.** Stripes, steps or a pattern in the dark are what people call cheap without knowing why. `grit()` is grain without a pattern.
+11. **Is the thing that makes the sound in the picture at that moment?** If a note plays for a corner, the camera has to see the corner.
+12. **Make the sheet as small as a phone.** Can you still tell every shot apart, and read the words?
 
 Fix one shot at a time and look again. Do at least two rounds.
 

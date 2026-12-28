@@ -41,6 +41,19 @@ If its sentence is not your sentence, the film is not clear, whatever the score 
 
 No helper? Do it yourself in an hour, or start with the last shot and go backwards. That breaks the habit of your own eyes.
 
+## Finished is not the same as exciting
+
+A film can pass every check, be beautifully lit, and still be scrolled past. We made that mistake: the first [Lastbus](../examples/lastbus/film.js) was one dark blue city for 24 seconds, and its best picture came after 16. The new one has the same city and the same idea in half the time. What changed:
+
+- **The best picture comes first,** for half a second, before anybody can understand it. Then it is taken away, and has to be earned back.
+- **Every cut changes the picture completely:** the colour of the light, the distance, and the side you look from. If two shots in a row could be the same photograph, one of them goes.
+- **One word per cut,** as large as the page allows. Small captions in a corner are for documentaries.
+- **The colour fills the page.** Dark is one shot out of six, there to make the others bright.
+- **One long shot after the short ones.** Fast is only fast next to something that is not.
+- **The sound runs faster into the big moment,** and the moment itself is one heavy hit with silence after it.
+
+Calm is a choice for sleep, books, tea and lamps. For a launch it is a mistake.
+
 ## Look between the pictures
 
 Mistakes hide in the changes. For each one take the frame in the middle: `MOTION frame my-film 212`. Two lines of text on top of each other, a flash of empty page, a thing that jumps a few pixels when the next shot takes it over: nobody can name it at full speed, and everybody feels it.
