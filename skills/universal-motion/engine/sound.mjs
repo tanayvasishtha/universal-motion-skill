@@ -171,7 +171,7 @@ const FOLLOW = { neon: 'pluck', pulse: 'mallet', house: 'keys', rush: 'pluck', d
 /** What each shot asks of the band, with the gaps filled in. */
 function read(shots, tune) {
   return shots.map(s => { const m = typeof s.music === 'number' ? { energy: s.music } : s.music ?? {}, style = need(names.styles, m.style ?? tune.style ?? 'mallet', 'music style'), mood = m.mood ?? tune.mood; // Energy is a step, 0 to 4. A little more than nothing is held notes, played softly, and never silence.
-    const asks = m.energy ?? (s.quiet ? 2 : 3), energy = asks > 0 ? Math.min(4, Math.max(1, Math.round(asks))) : 0; return { muffle: 20000, key: 0, ...m, volume: (m.volume ?? 1) * (asks > 0 && asks < 1 ? .6 : 1), energy, style, mood, part: `${style} ${mood ?? ''}` }; });
+    const asks = m.energy ?? (s.quiet ? 2 : 3), energy = asks > 0 ? Math.min(4, Math.max(1, Math.round(asks))) : 0, soft = asks > 0 && asks < 1 ? .6 : 1; return { muffle: 20000, key: 0, ...m, volume: Array.isArray(m.volume) ? m.volume.map((v, i) => i < 2 ? v * soft : v) : (m.volume ?? 1) * soft, energy, style, mood, part: `${style} ${mood ?? ''}` }; });
 }
 
 /** The whole soundtrack as a stereo WAV file. With only: 'effects' the music is left out, to lay over a song. Pass notes: [] and it comes back full of [name, seconds, loudness, pitch], so the picture can follow. */
