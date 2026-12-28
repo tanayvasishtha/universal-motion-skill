@@ -116,6 +116,8 @@ Then it is measured. `sync` lists each jump in the picture and how far it is fro
 - **Any language.** Titles move word by word in Hindi, Arabic, Chinese, Japanese, Korean or Thai, with joined letters kept whole.
 - **It can be read.** Every line is timed in the finished film. If it leaves too soon, or lands on another line, your agent is told where.
 - **Many things at once.** A wall of screens becomes a ring, and one of them comes to you. A screenshot lies down in space and comes apart.
+- **A cast.** People of any age, a cat, a dog, trees, a house, a birthday cake, ready to be cut from paper or lit like objects. Most agents draw people badly, so they do not have to.
+- **True sizes.** One move from the Earth to the Sun, or from a flat to a tower, with every size worked out from your numbers.
 - **A strict art director.** Every film is judged before you see it: flat endings, dull openings, slide show timing. Below 16 of 20, your agent has to go back and do better.
 - **An idea first.** The guide makes your agent find one only your product could own, then checks every shot against it.
 - **Never the same film twice.** Twelve looks, and a list of tired things it may not put on screen.
@@ -150,6 +152,8 @@ A skill is a folder of plain text, and many agents read the same kind. The comma
 
 The films here were made with Claude Code. For the others we went by their documentation, or by the [installer's list](https://github.com/vercel-labs/skills/blob/main/docs/agents.md), and have not tried each one. If yours trips over something, open an issue and say which one.
 
+![People, a cat, a dog, a plant and a tree, cut from paper](videos/cast.webp)
+
 ## It does not need the biggest model
 
 We gave one page of this, [CHAT.md](skills/universal-motion/CHAT.md), and one short request to Claude Haiku, the smallest Claude. It could not run anything or see a picture. These are the films it wrote, with not one letter of their code changed: [postbox](skills/universal-motion/examples/postbox/film.js), [moss](skills/universal-motion/examples/moss/film.js). We had improved the page with the plant until it came out well. The post box was a request it had never been tried with, and this is the first answer.
@@ -167,6 +171,7 @@ MOTION="node skills/universal-motion/engine/motion.mjs"
 $MOTION brand my-film https://example.com   # its colours, letters, logo and words, from its own site
 $MOTION new my-film        # one small world, for an idea with nothing to film yet
 $MOTION new my-film launch # or product, demo, edit, aesthetic, words, data, still, pencil, pixel, paper, manifesto
+$MOTION dry my-film        # does it run? No browser needed, and it names the line that breaks
 $MOTION sheet my-film      # every shot in one picture
 $MOTION strip my-film      # how each shot moves
 $MOTION render my-film     # my-film/out/film.mp4

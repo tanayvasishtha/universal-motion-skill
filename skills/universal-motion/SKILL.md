@@ -18,7 +18,7 @@ description: "Makes motion graphics videos from code, footage and screenshots, w
 | a belief, founders, technology, "make people want to build" | manifesto edit | `references/manifesto.md` | `manifesto` |
 | a mood, a place, something calm and beautiful | aesthetic film | `references/aesthetic.md` | `aesthetic` |
 | a quote, a slogan, a lyric they wrote | moving words | `references/words.md` | `words` |
-| figures, a report, a fact worth sharing | data story | `references/data.md` | `data` |
+| figures, sizes, a report, a fact about the world | data story | `references/data.md` | `data` |
 | a logo or mascot, and a promise that never changes | logo film | `references/story.md` | `still` |
 | "how does it work?" | pencil explainer | `references/pencil.md` | `pencil` |
 | something funny, retro or playful | pixel game | `references/pixel.md` | `pixel` |
@@ -68,6 +68,18 @@ film({
 
 The style's starter already has a size, so change it if they asked for another. Places in the kit follow `W` and `H`.
 
+**What you need for every film**, so you never have to guess:
+
+- **The page**, in pixels: `wide` 1920 by 1080, `tall` 1080 by 1920, `portrait` 1080 by 1350, `square` 1080 by 1080. 0,0 is the top left corner.
+- **The length of a shot** is a number of frames, 30 to a second: 90 is three seconds. `beat(0, 4)` works out the frames from the first beat to the fifth at your `tempo()`, so cuts land on the music. Use either.
+- **Time.** `q` is seconds since this shot began, and `NOW` seconds since the film began. `go(q, start, seconds, curve)` is 0 before, runs to 1, and stays there. `mix(a, b, p)` goes from a to b. `spring(q, start)` runs to 1 and swings past it. `track(q, [[0, 10], [1.2, 80]])` passes through values.
+- **Drawing.** `bg(colour)` `box(x, y, w, h, colour, round)` from its top left corner, `dot(x, y, r, colour)` from its middle, `path(d, colour)`, `word(x, y, size, text, colour, 'start' | 'middle' | 'end')` where y is the line the letters stand on. `at(x, y, svg, { k, turn, fade })` places a group drawn round 0,0. `many(n, i => svg)` repeats. `fit(text, size, room)` is the largest size that fits `room` pixels, up to yours.
+- **Words that move.** `say.rise(text, { x, y, size, c, from, out })(q)`, with from and out in seconds. Leave out `x` and it stands in the middle of the page. Without a `font` in `film()` you get the computer's own plain one. Lines: `pen.line(d, colour, { from, time, width })(q)`.
+- **Something from the last shot is still there?** Give it a `from` before zero: `{ from: -9 }` is finished already. Otherwise it draws itself again after every cut.
+- **How large is it really?** `show.scale([{ name, said, size, look: 'sea' }, ...], { line: ['two short', 'lines'] })` pulls back from the smallest thing to the largest, in true sizes. Three things need a shot of 9 seconds, two need 6, a `line` at the end 3 more, and `{ hold: 1.4, move: 1.5 }` sets the pace.
+- **In GLSL**, `a` `b` `c` `d` are your four colours and every colour is a `vec3`. `t` is `q`.
+- **Your own names are long**: `mugShape`, not `shape` or `path`. The kit has the short ones and the colours `INK` and `WHITE`, and a name can only be used once. `dry` finds any that clash.
+
 **Make each shot cause the next.** The last picture of one is the start of the other: a press floods the page, a lamp becomes a sun, a full stop rolls away and is a wheel. A plain cut is good too, when it lands in the middle of a movement and the eye finds something in the same place. What never works is a row of slides that each start from nothing.
 
 **Hand it over, position and speed.** When a shot carries on from the one before, its first frame has the thing in the same place, the same size, and moving the same way at the same pace. If a wheel leaves at 900 pixels a second, it arrives at 900. A match that stops dead for one frame feels like a mistake.
@@ -105,6 +117,7 @@ What is in the kit:
 - **Numbers**: `show.count`, `show.chart` (bars that become a line).
 - **Product**: `ui.screen` (3D camera over a screenshot), `ui.phone` (a phone to draw on when there is none), `ui.grow`, `ui.type`, `ui.click`.
 - **A stage and a hand**, `stage.js`: `air('dawn', colours)` is a lit ground that breathes, and also `haze`, `window`, `spot` and `edge`. `say.lit` is a name that catches the light. `ui.demo` is a hand using a real product, with a camera that follows it, and `ui.presses` is its clicks. `references/demo.md`.
+- **Somebody in it**, `actors.js`: `actor.person({ age: 'old', hair: 'bun', wears: 'dress', right: .5, holds })`, and `cat` `dog` `bird` `tree` `house` `cake` `cup` `plant` `table` `cloud`. Each stands on 0,0, so `at(x, groundY, actor.cat(), { k: 1.3 })`. `how: 'paper'` or `'lit'`. **A film about a person shows the person**, and one about a dog shows the dog. Read the comment above each for what it can do.
 - **Light, a world, a camera and an end**, `direct.js`. Use these unless the style has its own way. `form.ball`, `form.block` and `form.cut` give any shape a bright side, a dark side and an edge, `form.glow` is soft light, and `form.shadow` puts a thing on the ground. `camera(world, [[0, 'close'], [1, 'wide']], { hero: [x, y, w, h] })` moves through one place that lives by the second of the film, so nothing in it starts again after a cut. `'left'` or `'right'` put the hero on one half, and `say.beside` puts the words on the other. `say.end({ name, line, address, thing })` is a whole last shot. `references/world.md` shows how they work together.
 - **Many things, and one in pieces**, `cast.js`: `crowd` arranges the same pictures as a wall, a ring, a fan, a pile or a grid, flies them from one to the next, and brings you the one that matters. `ui.apart` lays a real screenshot down in space and lifts its pieces off.
 - **Too much, on purpose**, `clash.js`: `clash.word` is a word in slices that lock on the drum, `clash.scraps` are bits of print that jump on the beat, and `clash.line` draws the song across the page. Keep the page behind them one calm brightness, so it is loud and never flashes.
@@ -134,6 +147,7 @@ at(x, mix(floor, floor - 300, hear.swing('kick')), ball)    // lands exactly whe
 ## 4. Look hard
 
 ```
+MOTION dry my-film          runs it without a browser, and says which line would stop it
 MOTION sheet my-film        every shot in one picture
 MOTION strip my-film 3 4    six moments of each shot in a row, here only shots 3 and 4
 MOTION frame my-film 210    one frame at full size

@@ -19,6 +19,7 @@ const room = t => bg(NIGHT) + ... + form.shadow(HERO_X, FLOOR, 300) + at(HERO_X,
 
 - `t` is the second of the **whole film**. What grew in shot one is still grown in shot four. With `q` it would grow again after every cut, which is the most common mistake there is.
 - Every solid thing is a `form`, so all of them are lit from one side. Give the ground `form.block` too, and every thing on it a `form.shadow`.
+- People, pets, a tree, a house, a table, a cup, a plant and a cake are ready: `actor.person({ how: 'lit' })`, in `engine/actors.js`. Draw what they do not have.
 - As a black shape, would you still know what it is? If not, no light will save it. Build a thing from five to ten parts, not two. A cup has a rim, a handle, tea in it, a line of light on its side and steam. A leaf has a stem and a fold.
 - Fill the page. In the wide shot the hero is a third to a half of the height. If a third of the page is empty floor, move the camera or raise the floor.
 - Three colours and their darker sisters. The light has the warmest one.

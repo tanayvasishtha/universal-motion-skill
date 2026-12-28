@@ -122,6 +122,28 @@ Each mark is half a beat. A number is a step of the scale (0 is home, 7 is home 
 - **Living:** `birds` `crickets` `wings` `step` `whisper`
 - **Games and dust:** `coin` `jump` `zap` `burst` `crackle`
 
+**Which one?** Start from what happens on screen. Lengths are how long you really hear it.
+
+| on screen | reach for | how it is |
+|---|---|---|
+| a button, a small choice | `click` | .07 s, light and bright, hardly there |
+| a light, a lamp, a setting | `switch` | .06 s, firmer, a real thing under a finger |
+| a value steps, a row lights up, a thing snaps into place | `notch` | .03 s, soft and low. The one that can be repeated |
+| a key, a cut in a film with no music | `thock` | .13 s, wooden, the heaviest of the small ones |
+| light spreads, a sun, a reveal that should feel kind | `glow` | 3 s, a warm low chord that opens slowly and is loudest after 1.6 s, so start it early |
+| something large arrives | `hit` | 1 s, almost all bass. Small speakers lose it, so put a `thock` or `paper` with it |
+| the breath before something large | `swell`, or `rise` when it should be tense | 1 to 2 s, warm for `swell`, airy and sharp for `rise` |
+| a thing grows, sinks or is dragged | `slide` | as long as the move, so give it the same `time` |
+| a sheet, a page, card | `paper` | .3 s, dry and airy |
+| something is done, somebody is there | `ding` | 1 s, round and clear. Once in a film |
+| magic, glass, a star | `shimmer` | 1.4 s, bright. Once in a film |
+| a cup, a glass, a toast | `spoon` | .7 s, small and high. Keep it soft |
+| old wood, a door, a joke that takes its time | `creak` | .9 s |
+| feet, something put down | `step` | .1 s, dull and near |
+| a machine or a ship, far away | `horn` | 1.8 s, low |
+
+Something passes fast? `whoosh` is right once, at most. On every cut it is the sound of a template.
+
 The drummer plays a short turn at the end of every fourth bar. `without: ['fill']` on a shot leaves it out.
 
 `whoosh` peaks on the moment you give, and `rise`, `swell` and `roll` end on it. Weather, `typing`, `pencil`, `clock` and held notes last until the shot ends, unless you give a `time`.

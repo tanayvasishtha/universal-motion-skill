@@ -12,6 +12,7 @@ stage.js
 cast.js
 clash.js
 direct.js
+actors.js
 notes.js
 !skills/universal-motion/engine/*
 .DS_Store

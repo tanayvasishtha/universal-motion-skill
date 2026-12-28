@@ -27,6 +27,7 @@ Look through the numbers and finish this: **"I thought ___, but really ___."** I
 
 Light takes hours to reach Neptune, so the bar is a beam of light. Queue times can be a queue. Rain can be a glass filling up. Bars are for when nothing in the subject has a length of its own.
 
+- **Sizes?** `show.scale([{ name, said, size, look }, ...], { line: ['Everybody you know', 'is on the small one.'] })` starts on the smallest thing and pulls the camera back until the largest fills the page and the first is a speck. One move, true sizes, and nothing to work out. `look` is `sea` `gas` `rock` `star` `ice` or `rings` for worlds, and `line` says what it means over the last picture, so no empty page follows. For planets, companies, buildings, prices, anything where the surprise is *how much* larger. Give each thing a `draw(r, q)` of its own when a ball is not enough.
 - `show.count` for one number, `show.chart` for up to eight values. For anything else, use `box` and `dot` with `track` and `spring`.
 - Label the thing itself. A legend makes the eye travel.
 - Let the number and the picture arrive together, then keep both still. Counting up takes under a second.
