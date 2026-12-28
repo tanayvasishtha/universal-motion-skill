@@ -54,7 +54,7 @@ Ask for one by name, or say what you need and it picks for you.
 |---|---|
 | **[Cut paper story](skills/cut-paper-video/SKILL.md)**<br>Card, scissors and stop motion<br>![The bench](videos/bench.webp)<br>[watch](videos/bench.mp4) | **[Kinetic typography](skills/kinetic-typography-video/SKILL.md)**<br>Every word does what it says<br>![Words](videos/words.webp)<br>[watch](videos/words.mp4) |
 
-**[Lull](videos/lull.mp4)** is where you start when you name no style: [one small world](skills/universal-motion/references/world.md), drawn once, with a camera that moves through it. It is 34 lines long, and good for an idea with nothing to film yet.
+**[Lull](videos/lull.mp4)** is a lamp that knows when you are tired. The room is real light: one lamp, a wooden table, a book and the moon, worked out for every pixel. Put your own thing on that table with [`lamplit`](skills/universal-motion/engine/lamplit.js).
 
 ![Lull](videos/lull.webp)
 
@@ -62,7 +62,7 @@ Ask for one by name, or say what you need and it picks for you.
 
 ![Upnight](videos/upnight.webp)
 
-**[Lastbus](videos/lastbus.mp4)** is one line that finds the way home. It turns each corner on a beat, every corner is a note, and the camera only follows. All of its 23 moves are on a sound. By luck it would be 9.
+**[Lastbus](videos/lastbus.mp4)** drives through a sleeping city. Every corner is a note, and the last one shows what the bus has been drawing all along. Give [`city`](skills/universal-motion/engine/city.js) another way to drive, and it draws something else.
 
 ![Lastbus](videos/lastbus.webp)
 
@@ -82,7 +82,7 @@ Most tools put a loop under the pictures. Here the music is written to the film,
 
 It is all made in code, so there is nothing to license:
 
-- **Fifteen bands and a mechanical keyboard**, from a hard drop and strings in a great hall to a jazz club, a music box and an old games machine
+- **Sixteen bands and a mechanical keyboard**, from a hard drop and strings in a great hall to a jazz club, a music box and an old games machine
 - **Chords that change on the cut**, that climb, stop dead and drop with the picture
 - **Instruments that things on screen can play**, always in key, and forty effects
 - **A drummer who listens.** Hits lean and breathe, and every fourth bar ends with a turn

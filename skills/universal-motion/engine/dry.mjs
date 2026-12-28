@@ -23,6 +23,8 @@ export function dry(dir, parts, { watch = false } = {}) {
   const bad = [], add = text => { if (!bad.includes(text)) bad.push(text); }, box = vm.createContext({ console: { log() {}, warn() {}, error() {} }, document: pretend(), location: { hash: '' }, performance, Image: pretend(), OffscreenCanvas: pretend(), Path2D: pretend(), requestAnimationFrame() {}, setTimeout() {} }); box.window = box;
   for (const [name, code] of parts) vm.runInContext(code, box, { filename: name });
   const code = readFileSync(path.join(dir, 'film.js'), 'utf8');
+  // Four names belong to the browser and cannot be taken. It would only say "Script error".
+  for (const m of code.matchAll(/^(?:const|let|class)\s+(top|window|document|location)\b/gm)) return { bad: [`film.js line ${code.slice(0, m.index).split('\n').length}: '${m[1]}' belongs to the browser. Give yours another name, everywhere it is used.`], shots: [] };
   try { vm.runInContext(code, box, { filename: 'film.js' }); } catch (e) {
     // The one that happens most: a name the engine already has. JavaScript stops at the first, so all of them are looked for at once.
     if (/already been declared/.test(e.message)) { const mine = [...code.matchAll(/^(?:const|let|class|function)\s+(?:\{[^}]*\}|([\w$]+))|^\s*,?\s*([\w$]+)\s*=(?!=|>)/gm)].map(m => [m[1] ?? m[2], code.slice(0, m.index).split('\n').length]).filter(([n]) => n), first = e.message.match(/'(.+?)'/)[1], taken = mine.filter(([n]) => n === first || (() => { try { return vm.runInContext(`typeof ${n}`, box) !== 'undefined' && !(n in globalThis); } catch { return false; } })());

@@ -1,0 +1,65 @@
+/** A city at night, lit for every pixel, and one bus that draws a line of light through it.
+ *
+ *  const town = city({ way: [[-1, 3], [-3, 3], [-3, -1], [0, -4], [3, -1], [3, 3]], ink: [1, .23, .1] });
+ *  shot('leaves', 90, q => town({ s: 1.6 * q, eye: [-.7, .09, 3.1], aim: [-3, .13, 3] }))
+ *
+ *  way     the corners, as [x, z]. A block is 1 wide, and the streets run on whole numbers, so keep the corners on them. Diagonals clear a square.
+ *          Seen from above the way is a drawing: a house, a heart, a letter, an arrow. That is what the film is for, so do not show it until the end.
+ *  s       how far the bus has come, from 0 to town.long. town.turns are the distances of the corners: give s a corner on a beat, and it has a rhythm.
+ *  eye     where the camera is, [x, height, z]. .1 is a person on the kerb, 1.3 looks over the roofs, and 13 sees all of it.
+ *  aim     what it looks at. town.at(s) gives the [x, z] of the bus. near is the lens: 1.9 wide, 3.4 from far away. up is for looking straight down: [0, 0, -1].
+ *  bright  the city's own light, 1 to 0: turn it down and only the line is left. home 0 to 1 lights the inside of the shape.
+ *  from    where the line begins. Less than 0 starts it before the first corner. flare 0 takes the shine off the headlamps.
+ *  ink     the light of the line, as red, green, blue from 0 to 1. Buildings are about .2 to 1.1 high, so stay in a street or go above them. */
+const city = ({ way, ink = [1, .23, .1], bus = true }) => {
+  const LONG = [0]; way.forEach((p, i) => { if (i) LONG.push(LONG[i - 1] + Math.hypot(p[0] - way[i - 1][0], p[1] - way[i - 1][1])); });
+  const long = LONG.at(-1), num = v => v.toFixed(4), choose = (list, say, rest) => list.map((v, i) => `if (i == ${i}) return ${say(v)};`).join(' ') + ` return ${rest};`;
+  const spot = s => { s = clamp(s, 0, long); const i = Math.max(1, LONG.findIndex(l => l >= s)), p = (s - LONG[i - 1]) / (LONG[i] - LONG[i - 1]); return way[i].map((v, k) => mix(way[i - 1][k], v, p)); };
+  // It takes a corner like a bus: the mean of a short piece of the way.
+  const at_ = s => { const m = [0, 0]; for (let i = 0; i < 9; i++) spot(s + (i - 4) * .0425).forEach((v, k) => m[k] += v / 9); return m; };
+  const code = CITY.replace('WAYS', () => `vec2 P(int i) { ${choose(way, p => `vec2(${num(p[0])}, ${num(p[1])})`, 'vec2(0.)')} } float L(int i) { ${choose(LONG, num, '0.')} }`).replaceAll('LEGS', way.length - 1);
+  const draw = ({ s = 0, eye = [0, 13, .2], aim = [0, 0, 0], near = 2.4, up = [0, 1, 0], bright = 1, home = 0, flare = 1, from = 0, passes = 4 } = {}) => {
+    const a = at_(s), b = at_(Math.min(long, s + .05)), c = s + .05 > long ? at_(s - .05) : null, d = c ? [a[0] - c[0], a[1] - c[1]] : [b[0] - a[0], b[1] - a[1]], l = Math.hypot(...d) || 1;
+    return glsl(code, s, ['#000000', '#000000', '#000000', '#000000'], passes, { eye, aim, up, ink, bus: [a[0], bus ? 0 : -9, a[1]], more: [near, Math.max(from, s - .1), d[0] / l, d[1] / l], lit: [bright, home, bus ? flare : 0, from] }); };
+  return Object.assign(draw, { long, turns: LONG, at: at_ });
+};
+
+const CITY = `
+  uniform vec3 eye, aim, up, bus, ink; uniform vec4 more, lit;
+  WAYS
+  float seen(vec2 p, float done, out vec2 toward) { float best = 9.; toward = vec2(0.); for (int i = 0; i < LEGS; i++) { vec2 a = P(i), b = P(i + 1); float la = L(i), l = length(b - a), u = clamp((done - la) / l, 0., 1.), v = i == 0 ? min(1., lit.w / l) : clamp((lit.w - la) / l, 0., 1.); if (u <= 0.) break; if (v >= 1.) continue; vec2 d = (b - a) * (u - v); a += (b - a) * v; float h = clamp(dot(p - a, d) / max(1e-5, dot(d, d)), 0., 1.); vec2 q = a + d * h - p; float e = length(q); if (e < best) { best = e; toward = q; } } return best; }
+  float whole(vec2 p) { vec2 q; return seen(p, 99., q); }
+  bool slabs(vec3 o, vec3 r, vec3 lo, vec3 hi, out float t, out vec3 N) { vec3 A = (lo - o) / r, B = (hi - o) / r, m = min(A, B), M = max(A, B); float n = max(m.x, max(m.y, m.z)), x = min(M.x, min(M.y, M.z)); t = n; N = -sign(r) * step(m.yzx, m.xyz) * step(m.zxy, m.xyz); return n < x && x > 0. && n > 0.; }
+  // What stands on a block: a base, a narrower part on it, and a box on the roof. Blocks the way runs through are squares.
+  float kind(vec2 c) { return whole(c + .5) < .42 ? -1. : h2(c * 1.7 + 3.1); }
+  bool cell(vec2 c, vec3 o, vec3 r, out float t, out vec3 N, out float id) { float k = kind(c); t = 99.; id = h2(c + 9.); bool hit = false; float e; vec3 n; if (k < 0.) return false;
+    float H = .16 + .62 * pow(h2(c + 5.3), 1.6) + (h2(c + 1.9) > .9 ? .35 : 0.); vec2 a = c + .17, b = c + .83; float cut = h2(c + 2.2);
+    if (cut < .45) { vec2 m = cut < .22 ? vec2(.5, .83) : vec2(.83, .5); if (slabs(o, r, vec3(a.x, 0., a.y), vec3(c.x + m.x - .015, H, c.y + m.y - .015), e, n) && e < t) { t = e; N = n; hit = true; } vec2 g = cut < .22 ? vec2(.515, .17) : vec2(.17, .515); if (slabs(o, r, vec3(c.x + g.x, 0., c.y + g.y), vec3(b.x, H * (.45 + .4 * h2(c + 7.7)), b.y), e, n) && e < t) { t = e; N = n; id += .37; hit = true; } }
+    else { if (slabs(o, r, vec3(a.x, 0., a.y), vec3(b.x, H * .72, b.y), e, n) && e < t) { t = e; N = n; hit = true; } if (slabs(o, r, vec3(a.x + .1, 0., a.y + .1), vec3(b.x - .12, H, b.y - .08), e, n) && e < t) { t = e; N = n; hit = true; } }
+    vec2 q = c + .3 + .28 * vec2(h2(c + 11.), h2(c + 12.)); if (slabs(o, r, vec3(q.x, 0., q.y), vec3(q.x + .11, H * .72 + .07, q.y + .08), e, n) && e < t) { t = e; N = n; hit = true; } return hit; }
+  // Straight through the grid, block by block, so every edge is exact.
+  bool throwRay(vec3 o, vec3 r, float far, out float t, out vec3 N, out float id) { vec2 c = floor(o.xz), s = sign(r.xz), d = abs(1. / r.xz), m = (c + max(s, 0.) - o.xz) / r.xz; t = far; bool any = false; for (int i = 0; i < 46; i++) { float e, k; vec3 n; if (cell(c, o, r, e, n, k) && e < t) { t = e; N = n; id = k; any = true; } float go = min(m.x, m.y); if (go > t || (r.y > 0. && o.y + r.y * go > 1.3)) break; if (m.x < m.y) { m.x += d.x; c.x += s.x; } else { m.y += d.y; c.y += s.y; } } return any; }
+  vec3 warm(float k) { return mix(vec3(1., .55, .22), vec3(1., .78, .5), fract(k * 7.3)); }
+  vec3 wall(vec3 w, vec3 N, float id, float far, float blur) { vec2 u = abs(N.x) > .5 ? w.zy : w.xy; vec2 g = u * vec2(27., 24.), c = floor(g), f = fract(g) - .5; float lit = h2(c + floor(id * 91.) + (abs(N.x) > .5 ? N.x : N.z * 3.) * 5.), on = step(.90 - .16 * fract(id * 5.) - .12 * h2(vec2(c.y, id * 40.)), lit); float soft = .04 + far * .035 + blur, pane = smoothstep(.27 + soft, .27 - soft, abs(f.x)) * smoothstep(.3 + soft, .3 - soft, abs(f.y)) * step(.035, w.y); return vec3(pane, on, lit); }
+  vec3 street(vec3 w, float done, float dim) { float d = whole(w.xz); vec2 e = abs(fract(w.xz) - .5); float road = step(.36, max(e.x, e.y)); vec3 k = mix(vec3(.030, .034, .048), vec3(.017, .018, .026), road);
+    if (h2(floor(w.xz) * 1.7 + 3.1) < 0.) k = vec3(.02); float walk = smoothstep(.345, .35, max(e.x, e.y)) * smoothstep(.372, .367, max(e.x, e.y)); k += walk * vec3(.02, .022, .03);
+    vec2 a = abs(fract(w.xz + .5) - .5); float dash = max(smoothstep(.006, .004, a.x) * step(.5, fract(w.z * 9.)) * step(.16, a.y), smoothstep(.006, .004, a.y) * step(.5, fract(w.x * 9.)) * step(.16, a.x)); return k + dash * vec3(.05, .05, .055); }
+  // Street lamps: a warm pool in the middle of every side of every block.
+  vec3 pools(vec2 p) { vec2 e = abs(fract(p) - .5); float d = min(length(e - vec2(.36, 0.)), length(e - vec2(0., .36))); return vec3(1., .58, .26) * (.10 * exp(-d * d * 190.) + .9 * exp(-d * d * 9000.)); }
+  // 1 inside the shape that the way draws.
+  float inside(vec2 p) { float n = 0.; for (int i = 0; i < LEGS; i++) { vec2 a = P(i), b = P(i + 1); if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) n = 1. - n; } return n; }
+  vec3 trail(vec2 p, float done, float wide) { vec2 q; float d = seen(p, done, q); float two = abs(d - .030); return ink * (smoothstep(.011 * wide, .003, two) * 5. + .55 * exp(-d * 22.) + .05 * exp(-d * 4.5)) + vec3(1., .6, .4) * smoothstep(.006 * wide, .001, two) * 5.; }
+  vec3 lamps(vec3 w, vec3 N, float done) { vec2 q; float d = seen(w.xz, done, q); vec3 l = vec3(q.x, .03 - w.y, q.y); float e = length(l); return ink * max(dot(N, l / e), 0.) * .0075 / (e * e + .010) * smoothstep(.75, .1, d); }
+  bool busHit(vec3 o, vec3 r, vec3 at, vec2 way, out float t, out vec3 N, out vec3 q) { vec3 e = o - at, a = vec3(way.x, 0., way.y), b = vec3(-way.y, 0., way.x); vec3 O = vec3(dot(e, a), e.y, dot(e, b)), R = vec3(dot(r, a), r.y, dot(r, b)); bool h = slabs(O, R, vec3(-.12, .014, -.036), vec3(.12, .098, .036), t, N); q = O + R * t; return h; }
+  vec3 look(vec3 o, vec3 r, vec3 bus, vec2 way, float done, float bright, float home) { vec3 M = normalize(vec3(-.55, .8, .35)), sky = vec3(.012, .017, .034), col = vec3(0.); float gone = 1.;
+    for (int k = 0; k < 2; k++) { float t, id, tb; vec3 N, Nb, q; bool h = throwRay(o, r, 40., t, N, id); float g = r.y < 0. ? -o.y / r.y : 99.; bool ground = g < t; if (ground) { t = g; N = vec3(0., 1., 0.); } bool isBus = busHit(o, r, bus, way, tb, Nb, q) && tb < t; if (isBus) t = tb; vec3 c = vec3(0.), w = o + r * t; float fog = 1. - exp(-max(0., t - o.y * 1.1 - 1.5) * .11);
+      if (!isBus && !h && !ground) { col += gone * mix(sky, vec3(.05, .035, .035), exp(-abs(r.y) * 9.)); break; }
+      if (isBus) { float side = abs(Nb.z), win = side > .5 ? smoothstep(.016, .013, abs(q.y - .068)) * step(abs(q.x), .108) * smoothstep(.0, .003, abs(fract(q.x * 20.) - .5) - .06) : 0.; c = vec3(.5, .1, .05) * (.25 + .5 * max(0., Nb.y)) * (.35 + .65 * smoothstep(.016, .034, q.y)); if (side > .5) c *= smoothstep(.015, .018, min(length(q.xy - vec2(.072, .016)), length(q.xy - vec2(-.072, .016)))); c += win * vec3(1.5, 1., .55); if (Nb.x > .5) c += vec3(1.4, 1.2, .9) * smoothstep(.018, .013, abs(q.y - .066)) * step(abs(q.z), .03) + vec3(6., 5.4, 4.) * smoothstep(.010, .006, length(vec2(abs(q.z) - .025, q.y - .032))); if (Nb.x < -.5) c += vec3(2.6, .10, .05) * smoothstep(.008, .003, length(max(abs(vec2(abs(q.z) - .024, q.y - .034)) - vec2(.005, .001), 0.))) + vec3(.62, .40, .20) * smoothstep(.016, .012, abs(q.y - .068)) * step(abs(q.z), .028); col += gone * mix(c, mix(sky, vec3(.05, .035, .035), .5), fog); break; }
+      float dark = 1.; { float s, i2; vec3 n2; if (throwRay(w + N * .002, M, 4., s, n2, i2)) dark = 0.; }
+      vec3 head = vec3(0.); { vec3 l = w - (bus + vec3(way.x * .12, .035, way.y * .12)); float a = dot(l.xz, way), b = abs(dot(l.xz, vec2(-way.y, way.x))); if (a > 0.) head = vec3(1., .86, .62) * smoothstep(a * .5 + .05, a * .12, b) * .34 / (.05 + a * a * 2.2) * (N.y > .5 ? .55 : max(0., dot(N, -normalize(l)))) * exp(-w.y * 5.); }
+      float day = .3 + .7 * bright; if (ground) { c = street(w, done, 1.); float open = min(1., .35 + 2.2 * (abs(length(fract(w.xz) - .5)) - .2)); c *= (.5 + .9 * dark) * day; c += pools(w.xz) * bright + trail(w.xz, done, 1. + t * .12) * (1. + home) + head * .5; }
+      else { vec3 p = N.y > .5 ? vec3(0.) : wall(w, N, id, t, float(k) * .22); float up = N.y; vec3 base = mix(vec3(.075, .07, .085), vec3(.12, .085, .08), fract(id * 3.7)); c = base * (sky * 3.2 * (.5 + .5 * up) + vec3(.34, .44, .70) * max(0., dot(N, M)) * dark * .62); c *= day; c *= up > .5 ? 1. : .45 + .55 * smoothstep(0., .22, w.y); c = mix(c, c * .35, p.x * (1. - p.y)); c += p.x * p.y * warm(p.z * 31.) * (.55 + .75 * fract(p.z * 57.)) * bright; c += base * 6. * lamps(w, N, done) * exp(-w.y * 5.) + base * 5. * head; if (up > .5) { vec2 e = fract(w.xz); vec2 g = abs(e - .5); c *= .8 + .35 * h2(floor(w.xz * 9.)); c += vec3(.02, .024, .034) * dark * smoothstep(.318, .328, max(g.x, g.y)); } }
+      col += gone * mix(c, mix(sky, vec3(.05, .035, .035), .5), fog); if (k == 0) col += vec3(1., .5, .2) * home * inside(w.xz) * (ground ? .030 : N.y > .5 ? .05 : .02); if (!ground || k > 0) break; float wet = .10 + .5 * pow(1. - max(0., -r.y), 4.); wet *= .55 + .6 * smoothstep(.35, .7, fbm(w.xz * 5.)); gone *= wet * (1. - fog); vec2 rip = (vec2(grit(gl_FragCoord.xy + 3.), grit(gl_FragCoord.xy + 171.)) - .5) * vec2(.012, .10); o = w + vec3(0., .002, 0.); r = normalize(vec3(r.x + rip.x, abs(-r.y + rip.y * min(1., -r.y * 6.)), r.z + rip.x)); }
+    return col; }
+  vec3 film(vec3 x) { return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
+  vec3 scene(vec2 p, float time) { vec3 f = normalize(aim - eye), u = normalize(cross(f, up)), v = cross(u, f), r = normalize(p.x * u + p.y * v + more.x * f); r += vec3(1e-5); vec3 k = look(eye, r, bus, more.zw, more.y, lit.x, lit.y); vec3 h = bus + vec3(more.z * .125, .034, more.w * .125) - eye; float hz = dot(h, f), facing = max(0., dot(-normalize(h), vec3(more.z, 0., more.w))); if (hz > .05) { vec2 s = vec2(dot(h, u), dot(h, v)) / hz * more.x - p; k += vec3(1., .82, .55) * pow(facing, 3.) * (.012 / (dot(s, s) * 40. + .012) * .5 + .05 * exp(-abs(s.y) * 60. - abs(s.x) * 2.2)) * lit.z; } k *= 1. - .22 * dot(p, p); k += (grit(gl_FragCoord.xy + floor(fract(time * 3.7) * 400.)) - .5) * .007; return pow(film(k * 1.5), vec3(1. / 2.2)); }`;

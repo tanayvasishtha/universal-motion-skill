@@ -109,10 +109,12 @@ What is in the kit:
 - **Looks**, `look.js`: `footage(clip, o)` for real video, `painted(glsl, o)` for scenes in GLSL, `drawn((c, q) => {}, o)` for canvas drawing. Options: `look` ('ink' 'heat' 'night' 'none'), `echo` (0 to 6), `gap`, `zoom`, `turn`, `shift`, `smear`, `flip` (negative), `cut` (where black becomes white), `hard`, `grain`, `keep` (strong colours stay), `fade`, `ramp` (your own five colours), `trail`. Painted and drawn scenes also take `print`: `'dither'` for woven squares like an old screen, `'dots'` for a newspaper, and `size`. Clips also take `from`, `speed`, `back`. Any of them except `keep`, `ramp` and `trail` can be a function of `q`.
 - **Sights**, `sights.js`: ready painted scenes for those looks, from a stormy sea to a planet. `references/edit.md` lists them.
 - **3D studio**, `sights.js`: `glsl(studio({ shape, colour, shine, side, glow }), q, colours)` lights any object in a dark room, with a table that mirrors it. Read the comment above it.
+- **A real room**, `lamplit.js`: `lamplit({ shape, skin })` puts your thing on a wooden table beside a lamp, with soft shadows, a wall and the moon. For anything that lives in a home: a cup, a book, a box, a phone. `examples/lull`.
+- **A real city**, `city.js`: `city({ way })` is a whole town at night with wet streets, and a bus that draws a line of light through it. From above, the way it drove is a picture. For travel, delivery, maps, and anything that finds its way. `examples/lastbus`.
 - **From the inside**, `sights.js`: `glsl(inside({ hole, view, light, glow }), q, colours)`. You are a small thing in a big one, looking out: a letter in a letterbox, a coin in a jar. What passes the opening is the story, and the light changes with it. `examples/toast`.
 - **The picture hears the music**, `moves.js`: `hear.hit('kick')`, `hear.until('snare')`, `hear.level('low')`. See step 3.
 - **By hand**, `handmade.js`: `pen.line` `pen.scribble` `pen.tremble` for pencil, `paper.sheet` `paper.round` `paper.torn` `paper.grain` for cut paper, `pixel(g => ...)` for big pixels, with `g.fade` for skies.
-- **Sound**, `sound.mjs`: fifteen bands and a mechanical keyboard that follow the film, and instruments and effects that things on screen can play. See step 3.
+- **Sound**, `sound.mjs`: sixteen bands and a mechanical keyboard that follow the film, and instruments and effects that things on screen can play. See step 3.
 - **One shape in any material**, `matter.js`: `matter(path, { as: 'dust' })` makes a solid out of an SVG path, in dust, dots, letters, lines, fur, shards or tiles. It turns in space, and `loose` blows it apart or brings it together.
 - **Keys made of something**: `MOTION keys my-film` models an icon in 3D, in fur, denim, glass, chrome, knit, candy, puffer, paper, marble or sequins, in any colour. `realKey()` presses it. Read `references/materials.md`.
 - **Type**, `moves.js`: `say.rise`, `say.drop`, `say.swap`, `say.marker`, `say.strike`. Lines shrink to fit the page. Any language works: Chinese and Japanese move word by word without spaces, Arabic comes in from the right, and Hindi letters stay joined. Give `fonts` one that has the letters.
@@ -125,7 +127,7 @@ What is in the kit:
 - **Many things, and one in pieces**, `cast.js`: `crowd` arranges the same pictures as a wall, a ring, a fan, a pile or a grid, flies them from one to the next, and brings you the one that matters. `ui.apart` lays a real screenshot down in space and lifts its pieces off.
 - **Too much, on purpose**, `clash.js`: `clash.word` is a word in slices that lock on the drum, `clash.scraps` are bits of print that jump on the beat, and `clash.line` draws the song across the page. Keep the page behind them one calm brightness, so it is loud and never flashes.
 - **On the beat**, `moves.js`: `arrive(q, onbeat(2))` arrives on a beat. `surge(q)` is time that rushes on each beat and coasts between, for a camera, a wheel or a clip. `freeze(q, [onbeat(4)])` holds the picture for a blink when something hits.
-- **One line, and one that becomes many**, `direct.js`: `form.thread([[x, y, second], ...])` is a line that is at each point at its second, and `form.follow(world, thread)` takes the camera along, through a world larger than the page. `form.copies(card, { count: 6, gap: onbeat(.5), back: onbeat(5) })` deals out copies on the beat and folds them back into one. `examples/lastbus`.
+- **One line, and one that becomes many**, `direct.js`: `form.thread([[x, y, second], ...])` is a line that is at each point at its second, and `form.follow(world, thread)` takes the camera along, through a world larger than the page. `form.copies(card, { count: 6, gap: onbeat(.5), back: onbeat(5) })` deals out copies on the beat and folds them back into one.
 - **Timing**: `go`, `spring`, `track`, `ease`. Arrive with `ease.out`, or `ease.snap` for the hero of a shot, leave with `ease.in` and faster, travel with `ease.both`.
 - **Motion blur**: `{ blur: true }` on a shot, or `{ blur: 1.2 }` for its first 1.2 seconds. Use it when something large crosses the page or the camera flies. It makes fast moves look filmed. It takes six times as long to draw, so mark only those shots, and leave it off pixels, stop motion and anything that hardly moves. You see it in the render and not in the sheet.
 - **Between shots**: `{ enter: 'match' }` turns a thing in one shot into a thing in the next, `portal` goes through a hole in it, and `page`, `tear`, `melt`, `whip` and twelve more each have their own look and sound. `references/joins.md` says which one means what. Most cuts should still be plain cuts.
@@ -168,7 +170,10 @@ The sheet shows each shot at 80% of its length. The strip shows how it moves, so
 5. Would it still work with a rival's name on it? Then it is not theirs yet.
 6. Is it a real drawing, or a blob? Redraw it before you move on.
 7. **Would somebody send this shot to a friend?** At least one has to earn that. If none does, throw out the safest shot and make the one you were not sure you could.
-8. **Make the sheet as small as a phone.** Can you still tell every shot apart, and read the words?
+8. **Is it lit, or only coloured in?** Flat shapes on a flat ground look like a template, however well they move. For a film that should look expensive, let one thing give the light and let everything else answer it: `lamplit`, `city`, `studio`, `inside`, `matter`, or at least `form` and `air`.
+9. **Look at the darkest part, three times brighter.** Stripes, steps or a pattern in the dark are what people call cheap without knowing why. `grit()` is grain without a pattern.
+10. **Is the thing that makes the sound in the picture at that moment?** If a note plays for a corner, the camera has to see the corner.
+11. **Make the sheet as small as a phone.** Can you still tell every shot apart, and read the words?
 
 Fix one shot at a time and look again. Do at least two rounds.
 

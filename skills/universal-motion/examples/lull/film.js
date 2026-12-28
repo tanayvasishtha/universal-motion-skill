@@ -1,34 +1,31 @@
-size('wide'); tempo(84);
-const NIGHT = '#120e26', PLUM = '#3b2766', AMBER = '#ffab5e', CREAM = '#fff1da', WOOD = '#4a2f3f';
-const LAMP_X = W * .7, TABLE_Y = H * .8, BIG = 1.7, LAMP = [LAMP_X, TABLE_Y - 250, 330, 520],   // its middle, how wide, how high
-  ON = 2.2, YAWN = 6.6;            // seconds of the whole film
+size('wide'); tempo(76);
+const CREAM = '#fff1da', B = onbeat, LAND = n => onbeat(n) - .32, ON = beat(0, 3) / 30, YAWN = beat(0, 13) / 30;   // the light comes on at beat 3, and yawns at beat 13
 
-// How bright the lamp is. It depends on t, the second of the film, so it never starts again in a new shot.
-// It tries twice, and then it catches: so something happens from the first moment.
-const flick = (t, at_) => .45 * Math.exp(-(((t - at_) * 9) ** 2));
-const bright = t => flick(t, .35) + flick(t, 1.2) + ease.snap(clamp((t - ON) / .5)) * mix(1, .3, go(t, YAWN, 1.6, ease.both));
+// How bright the lamp is, by the second of the film, so it never starts again in a new shot. It tries twice, and then it catches.
+const flick = (t, when) => t < when ? 0 : .5 * Math.exp(-(t - when) * 13) * (.7 + .3 * Math.sin(t * 90));
+const bright = t => flick(t, B(1)) + flick(t, B(2)) + go(t, ON, .55, ease.out) * mix(1, .3, go(t, YAWN, B(4), ease.both));
 
-// The hero, round 0,0 and about 300 high. The same drawing is used in every shot and at the end.
-const lamp = b => form.glow(0, -60, 520, AMBER, b * .75) + form.block(-9, 10, 18, 130, '#c9a37a', 9) + form.block(-80, 132, 160, 20, '#c9a37a', 10)
-  + form.ball(0, -60, 92, b > .02 ? mixed(b) : '#584a6e', { deep: mix(.6, .12, b) });
-const mixed = b => `rgb(${mix(88, 255, b) | 0} ${mix(74, 214, b) | 0} ${mix(110, 160, b) | 0})`;
-
-// One room for the whole film.
-const room = t => { const b = bright(t); return bg(NIGHT) + form.glow(LAMP_X, TABLE_Y - 200, 1500, AMBER, b * .5)
-  + form.block(W * .08, H * .09, W * .24, H * .4, '#1d1840', 10, { deep: .3 }) + form.ball(W * .26, H * .2, 34, CREAM) + many(14, i => dot(W * (.095 + .21 * rnd(i)), H * (.12 + .34 * rnd(i + 40)), 1.5 + rnd(i + 9) * 2, CREAM, `opacity="${.5 + .4 * Math.sin(t * 2 + i)}"`))
-  + form.block(-20, TABLE_Y, W + 40, H, WOOD, 0, { light: [0, -1], deep: .75 }) + form.glow(LAMP_X, TABLE_Y + 30, 760, AMBER, b * .45)
-  + form.shadow(LAMP_X, TABLE_Y + 12, 300) + at(LAMP_X, TABLE_Y - 152 * BIG + 12, lamp(b), { k: BIG })
-  + form.shadow(W * .36, TABLE_Y + 62, 400) + form.block(W * .27, TABLE_Y + 14, 350, 46, '#7c3f58', 7) + form.block(W * .28, TABLE_Y - 30, 310, 44, '#c98a5b', 7); };
+// What stands on the table: a book left open on another one, and that is all. The room, the wood, the moon and the light come from lamplit.
+const evening = lamplit({ shape: 'min(pages(p), covers(p))', more: `
+  vec3 inBook(vec3 p) { p -= vec3(-.42, .148, .42); p.xz = rot(.22) * p.xz; return p; }
+  float leaf(float x) { x = abs(x); return .052 * (1. - exp(-x * 16.)) * (1. - x * .95); }
+  float pages(vec3 p) { p = inBook(p); float h = .016 + leaf(p.x); vec3 q = vec3(p.x, p.y - h * .5, p.z); return slab(q, vec3(.47, h * .5 + .004, .325), .006) * .7; }
+  float covers(vec3 p) { vec3 q = inBook(p) + vec3(0., .006, 0.); float a = slab(q, vec3(.49, .007, .342), .005); vec3 b = p - vec3(-.40, .068, .40); b.xz = rot(-.06) * b.xz; return min(a, slab(b, vec3(.40, .062, .30), .014)); }`, skin: `
+      if (pages(q) < .002) { vec3 b = inBook(q); c = vec3(.80, .74, .62); float x = abs(b.x), row = b.z * 34., inside = step(.055, x) * step(x, .415) * step(abs(b.z), .265); float ends = h2(vec2(floor(row), sign(b.x) * 3.)), last = step(x, ends > .8 ? .22 : .415); float ink = smoothstep(.16, .10, abs(fract(row) - .5)) * step(.30, noise(vec2(b.x * 95., floor(row) * 7.))) * inside * last; c *= 1. - .72 * ink * step(.5, n.y); c *= mix(.42, 1., smoothstep(0., .05, x)); if (n.y < .5) c *= .72 + .2 * step(.5, fract(b.y * 260.)); }
+      else { c = q.y < .134 ? (abs(q.y - .068) < .046 && (n.z > .5 || n.x > .5) && q.x > -.76 ? vec3(.62, .55, .44) * (.8 + .2 * noise(vec2(q.y * 900., 1.))) : vec3(.045, .10, .115)) : vec3(.30, .075, .055); shine = .12; }` });
+const place = (a, b, k) => a.map((v, i) => mix(v, b[i], k));
+const room = (eye, aim, near) => evening({ on: bright(NOW), eye, aim, near });
+const line = (text, y, size, from, out = 99) => say.rise(text, { x: 150 + wide(text, size) / 2, y, size, c: CREAM, from, out });
 
 film({
-  font: 'Georgia, serif', tune: { style: 'calm', bpm: 84, root: 196, follow: 1 },
+  font: 'Georgia, serif', tune: { style: 'velvet', bpm: 76, root: 165 },
   shots: [
-    // Very close, in the dark. Something is there, and it is trying.
-    shot('the edge', 66, camera(room, [[0, 'close']], { hero: LAMP, drift: .05 }), { music: { energy: 1, chord: 5 }, sound: [['click', .3, .5], ['click', 1.15, .7]] }),
-    // The light is the big moment, and the camera falls back to show what it lights.
-    shot('the light', 96, q => camera(room, [[0, 'close'], [.1, 'wide']], { hero: LAMP, quick: 2.6 })(q) + say.beside('Reads with you.', { side: 'left', c: CREAM, from: .8 })(q), { thump: true, music: { energy: 3, chord: 0 }, sound: [['switch', 0]] }),
-    // Closer, with the lamp on the right, so the words have the left side to themselves.
-    shot('the yawn', 105, q => camera(room, [[0, 'right']], { hero: LAMP })(q) + say.beside(['Yawn,', 'it dims.'], { side: 'left', c: CREAM, gap: .85 })(q), { music: { energy: 1, chord: 3 }, sound: [['glow', 1.1]] }),
-    shot('the end', 120, say.end({ name: 'Lull', line: 'The lamp that knows when you are tired.', address: 'lull.example', thing: () => lamp(1), ground: air('dawn', [NIGHT, PLUM, AMBER, CREAM]), glow: AMBER }), { enter: 'fade', music: { energy: 2, chord: 0 }, sound: [['swell', 0]] }),
+    // Close, in the dark, with only the moon on the glass. It tries, and tries again.
+    shot('dark', beat(0, 3), q => room([.35 + q * .02, .80, 2.35], [.62, .86, 0], 3.1), { music: { energy: 1, chord: 5 }, sound: [['click', B(1), .5], ['click', B(2), .65]] }),
+    // It catches, and the camera steps back to see what it lights.
+    shot('light', beat(3, 11), q => { const k = go(q, 0, B(6), ease.out); return room(place([.41, .80, 2.35], [-.10, .98, 4.3], k), place([.63, .86, 0], [.02, .66, 0], k), mix(3.1, 2.75, k)) + line('It reads with you.', H * .30, 104, LAND(2))(q); }, { music: { energy: 3, chord: [0, 3] }, sound: [['switch', 0, .8], ['piano', 0, { note: 7 }]] }),
+    // Down to the page. The words go, and so does the light.
+    shot('yawn', beat(11, 19), q => { const k = go(q, 0, B(8), ease.both); return room(place([-.72, .92, 2.25], [-.62, 1.02, 2.5], k), place([-.02, .38, .1], [.04, .44, .1], k), 2.2) + line('You yawn.', H * .22, 104, LAND(1.5))(q) + line('It dims.', H * .22 + 122, 104, LAND(4))(q); }, { music: { energy: 2, chord: [5, 4] } }),
+    shot('end', beat(19, 29), q => room([-.10, .95 + q * .006, 4.55 - q * .035], [-.06, .72, 0], 2.75) + line('Lull', H * .46, 250, LAND(2))(q) + word(156, H * .57, 46, 'The lamp that knows you are tired.', CREAM, 'start', `opacity="${.85 * go(q, LAND(4), .6)}"`), { music: { energy: 2, chord: 0 }, sound: [['piano', B(2), { note: 2, gain: .55 }], ['piano', B(4), { note: 4, gain: .5 }], ['piano', B(5.5), { note: 8, gain: .45 }]] }),
   ],
 });

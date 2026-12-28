@@ -111,6 +111,17 @@ const STYLES = {
     bars(b => { const way = [b.c[0] - 7, b.c[0], b.c[2], b.c[1] + 7, b.c[2], b.c[0] + 7, b.c[1] + 7, b.c[2]]; b.v.forEach(k => play.strings(b.t, hz(k), .02, b.time + .6, { bright: 2.5, rise: .7, wet: .8 })); each(b, 2, (t, i) => { if (i % 8 !== 7) play.piano(t, low(hz(way[i % 8])), i % 4 ? .1 : .16, 2.8, { soft: .9 }); }); });
     [-7, 0, 2, 4, 8].forEach((k, i) => play.piano(last.t + i * .16, low(hz(last.c[0] + k)), .16, 5, { soft: .8 })); last.c.forEach(k => play.strings(last.t, hz(k), .022, last.time, { bright: 2.5, rise: .8, wet: .8 }));
   } },
+  // Night, glass and slow light: a felt piano with a lot of room between its notes, over a warm chord that breathes in time. No drums, and nothing high.
+  velvet: { scale: MAJOR, root: 175, chords: [5, 3, 0, 4], room: 'hall', human: .008, soft: 1, warm: 1, go({ play, beat, bars, each, last, hz }) {
+    const seat = (f, from, to) => { while (f > to) f /= 2; while (f < from) f *= 2; return f; }, deep = k => seat(hz(k), 44, 88);
+    bars(b => { const chord = [b.c[0], b.c[2], b.c[0] + 8, b.c[1]];
+      chord.forEach((k, i) => play.strings(b.t, seat(hz(k), 130, 330), .015, b.time + .5, { bright: 2.6, rise: .6, wet: .7, pan: [-.5, .5, -.2, .25][i] })); play.pad(b.t, deep(b.c[0]) * 2, .03, b.time + .2, { bright: 2 });
+      // The breath: the same chord again on each half beat, soft at the edges, and a little stronger off the beat.
+      if (b.time > beat) each(b, 2, (t, i) => chord.slice(0, 3).forEach((k, j) => play.saws(t, seat(hz(k), 130, 330), i % 2 ? .016 : .009, beat * .46, { open: [260 + 60 * Math.min(4, b.n), 420 + 90 * Math.min(4, b.n)], pan: (j - 1) * .5, wet: .35 })));
+      play.strings(b.t, deep(b.c[0]), .075, b.time + .2, { bright: 4, rise: .3, wet: .3 });
+      each(b, 2, (t, i) => { const k = { 0: b.c[0], 3: b.c[2], 4: b.c[1] + 7, 6: b.c[0] + 8 }[i % 8]; if (k != null) play.piano(t, seat(hz(k), i % 8 ? 200 : 110, i % 8 ? 600 : 230), i % 8 ? .135 : .17, 3.4, { soft: .55, wet: .55 }); }); });
+    [last.c[0] - 7, last.c[0], last.c[2], last.c[1] + 7, last.c[0] + 8].forEach((k, i) => play.piano(last.t + i * .045, seat(hz(k), i ? 170 : 80, i ? 600 : 120), i ? .15 : .18, 6, { soft: .5, wet: .6 })); play.strings(last.t, deep(last.c[0]), .085, last.time, { bright: 4, rise: .2, wet: .3 }); last.c.forEach((k, i) => play.strings(last.t, seat(hz(k), 130, 330), .024, last.time, { bright: 2.4, rise: .35, wet: .8, pan: i * .5 - .5 }));
+  } },
   // Modern and electric, for reveals: a low pulse that breathes with the kick, and chords that open like a door.
   neon: { scale: MINOR, root: 220, chords: [0, 5, 2, 6], go({ play, drum, beat, bars, beats, each, last, hz }) {
     bars(b => { const open = 500 * 1.45 ** Math.min(5, b.n); b.v.forEach(k => play.saws(b.t, hz(k), .03, b.time, { open: [open, open * 1.5], echo: .08 })); play.sub(b.t, hz(b.c[0]) / 4, .2, b.time * .9, { drive: 1.2 });
@@ -155,7 +166,7 @@ const list = v => v == null ? [] : typeof v === 'string' ? [[v]] : v;
 const JOIN_SOUNDS = { whip: [['whoosh', .5, .7]], dive: [['whoosh', .5, .6]], doors: [['whoosh', .5, .45]], slices: [['whoosh', .55, .55]], tear: [['paper', .05, 1], ['paper', .45, .9]], page: [['paper', .3, 1]], ink: [['splash', .02, .4]], melt: [['wave', .45, .5]], leak: [['glow', .1, .5]], blocks: [['notch', .06, .5], ['notch', .2, .6], ['notch', .34, .7], ['thock', .5, .7]] };
 
 /** Who plays along with the picture in each style, when the tune says follow. Never anything high or hard. */
-const FOLLOW = { neon: 'pluck', pulse: 'mallet', house: 'keys', rush: 'pluck', drive: 'bow', cinema: 'bow', beat: 'keys', space: 'vibes', lofi: 'keys', calm: 'piano', folk: 'string', waltz: 'box', jazz: 'vibes', chip: 'pulse', mallet: 'mallet' };
+const FOLLOW = { neon: 'pluck', pulse: 'mallet', house: 'keys', rush: 'pluck', drive: 'bow', cinema: 'bow', beat: 'keys', space: 'vibes', lofi: 'keys', calm: 'piano', velvet: 'piano', folk: 'string', waltz: 'box', jazz: 'vibes', chip: 'pulse', mallet: 'mallet' };
 
 /** What each shot asks of the band, with the gaps filled in. */
 function read(shots, tune) {

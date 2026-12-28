@@ -35,6 +35,7 @@ film({ tune: { style: 'folk', bpm: 104, root: 208 } })
 | `space` | far voices and small bells | facts, numbers, wonder | 80 to 104 |
 | `lofi` | warm electric piano, a dusty record | explainers, tutorials | 72 to 88 |
 | `calm` | a felt piano in a quiet room | mood, wellness, homes | 66 to 84 |
+| `velvet` | a felt piano with room between its notes, over a warm chord that breathes. No drums, nothing high | night, glass, cars, homes, anything that should feel expensive and quiet | 70 to 84 |
 | `folk` | plucked strings, feet on wood | people, craft, seasons | 92 to 116 |
 | `waltz` | a small carousel, three beats to the bar | shops, sweets, charm | 130 to 180 |
 | `jazz` | a walking bass, brushes, vibraphone | dry humour, clever titles | 116 to 150 |
@@ -198,6 +199,8 @@ The engine knows when each thing on screen is there, because `go`, `spring` and 
 | `onbeat(n)` | The second in this shot of its nth beat. `.5` is between two |
 | `surge(q)` | Time that rushes on each beat and coasts between. For a camera, a road, a wheel: `draw(surge(q))`. `{ per: 2 }` is every second beat |
 | `freeze(q, [when])` | The picture stands still for three frames, then catches up. For the one hit of a film |
+
+**Words too.** A word in `say.rise` needs .32 seconds to climb, so give it `from: onbeat(2) - .32` and it stands there on beat 2. Put a soft note under it with the same `onbeat(2)`. Both films with `velvet` do this for every line.
 
 **A row on the half beats.** Cards, names, stops: `gap: onbeat(.5)`. Six things in three beats are heard as a phrase, and six things in a third of a second are one blur.
 
