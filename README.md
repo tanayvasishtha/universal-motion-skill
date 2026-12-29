@@ -34,6 +34,10 @@ Ask for one by name, or say what you need and it picks for you.
 
 ![Press](videos/press.webp)
 
+**[Permission](videos/permission.mp4)** is a [manifesto edit](skills/manifesto-edit-video/SKILL.md) in stone. Every refusal is as large as a building, and one word breaks. The letters, the desert, the sun and the falling stone, picture and sound, are all code.
+
+![Permission](videos/permission.webp)
+
 **[Faster](videos/faster.mp4)** is a [manifesto edit](skills/manifesto-edit-video/SKILL.md): one belief, said with machines and drums. In the drop, nobody wrote the cuts down. The kick drum turns the page.
 
 ![Faster](videos/faster.webp)

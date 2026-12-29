@@ -11,7 +11,7 @@ One style of Universal Motion: one belief, said with machines and drums. The eng
 
 1. Read `../universal-motion/SKILL.md`. Skip its step 1, since the style is chosen.
 2. Read `../universal-motion/references/manifesto.md`, the full guide to this style, and `../universal-motion/references/sound.md`.
-3. Read `../universal-motion/examples/faster/film.js`. Your film should be as rich as that one and look nothing like it.
+3. Read `../universal-motion/references/monument.md` and `../universal-motion/examples/permission/film.js` for words as large as buildings, or `../universal-motion/examples/faster/film.js` for black and white machines. Your film should be as rich as those and look nothing like them.
 4. `node ../universal-motion/engine/motion.mjs new my-film manifesto`, in the folder where the film should live, then follow steps 2 to 5 of the main guide: make it, score it, look hard, render, listen and check.
 
 Paths are from this skill's own folder.

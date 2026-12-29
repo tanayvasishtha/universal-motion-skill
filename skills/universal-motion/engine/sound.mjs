@@ -280,8 +280,8 @@ export function score({ cuts, shots, total, tune }, { only, notes, moves = [], d
 
   // What the film itself does: hits, and things on screen.
   shots.forEach((s, i) => { const t = start[i], rest = s.frames / FPS, m = asked[i], soft = STYLES[m.style].soft || m.style === 'chip', dry = STYLES[m.style].close, music = only !== 'effects' && m.style !== 'none' && !dry;
-    if (s.thump) note('hit', t, 1); if (s.thump && only !== 'effects' && !dry) { effect.hit(t, soft ? .3 : .7); if (music && i && !soft && asked[i - 1].energy) { effect.rise(t, .5); effect.swell(t, .8, 0, { f: chordAt(t).v.map(k => hzAt(k, i)), time: Math.min(1.6, stop[i - 1] - start[i - 1]) }); } }
-    if (music && !soft && i && m.energy >= 3 && (s.thump || asked[i - 1].energy < 3) && m.energy > asked[i - 1].energy) desk.aside(() => drum.crash(t, .07));
+    if (s.thump) note('hit', t, 1); if (s.thump && only !== 'effects' && !dry) { effect.hit(t, soft ? .3 : .7); if (music && i && !soft && tune.air !== false && asked[i - 1].energy) { effect.rise(t, .5); effect.swell(t, .8, 0, { f: chordAt(t).v.map(k => hzAt(k, i)), time: Math.min(1.6, stop[i - 1] - start[i - 1]) }); } }
+    if (music && !soft && tune.air !== false && i && m.energy >= 3 && (s.thump || asked[i - 1].energy < 3) && m.energy > asked[i - 1].energy) desk.aside(() => drum.crash(t, .07));
     for (const [name, late = 0, more = 1] of !s.sound ? [] : typeof s.sound === 'string' ? [[s.sound]] : s.sound) {
       const { gain = 1, time, note: asks, tone: near, gap = .1, octave = 0, ...rest2 } = typeof more === 'number' ? { gain: more } : more, when = t + late, c = chordAt(when), f = (asks != null ? [asks].flat() : near != null ? [near].flat().map(k => c.c[(k % 3 + 3) % 3] + scaleOf(i).length * Math.floor(k / 3)) : c.v).map(k => k == null ? null : hzAt(k, i) * 2 ** octave), left = Math.max(.1, rest - late);
       const tones = asks == null && near == null ? f.slice(0, 1) : f; note('sound', when, gain, f[0]); if (play[name]) tones.forEach((hz, k) => hz && note(name, when + k * gap, gain, hz)); else note(name, when, gain);

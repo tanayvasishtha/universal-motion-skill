@@ -1,11 +1,11 @@
 # The manifesto edit
 
-Founders, rockets, chips, a hard drop. Thousands of these are made every week and most are the same: famous faces, slow motion, a quote in capitals. The good ones hold a belief you could write on a wall, and the cut itself says it. See `examples/faster/film.js`: the world speeds up, so the shots get shorter.
+Founders, rockets, chips, a hard drop. Thousands of these are made every week and most are the same: famous faces, slow motion, a quote in capitals. The good ones hold a belief you could write on a wall, and the cut itself says it. Two that work and look nothing alike: `examples/faster/film.js`, where the world speeds up, so the shots get shorter, and `examples/permission/film.js`, where the belief is in the spelling and the words are as large as buildings.
 
 ## Find the belief, then make the edit prove it
 
 1. **One sentence somebody could argue with.** "Progress is speeding up." "The best engineers are leaving for hardware." "Nobody should wait nine years for a train line." Not "innovation matters".
-2. **Then ask how a film could be that sentence, and not only say it.** Speeding up: every shot is shorter than the last. Too much waiting: one shot that never ends while the years count up. Built by hand: every picture is assembled on screen. This is the whole idea, so stay here until you have it.
+2. **Then ask how a film could be that sentence, and not only say it.** Speeding up: every shot is shorter than the last. Too much waiting: one shot that never ends while the years count up. Built by hand: every picture is assembled on screen. Stop asking for permission: PER falls off the word and MISSION is left. This is the whole idea, so stay here until you have it.
 3. **Collect true things.** Dates, firsts, numbers, names of machines. Check each one and write down where it came from. Say "c." when a date is a guess. One wrong year is what the replies will be about.
 
 ## Order
@@ -20,7 +20,12 @@ Founders, rockets, chips, a hard drop. Thousands of these are made every week an
 | Landing | 2 s | Black. A dot, a heartbeat, one plain line |
 | Name | 4 s | A poster with light in it. The first and only colour of the film arrives here |
 
-## The look
+## Two looks
+
+**Colour and sun: the words are the place.** Stone letters as large as buildings, a new light on every cut, one small person. Bright, quick to make, and it needs no machines and no history. Everything about it is in `monument.md`. Its order: refusals (one a second), the endless row, the word that matters, silence, the word breaks, the drop, one person and the sun. **Start here if you are not sure.**
+
+**Black, white and machines.** For history, engineering and progress:
+
 
 - **Black, white and grain.** Five greys: `ramp: ['#050506', '#1b1b1e', '#66656a', '#c4c3c7', '#f6f5f2']`, `hard: 1`. It makes a painted wheel and a real rocket belong to the same film, and it makes the one colour at the end feel like sunrise.
 - **One thing in each picture**, big, against nothing. If it cannot be named in a quarter of a second at the size of a phone, it is too much.

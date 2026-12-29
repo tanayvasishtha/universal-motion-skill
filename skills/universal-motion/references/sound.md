@@ -46,7 +46,7 @@ film({ tune: { style: 'folk', bpm: 104, root: 208 } })
 | `found` | a beat played on those same real things, with a plucked bass under it | launches that need to move but not to sing, modern products, sport, food, craft | 96 to 124 |
 | `none` | effects only | when the pictures are enough | |
 
-`root` is the home note in Hz: lower is heavier. `mood: 'dark'` or `'bright'` changes the scale. `chords: [0, 5, 3, 4]` are steps of the scale, one for each bar. `room` is `dry`, `room`, `hall` or `sky`. Call `tempo()` with the same speed, so the cuts land on the beat.
+`root` is the home note in Hz: lower is heavier. `mood: 'dark'` or `'bright'` changes the scale. `chords: [0, 5, 3, 4]` are steps of the scale, one for each bar. `room` is `dry`, `room`, `hall` or `sky`. `air: false` leaves out the cymbals and the hiss that rises before a hit. Call `tempo()` with the same speed, so the cuts land on the beat.
 
 ### No music at all
 
@@ -101,6 +101,7 @@ shot('from above', beat(5, 6), draw, { music: { of: 'stone', far: .55, size: .35
 | `['book', t, { size, far, pitch, pan, long }]` | A recording of a real thing: `cards` `pages` `book` `blocks` `dice` `chips` `leather` `cloth` `steps` `lock` `tools` `toggle` `doors` `cup` `drops`. Each has several takes and never plays the same one twice in a row. `size` over .6 is a heavy one. `long: .08` cuts it short, for runs |
 | `['own', t, { file: 'my-door.mp3' }]` | Your own recording, from the film's folder. The best sound there is, because nobody else has it |
 | `['latch', t]` `['door', t]` `['wheels', t]` | Things made of several touches: a clasp, the door of a good car, two pairs of wheels over a joint in the road |
+| `['fall', t, { size, far, pan }]` | Something enormous comes down: weight, the ground that gives, then pieces that keep falling. Once or twice in a film. `of` as in `knock` |
 | `cast` | Who plays the cuts, the big moments, the first and the last. `'key'` is the mechanical keyboard, so keys and things can share a film |
 
 Five decisions, in this order:
