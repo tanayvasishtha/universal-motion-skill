@@ -2,7 +2,7 @@
 size('square'); tempo(104);
 const GROUND = 850, EVENING = beat(0, 5) / 30, HOME = beat(0, 10) / 30; // what happens when, in seconds of the film
 const DAY = { sky: '#bfe3ea', hill: '#7dbb74', sun: '#ffd84f' }, NIGHT = { sky: '#34406e', hill: '#2c5a55', sun: '#f3f0df' };
-const MUM = { hair: 'bun', wears: 'dress', coat: '#2e6fb5' }, KID = { age: 'child', hair: 'short', coat: '#ffb02e' };
+const MUM = { hair: 'bun', wears: 'dress', coat: '#2e6fb5' }, KID = { age: 'child', hair: 'curly', wears: 'dungarees', coat: '#ffb02e' };
 const land = ({ sky, hill, sun }) => bg(sky) + at(140, 370, paper.sheet(paper.round(72, 3, 20), sun)) + paper.sheet(paper.torn(x => GROUND - 40 - 34 * Math.sin(x / 210), 2), hill);
 
 /** The whole world at one second of the film. The evening slides across like a fresh sheet, and the house stays. */
@@ -10,9 +10,9 @@ const street = second => { const s = steps(second), over = go(s, EVENING, .5, ea
   return land(DAY) + (over ? mask(W * (1 - over), 0, W, H, land(NIGHT)) : '')
     + many(26, i => { const k = spring(s, EVENING + .6 + rnd(i) * .8); return k ? at(rnd(i + 5) * W, 40 + rnd(i + 40) * 420, paper.sheet(paper.round(6, i, 6), '#fff6cf', { lift: 3 }), { k }) : ''; })
     + at(950, GROUND, actor.tree({ season: 'autumn' })) + at(610, GROUND, actor.house({ lit }), { k: 1.75 })
-    + at(500, GROUND + 26, actor.person({ ...MUM, right: back ? .9 : gone < 1 ? .8 + .1 * Math.sin(s * 9) : 0 }), { k: .8 }) + at(735, GROUND + 26, actor.dog({ wag: back || gone < 1 ? 1 : 0 }), { k: .62 })
+    + at(500, GROUND + 26, actor.person({ ...MUM, look: back === 1 ? -.3 : -.7, mood: back ? 'happy' : 'smile', left: !back && gone < 1 ? 'wave' : back * .8, right: back * .8 }), { k: .8 }) + at(735, GROUND + 26, actor.dog({ look: -.6, wag: back || gone < 1 ? 1 : 0 }), { k: .62 })
     // The child leaves on the left in the morning, and comes back the same way.
-    + (gone < 1 ? at(mix(360, -90, gone), GROUND + 40, actor.person({ ...KID, walk: gone > 0 ? s : null, left: .8 }), { k: .8 }) : back ? at(mix(-90, 360, back), GROUND + 40, actor.person({ ...KID, walk: back < 1 ? s : null, right: back }), { k: .8 }) : ''); };
+    + (gone < 1 ? at(mix(360, -90, gone), GROUND + 40, actor.person({ ...KID, look: -1, mood: 'happy', walk: gone > 0 ? s * 1.5 : null }), { k: .8 }) : back ? at(mix(-90, 360, back), GROUND + 40, actor.person({ ...KID, look: back < 1 ? 1 : .3, mood: 'laugh', walk: back < 1 ? s * 1.6 : null, left: back * .9, right: back * .9 }), { k: .8 }) : ''); };
 const people = [545, GROUND - 120, 560, 300]; // where to look: middle, width, height
 const see = moves => q => camera(street, moves, { hero: people })(q) + paper.grain();
 

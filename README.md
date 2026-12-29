@@ -85,6 +85,7 @@ It is all made in code, so there is nothing to license:
 - **Sixteen bands and a mechanical keyboard**, from a hard drop and strings in a great hall to a jazz club, a music box and an old games machine
 - **Chords that change on the cut**, that climb, stop dead and drop with the picture
 - **Instruments that things on screen can play**, always in key, and forty effects
+- **81 recordings of real things**, from cards and books to locks and doors, in eight kits. They can follow the cuts, or play a beat. Yours work too
 - **A drummer who listens.** Hits lean and breathe, and every fourth bar ends with a turn
 - **Mixed and mastered for you**, wide in headphones and whole on a phone, at the loudness video sites play at, and kept easy on the ears
 - **Or your own song.** It finds the beat, so the cuts can land on it
@@ -126,7 +127,7 @@ Then it is measured. `sync` says how many moves are on a sound, and how many wou
 - **Any language.** Titles move word by word in Hindi, Arabic, Chinese, Japanese, Korean or Thai, with joined letters kept whole.
 - **It can be read.** Every line is timed in the finished film. If it leaves too soon, or lands on another line, your agent is told where.
 - **Many things at once.** A wall of screens becomes a ring, and one of them comes to you. A screenshot lies down in space and comes apart.
-- **A cast.** People of any age, a cat, a dog, trees, a house, a birthday cake, and a furnished room to stand in, ready to be cut from paper, lit like objects, or stuck down like stickers. Most agents draw people badly, so they do not have to.
+- **A cast.** People of any age with faces that blink, smile, talk and look around, who walk, wave and sit. A cat, a dog, trees, a house, a birthday cake, and a furnished room to stand in, ready to be cut from paper, lit like objects, or stuck down like stickers. Most agents draw people badly, so they do not have to.
 - **True sizes.** One move from the Earth to the Sun, or from a flat to a tower, with every size worked out from your numbers.
 - **A strict art director.** Every film is judged before you see it: flat endings, dull openings, slide show timing. Below 16 of 20, your agent has to go back and do better.
 - **An idea first.** The guide makes your agent find one only your product could own, then checks every shot against it.
@@ -162,7 +163,7 @@ A skill is a folder of plain text, and many agents read the same kind. The comma
 
 The films here were made with Claude Code. For the others we went by their documentation, or by the [installer's list](https://github.com/vercel-labs/skills/blob/main/docs/agents.md), and have not tried each one. If yours trips over something, open an issue and say which one.
 
-![People, a cat, a dog, a plant and a tree, cut from paper](videos/cast.webp)
+![People of all ages, a cat and a dog, cut from paper](videos/cast.webp)
 
 ## It does not need the biggest model
 
