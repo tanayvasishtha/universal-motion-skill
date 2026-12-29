@@ -5,7 +5,7 @@ description: "Makes music, sound effects and sound logos in code, on their own o
 
 # Music and sound
 
-A sound studio in code: twenty instruments, fourteen drums, forty effects, four rooms, a mix engineer and a pair of ears. It works on its own, and it shares one engine with the video skills. That engine is in the folder beside this one, `../universal-motion`. If it is not there, run `npx skills add tanayvasishtha/universal-motion-skill --skill universal-motion` first.
+A sound studio in code: twenty instruments, fourteen drums, forty effects, 81 recordings of real things, four rooms, a mix engineer and a pair of ears. It works on its own, and it shares one engine with the video skills. That engine is in the folder beside this one, `../universal-motion`. If it is not there, run `npx skills add tanayvasishtha/universal-motion-skill --skill universal-motion` first.
 
 `AUDIO` below stands for `node ../universal-motion/engine/audio.mjs`. Paths are from this skill's own folder.
 
@@ -32,14 +32,16 @@ You may take its speed, shape, weight and space. Never its notes, its hook or it
 
 When nobody can agree on the music, try none. One real thing from the screen, and silence around it, often says more.
 
+Is it a film without music? Take a kit of real things, `objects`, or let them play a beat, `found`. Then read "Taste: cast the sounds like actors" in `../universal-motion/references/sound.md`: every sound gets a material, a size and a distance.
+
 ## 3. Make three, far apart
 
 ```
 AUDIO new my-sound.mjs            a track to start from, with room for the three sources at the top
 AUDIO make my-sound.mjs           out/<name>.mp3, .wav and .png for every track in the file, and what to fix
 AUDIO make my-sound.mjs "one"     only that one
-AUDIO effect thock '{"big":1}'    one effect as a file
-AUDIO list                        every instrument, drum, effect and room
+AUDIO effect book '{"size":0.8}'  one effect as a file
+AUDIO list                        every instrument, drum, effect, real thing, kit and room
 ```
 
 Read `../universal-motion/engine/track.mjs` first. It is short. Then write three tracks in one file: one full, one simple, one strange.
@@ -60,5 +62,7 @@ Then send the files, say what each one is in one line, say that you cannot hear 
 ## 5. Change the right thing
 
 The table at the end of `steal.md` says what "boring", "cheap", "childish" and "like air" usually mean. If they say *almost*, keep the kind and work on weight and timing. If they say *no* twice, change the kind.
+
+**Do not repeat yourself.** The keyboard is one sound among many. Never give two films in a row the same kit, and never let one sound do more than about two thirds of a film.
 
 Everything it makes is theirs to use, sell and change. There is nothing to license.

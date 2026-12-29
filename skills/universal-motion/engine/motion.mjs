@@ -13,7 +13,7 @@ import { PER, WIDE, judge, glance } from './eye.mjs';
 import { reading } from './read.mjs';
 import { ask, report, tidy } from './brand.mjs';
 
-const ENGINE = path.dirname(fileURLToPath(import.meta.url)), FPS = 30, PARTS = ['index.html', 'kit.js', 'moves.js', 'joins.js', 'look.js', 'sights.js', 'handmade.js', 'matter.js', 'stage.js', 'cast.js', 'clash.js', 'city.js', 'lamplit.js', 'direct.js', 'actors.js', 'play.js', 'notes.js'];
+const DRY = ['typed', 'objects', 'found'], ENGINE = path.dirname(fileURLToPath(import.meta.url)), FPS = 30, PARTS = ['index.html', 'kit.js', 'moves.js', 'joins.js', 'look.js', 'sights.js', 'handmade.js', 'matter.js', 'stage.js', 'cast.js', 'clash.js', 'city.js', 'lamplit.js', 'direct.js', 'actors.js', 'play.js', 'notes.js'];
 const [command, folder, ...rest] = process.argv.slice(2);
 const stop = message => { console.error(message); process.exit(1); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -90,13 +90,20 @@ async function draw(films, times, order, write) {
 function level(wav, want = -14) { const heard = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', wav, '-af', 'ebur128', '-f', 'null', '-']), loud = +(String(heard.stderr).match(/I:\s+(-?[\d.]+) LUFS/g)?.at(-1)?.match(/-?[\d.]+/)[0] ?? -70); if (loud < -50) return wav; const next = wav.replace(/\.wav$/, '-level.wav'); ffmpeg(['-i', wav, '-af', `volume=${(want - loud).toFixed(2)}dB,alimiter=limit=.79:attack=3:release=60:level=disabled`, '-ar', '48000', next]); return next; }
 /** The soundtrack: a song of theirs, or music made in code. Effects on the shots are laid over either. */
 function soundtrack(info, dir, out) {
-  const notes = [], wav = level(mix(info, dir, out, notes), !info.music && info.tune?.style === 'typed' ? -17 : -14), x = mono(wav, 16000), own = !!info.music;
+  const notes = [], wav = level(mix(info, dir, out, notes), !info.music && DRY.includes(info.tune?.style) ? -17 : -14), x = mono(wav, 16000), own = !!info.music;
+  if (!own) { const same = oneSound(notes); if (same) console.log(same); }
   writeFileSync(path.join(out, 'heard.js'), `window.HEARD_SONG = 'out/${path.basename(wav)}';\nwindow.HEARD_BEFORE = ${JSON.stringify(hear(x, 16000, own ? null : notes))};\n`); return wav;
 }
 const mono = (file, rate) => { const raw = ffmpeg(['-i', file, '-vn', '-ac', '1', '-ar', String(rate), '-f', 's16le', '-']); return Float32Array.from({ length: raw.length >> 1 }, (_, i) => raw.readInt16LE(i * 2) / 32768); };
+/** One sound doing all the work is a metronome, however good it is. Counts the touches, not the music, and says so when most of them are the same. */
+function oneSound(notes) {
+  const count = {}, skip = new Set(['chord', 'sound', 'hit', 'tune', 'follow', 'knock', 'typing', ...names.instruments]); for (const [name] of notes) if (!skip.has(name)) count[name] = (count[name] ?? 0) + 1;
+  const all = Object.values(count).reduce((a, b) => a + b, 0), [most, n] = Object.entries(count).sort((a, b) => b[1] - a[1])[0] ?? []; if (all < 8 || n / all < .7) return '';
+  return `LOOK ${n} of the ${all} sounds in this film are the same one: ${most}. That tires people quickly.\n     Give other things in the picture their own sound, or take a kit: tune: { style: 'objects', kit: '${most === 'thock' ? 'workshop' : 'library'}' }. Kits: ${names.kits.join(', ')}. Leave it only if the film is about that one thing.`;
+}
 function mix(info, dir, out, notes) {
-  const length = info.total / FPS, own = info.music && (typeof info.music === 'string' ? { file: info.music } : info.music), wav = path.join(out, 'tune.wav'); if (!own) { writeFileSync(wav, score(info, { notes, moves: info.tune?.follow ? dry(dir, parts(), { watch: true }).moves : [] })); return wav; }
-  const song = path.resolve(dir, own.file), over = path.join(out, 'effects.wav'), some = info.shots.some(s => s.sound), end = `afade=t=out:st=${Math.max(0, length - .8)}:d=0.8`; if (!existsSync(song)) stop(`${own.file} is not in the film folder.`); if (some) writeFileSync(over, score(info, { only: 'effects' }));
+  const length = info.total / FPS, own = info.music && (typeof info.music === 'string' ? { file: info.music } : info.music), wav = path.join(out, 'tune.wav'); if (!own) { writeFileSync(wav, score(info, { notes, dir, moves: info.tune?.follow ? dry(dir, parts(), { watch: true }).moves : [] })); return wav; }
+  const song = path.resolve(dir, own.file), over = path.join(out, 'effects.wav'), some = info.shots.some(s => s.sound), end = `afade=t=out:st=${Math.max(0, length - .8)}:d=0.8`; if (!existsSync(song)) stop(`${own.file} is not in the film folder.`); if (some) writeFileSync(over, score(info, { only: 'effects', dir }));
   ffmpeg(['-ss', String(own.from ?? 0), '-i', song, ...(some ? ['-i', over] : []), '-filter_complex', some ? `[0:a]aresample=48000,apad[a];[1:a]volume=${own.effects ?? .6}[b];[a][b]amix=2:duration=first:normalize=0,alimiter=limit=.95,${end}[o]` : `[0:a]aresample=48000,apad,${end}[o]`, '-map', '[o]', '-t', String(length), '-ac', '2', wav]); return wav;
 }
 
@@ -187,7 +194,7 @@ const commands = {
   sounds: () => {
     const dir = path.resolve(folder ?? stop('Name a folder for the sounds.')), speed = { cinema: 84, pulse: 118, beat: 92, space: 90, chip: 140, folk: 104, lofi: 78, calm: 76, neon: 116, rush: 150, house: 120, waltz: 150, jazz: 132 }; mkdirSync(dir, { recursive: true });
     for (const style of names.styles.filter(s => s !== 'none')) { const bpm = speed[style] ?? 120, bar = Math.round((style === 'waltz' ? 3 : 4) * 60 / bpm * FPS), cuts = [0, bar, bar * 2, bar * 4], total = bar * 4 + 90; writeFileSync(path.join(dir, `music-${style}.wav`), score({ cuts, total, tune: { style, bpm }, shots: cuts.map((c, i) => ({ name: '', frames: (cuts[i + 1] ?? total) - c, music: [1, 2, 3, 3][i], thump: i > 1 })) })); }
-    for (const sound of names.effects) writeFileSync(path.join(dir, `effect-${sound}.wav`), score({ cuts: [0, 45, 135], total: 150, tune: { style: 'none' }, shots: [{ frames: 45 }, { frames: 90, sound }, { frames: 15 }] })); console.log(`Music: ${names.styles.join(', ')}\nEffects: ${names.effects.join(', ')}\nListen in ${dir}`);
+    for (const sound of names.effects.filter(e => e !== 'own')) writeFileSync(path.join(dir, `effect-${sound}.wav`), score({ cuts: [0, 45, 135], total: 150, tune: { style: 'none' }, shots: [{ frames: 45 }, { frames: 90, sound }, { frames: 15 }] })); console.log(`Music: ${names.styles.join(', ')}\nEffects: ${names.effects.join(', ')}\nListen in ${dir}`);
   },
   // You cannot hear, so look: the film, its loudness and its pitches in one picture, with a line on every cut. Then a table of how the sound follows the shots.
   listen: () => {
@@ -200,15 +207,15 @@ const commands = {
     shots.forEach((s, i) => console.log(`${String(i + 1).padStart(2)}  ${(cuts[i] / FPS).toFixed(1).padStart(4)}s  ${'#'.repeat(Math.max(1, Math.round((all[i].level - top + 24) / 1.2))).padEnd(21)} ${all[i].level.toFixed(0)} dB  ${s.name}${s.thump ? ' (big moment)' : ''}${s.sound ? `: ${[...new Set([s.sound].flat(Array.isArray(s.sound) ? 1 : 0).map(v => Array.isArray(v) ? v[0] : v))].filter(v => typeof v === 'string').join(', ')}` : ''}`));
     say(top - quiet >= 4 || shots.length < 3, `From the quietest shot to the loudest is ${(top - quiet).toFixed(0)} dB${top - quiet < 4 ? '. It never breathes: give a shot { music: 1 }, or hold everything back before the big moment' : ''}.`);
     shots.forEach((s, i) => { if (s.thump && i && i < shots.length - 1 && (s.music?.energy ?? s.music) !== 0 && all[i].first < all[i].before + 1) say(false, `"${s.name}" is a big moment, but it starts no louder than what came before it. Make the shot before it quieter.`); if (all[i].level < -45) say(false, `"${s.name}" is almost silent. Fine if you meant it.`); });
-    shots.forEach((s, i) => { const v = sharp(x, rate, cuts[i] / FPS * rate, (cuts[i] + s.frames) / FPS * rate); if (tune?.style !== 'typed' && v > -11 && all[i].level > -30) say(false, `"${s.name}" is sharp on the ears (${v.toFixed(0)} dB around 3 kHz, and -11 is plenty). Use fewer bells, ticks and claps, play it an octave lower, or give it a muffle of 5000.`); });
-    if (!shots.some(s => s.sound) && tune?.style !== 'typed') say(false, 'Nothing on screen makes a sound.'); console.log(`Look at ${png}: the film above, how loud it is, then every pitch from low to high. White lines are the cuts.`);
+    shots.forEach((s, i) => { const v = sharp(x, rate, cuts[i] / FPS * rate, (cuts[i] + s.frames) / FPS * rate); if (!DRY.includes(tune?.style) && v > -11 && all[i].level > -30) say(false, `"${s.name}" is sharp on the ears (${v.toFixed(0)} dB around 3 kHz, and -11 is plenty). Use fewer bells, ticks and claps, play it an octave lower, or give it a muffle of 5000.`); });
+    if (!shots.some(s => s.sound) && !DRY.includes(tune?.style)) say(false, 'Nothing on screen makes a sound.'); console.log(`Look at ${png}: the film above, how loud it is, then every pitch from low to high. White lines are the cuts.`);
   },
   // Whether the picture moves with the sound. First from the film's own clock, which needs no render: every move, against every note. Then, in a finished film, every jump in the picture against what is really heard.
   sync: () => {
     const dir = path.resolve(folder ?? stop('Name the film folder.')), out = path.join(dir, 'out'), { bad, moves, film: F } = dry(dir, parts(), { watch: true }); if (bad.length) stop(`${bad.join('\n')}\nMake it run first: motion.mjs dry ${folder}`);
     const cuts = []; let total = 0; for (const s of F.shots) { cuts.push(total); total += s.frames; } const name = (i, t) => `"${F.shots[i].name}" at q = ${Math.max(0, t - cuts[i] / FPS).toFixed(2)}`, notes = [];
     if (F.music) { const file = path.join(out, 'heard.js'); if (existsSync(file)) for (const [k, hits] of Object.entries(JSON.parse(readFileSync(file, 'utf8').match(/^window\.HEARD_BEFORE = (.*);$/m)[1]).hits)) hits.forEach(h => notes.push([h[0], k])); }
-    else score({ cuts, total, tune: F.tune ?? {}, shots: F.shots.map(s => ({ ...s, join: s.enter && { name: s.enter, frames: s.enterFrames ?? 14, sound: s.enterSound } })) }, { moves: F.tune?.follow ? moves : [], notes: { length: 0, push: n => { if (!['chord', 'sound', 'pad', 'strings', 'choir', 'saws'].includes(n[0])) notes.push([n[1], n[0]]); }, splice() {}, filter: () => [], [Symbol.iterator]: function* () {} } });
+    else score({ cuts, total, tune: F.tune ?? {}, shots: F.shots.map(s => ({ ...s, join: s.enter && { name: s.enter, frames: s.enterFrames ?? 14, sound: s.enterSound } })) }, { dir, moves: F.tune?.follow ? moves : [], notes: { length: 0, push: n => { if (!['chord', 'sound', 'pad', 'strings', 'choir', 'saws'].includes(n[0])) notes.push([n[1], n[0]]); }, splice() {}, filter: () => [], [Symbol.iterator]: function* () {} } });
     const { list, share, luck } = timing(moves, notes, total / FPS), pc = v => `${Math.round(v * 100)}%`;
     if (list.length && notes.length) { console.log(`${list.length} moves in the film. ${pc(share)} set off or arrive on a sound. By luck it would be ${pc(luck)}.`);
       if (list.length > 5 && share < luck + .1 && luck < .85) console.log('LOOK The picture and the sound live next to each other. Take the three moves people look at most and let them arrive on a beat: arrive(q, onbeat(2)) in place of spring(q, 1). For the rest let the band follow the picture: tune: { follow: 1 }.');

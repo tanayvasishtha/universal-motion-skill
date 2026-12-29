@@ -10,6 +10,22 @@ export const rooms = Object.keys(ROOMS);
 /** The parts of a mechanical keyboard that ring, as [Hz, loudness, how fast it dies]: the case, the plate and the caps. They are fixed, so every key belongs to the same board. */
 const BOARD = (() => { let n = 21; const at = (a, b) => a + (b - a) * ((n = n * 16807 % 2147483647) / 2147483647), part = (lo, hi, many, slow, fast) => Array.from({ length: many }, () => { const p = at(0, 1); return [lo * (hi / lo) ** p, at(.35, 1), slow + (fast - slow) * p]; }); for (let k = 0; k < 9; k++) at(0, 1); return { case: part(230, 560, 12, 66, 95), plate: part(520, 1900, 26, 105, 190), caps: part(1900, 5200, 30, 260, 560) }; })();
 
+/**
+ * What things are made of. A knock has an edge (the first thousandth of a second), a body (the parts that ring) and a way of dying. from and to are the lowest and highest part that rings, in Hz, slow and fast how quickly those two die,
+ * edge the pitch of the first contact and grit how much of it there is. High parts always die first, as they do in the world, and nothing rings long enough to be a note.
+ */
+const MATTER = (() => { let n = 77; const next = () => (n = n * 16807 % 2147483647) / 2147483647; for (let k = 0; k < 9; k++) next(); const make = (from, to, many, slow, fast, edge, grit, tilt) => ({ edge, grit, parts: Array.from({ length: many }, (_, k) => { const p = (k + .15 + .7 * next()) / many; return [from * (to / from) ** p, (.45 + .55 * next()) * (1 - p) ** (tilt * .7), slow * (fast / slow) ** p]; }) });
+  return { wood: make(210, 2700, 18, 46, 300, 1900, .10, .7), stone: make(430, 3900, 22, 95, 330, 3000, .13, .45), card: make(260, 3400, 34, 170, 420, 2300, .34, .5), leather: make(150, 1050, 20, 62, 210, 800, .20, .8), metal: make(340, 4300, 26, 58, 210, 3400, .09, .55), glass: make(620, 3300, 14, 70, 190, 3600, .05, .5) }; })();
+export const matter = Object.keys(MATTER);
+
+/**
+ * Real things, recorded: 81 takes of 15 things in real.ogg, all of them CC0 (sounds/real.md says from whom). real.json has the takes of each as [first sample, length, where the hit is, 1 if it is a heavy one].
+ * Who opens the files is not decided here. sound.mjs does it in Node. A page can do it too: realFrom(() => ({ samples, takes })).
+ */
+export const REAL = ['cards', 'pages', 'book', 'blocks', 'dice', 'chips', 'leather', 'cloth', 'steps', 'lock', 'tools', 'toggle', 'doors', 'cup', 'drops'];
+let shelf = null, open = () => { throw new Error('The recordings are not loaded. Call realFrom first.'); }, openOwn = open;
+export const realFrom = (all, own) => { shelf = null; open = all; if (own) openOwn = own; };
+
 /** A studio with everything set up. room is one of the rooms, beat is in seconds, and low is the note that kicks and hits are tuned to. */
 export function studio(length, { room = 'hall', beat = .5, low = 48 } = {}) {
   const size = Math.ceil(length * RATE), bus = () => [new Float32Array(size), new Float32Array(size)];
@@ -34,6 +50,13 @@ export function studio(length, { room = 'hall', beat = .5, low = 48 } = {}) {
   const dull = hz => { let a = 0, b = 0, k = 1, n = 0; return (x, s) => { if (n++ % 16 === 0) k = 1 - Math.exp(-TAU * value(hz, s) / RATE); a += k * (x - a); b += k * (a - b); return b; }; };
   /** A sawtooth with its corners rounded, so high notes stay clean. */
   const saw = f => { let p = luck(); return (k = 1) => { const d = f * k / RATE; p += d; if (p >= 1) p--; const x = p < d ? p / d : p > 1 - d ? (p - 1) / d : 0; return 2 * p - 1 - (p < d ? 2 * x - x * x - 1 : p > 1 - d ? x * x + 2 * x + 1 : 0); }; };
+  /** Plays one recorded take, so that its hit is on t. A softer touch is also duller, as it is in the world, and so is one that is far away. size 1 is heavy and slow, 0 is small and quick. long cuts it short, in seconds. */
+  const tape = (x, [from, count, hit], t, g, { size: big = .4, far: away = 0, pitch = 1, pan = 0, long = 9 } = {}) => {
+    const speed = pitch * 2 ** ((.4 - big) * .3) * (1 + noise() * .025), time = Math.min(count / RATE / speed, long + hit / RATE / speed), top = dull(15000 * (.3 + .7 * Math.min(1, g)) * (1 - .8 * clamp(away))), at = i => i < count && i >= 0 ? x[from + i] : 0;
+    voice(effects, t - hit / RATE / speed, time, s => { const p = s * RATE * speed, i = Math.floor(p), k = p - i, a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2); return top(b + .5 * k * (c - a + k * (2 * a - 5 * b + 4 * c - d + k * (3 * (b - c) + d - a))), s) * Math.min(1, (time - s) / .012); }, { gain: .62 * g * (1 - .5 * away), pan, wet: .05 + .4 * away });
+  };
+  /** A thing with several takes. The last one is never played twice, and a heavy touch gets a heavy take. */
+  const lately = {}, thing = name => (t, g, _, { take, ...more } = {}) => { shelf ??= open(); const all = shelf.takes[name], heavy = all.filter(v => v[3]), light = all.filter(v => !v[3]), some = (more.size ?? .4) > .6 ? heavy.length ? heavy : light : light.length ? light : heavy, free = some.length > 1 ? some.filter(v => v !== lately[name]) : some; tape(shelf.samples, lately[name] = take == null ? free[Math.floor(luck() * free.length) % free.length] : all[take % all.length], t, g, more); };
   const env = (s, rise, fall) => Math.min(1, s / rise) * Math.exp(-s * fall);
   const held = (s, time, rise, fall = .4) => Math.sin(Math.PI / 2 * Math.min(1, s / rise)) ** 2 * Math.min(1, (time - s) / Math.min(fall, time / 3));
   const player = () => { const speed = 4.7 + luck() * 1.3, from = luck() * TAU; return (s, deep) => 1 + deep * Math.min(1, s / .7) * Math.sin(TAU * speed * s + from); };
@@ -141,6 +164,22 @@ export function studio(length, { room = 'hall', beat = .5, low = 48 } = {}) {
       if (big) { knock(t + .007, .06, [['plate', .058 * big, tone * 1.13]], pan + .25); knock(t + .0125, .06, [['plate', .046 * big, tone * 1.07]], pan - .25); }
       if (up) knock(t + up + .03 * big + noise() * .008, .05, [['plate', .029, 1.2 * pitch], ['caps', crisp ? .026 : .015, 1.15 * pitch]], pan + .05);
     },
+    // Something touches something. of is what it is made of, size 0 (a coin) to 1 (a table), hard 0 (a fingertip) to 1 (a nail), far 0 (in your hand) to 1 (across the street): duller, softer, and more of the room.
+    knock: (t, g, _, { of = 'wood', size: big = .4, hard = .6, far: away = 0, pitch = 1, pan = 0 } = {}) => {
+      const m = MATTER[of]; if (!m) throw new Error(`No material called '${of}'. Use one of: ${matter.join(', ')}`);
+      const tone = pitch * 1.42 * .5 ** (clamp(big) * 1.05), top = (1900 + 8200 * hard) * (1 - .72 * clamp(away)) * (.8 + .3 * Math.min(1, g)), long = .1 + .16 * big, slack = .95 - .5 * big, open = 1 / (.00012 + .0011 * (1 - hard) + .0012 * away);
+      // Every touch finds another spot, so the parts are never equally loud twice.
+      const all = m.parts.map(([hz, a, fall]) => { const f = hz * tone * (1 + noise() * .006), w = TAU * f / RATE, d = fall * slack, keep = Math.exp(-d / RATE), from = noise() * .4, v = a * (.72 + .56 * luck()) * Math.exp(-((f / top) ** 2)); return [2 * keep * Math.cos(w), keep * keep, v * Math.sin(from), v * Math.sin(from - w) / keep]; }), power = Math.sqrt(all.length), edge = air(Math.min(top, m.edge * (1.25 - .4 * big)), 1, .8);
+      voice(effects, t, long, s => { let v = edge(s) * m.grit * 2.6 * (1 - .6 * away) * Math.exp(-s * (of === 'card' ? 150 : 420)); for (const q of all) { const x = q[2]; v += x / power * 1.5; q[2] = q[0] * x - q[1] * q[3]; q[3] = x; } return v * (1 - Math.exp(-s * open)); }, { gain: .5 * g * (1 - .5 * away), pan, wet: .07 + .4 * away });
+    },
+    // A recording of their own: { file: 'my-door.mp3' }, from the film's folder. It starts at its first sound and is as loud as the rest.
+    own: (t, g, _, { file, ...more } = {}) => { if (!file) throw new Error("The effect own needs a file: ['own', 0, { file: 'my-door.mp3' }]."); const x = openOwn(file); tape(x, [0, x.length, 0], t, g, more); },
+    // Two parts that catch: a lighter, a clasp, a seat belt. The small one gives, the large one closes, and it settles.
+    latch: (t, g, _, { size: big = .35, far: away = 0, pitch = 1, pan = 0 } = {}) => { const part = (late, gain, more) => effect.knock(t + late, g * gain, 0, { far: away, pan, pitch, ...more }); part(-.031 - .012 * big, .3, { of: 'metal', size: big * .4, hard: .8 }); part(0, .85, { of: 'metal', size: big, hard: .62 }); part(.003, .6, { of: 'wood', size: big + .15, hard: .4 }); part(.017 + .008 * big, .24, { of: 'metal', size: big * .6, hard: .7, pan: pan + .15 }); },
+    // The door of a very good car: air first, then weight, then the lock, and nothing after it.
+    door: (t, g, _, { far: away = 0, pitch = 1, pan = 0 } = {}) => { const part = (late, gain, more) => effect.knock(t + late, g * gain, 0, { far: away, pan, pitch, ...more }); part(-.02, .22, { of: 'card', size: .9, hard: .1 }); part(0, 1.35, { of: 'leather', size: .72, hard: .5 }); part(.002, .8, { of: 'wood', size: .95, hard: .35 }); part(.013, .42, { of: 'metal', size: .7, hard: .55, pan: pan - .12 }); part(.034, .2, { of: 'metal', size: .35, hard: .5, pan: pan + .15 }); },
+    // Wheels over a joint in the road: the front pair, then the back pair.
+    wheels: (t, g, _, { far: away = 0, gap = .085, pan = 0 } = {}) => [0, gap].forEach((d, k) => effect.knock(t + d, g * (k ? .8 : 1), 0, { of: 'leather', size: .45, hard: .35, far: away, pan: pan + (k ? .12 : -.12), pitch: k ? .94 : 1 })),
     // One tooth of a dial.
     notch: (t, g) => { const n = air(1300, 1, .3); voice(effects, t, .06, s => n(s) * Math.exp(-s * 190) + .35 * Math.sin(TAU * 310 * s) * Math.exp(-s * 90), { gain: .6 * g, wet: .12, pan: .12 }); },
     typing: (t, g, time) => { for (let s = 0; s < time - .15; s += .075 + luck() * .07) { const n = air(1700 + luck() * 1500, 1, .4); voice(effects, t + s, .035, x => n(x) * Math.exp(-x * 230), { gain: (.3 + luck() * .25) * g, pan: noise() * .25, wet: .05 }); } },
@@ -204,10 +243,11 @@ export function studio(length, { room = 'hall', beat = .5, low = 48 } = {}) {
     // Rumble below 28 Hz only eats headroom. Then every film ends up about as loud as the next.
     for (const o of out) { let a = 0; for (let i = 0; i < size; i++) { a += .0037 * (o[i] - a); o[i] -= a; } }
     // A close microphone: for sound made of short knocks. Its balance is left alone, quiet knocks come forward, and the peaks are held. Mastering made for a band would pump the bass up under it.
+    // 'wide' keeps a light touch light and a heavy one heavy.
     if (close) { for (const o of out) { const a = filter(150, 2, 1.4), b = filter(150, 2, 1.4), top = dull(12000); for (let i = 0; i < size; i++) o[i] = top(b(a(o[i]))); }
       const long = Math.round(.004 * RATE), env = new Float32Array(size); let e = 0, top = 1e-6; const next = new Float32Array(Math.ceil(size / long) + 2); for (let i = 0; i < size; i++) { const v = Math.max(Math.abs(out[0][i]), Math.abs(out[1][i])), k = i / long | 0; if (v > next[k]) next[k] = v; if (v > top) top = v; }
-      for (let i = 0; i < size; i++) { const k = i / long | 0, goal = Math.max(next[k], next[k + 1], k ? next[k - 1] : 0) / top; e += .05 * (goal - e); env[i] = Math.max(e, .02) ** -.36; }
-      let most = 1e-6; for (const o of out) for (let i = 0; i < size; i++) { o[i] *= env[i]; most = Math.max(most, Math.abs(o[i])); } for (const o of out) for (let i = 0; i < size; i++) o[i] = .84 * Math.tanh(o[i] * 3.9 / most) * Math.min(1, (size - i) / (.3 * RATE)); return out; }
+      for (let i = 0; i < size; i++) { const k = i / long | 0, goal = Math.max(next[k], next[k + 1], k ? next[k - 1] : 0) / top; e += .05 * (goal - e); env[i] = Math.max(e, .02) ** (close === 'wide' ? -.16 : -.36); }
+      let most = 1e-6; for (const o of out) for (let i = 0; i < size; i++) { o[i] *= env[i]; most = Math.max(most, Math.abs(o[i])); } for (const o of out) for (let i = 0; i < size; i++) o[i] = .84 * Math.tanh(o[i] * (close === 'wide' ? 2.5 : 3.9) / most) * Math.min(1, (size - i) / (.3 * RATE)); return out; }
     // Mastering. Four bands are weighed and nudged towards the balance of a finished record, so it also works on a phone. warm keeps soft music soft.
     const [k0, k1, k2] = [170, 750, 2800].map(hz => 1 - Math.exp(-TAU * hz / RATE)), power = [0, 0, 0, 0], eq = [1, 1, 1, 1];
     const bands = write => { for (const o of out) { let a = 0, b = 0, c = 0; for (let i = 0; i < size; i++) { let x = o[i]; a += k0 * (x - a); x -= a; b += k1 * (x - b); x -= b; c += k2 * (x - c); x -= c; if (write) o[i] = a * eq[0] + b * eq[1] + c * eq[2] + x * eq[3]; else { power[0] += a * a; power[1] += b * b; power[2] += c * c; power[3] += x * x; } } } };
@@ -225,5 +265,6 @@ export function studio(length, { room = 'hall', beat = .5, low = 48 } = {}) {
   };
   /** Sends the instruments to the effects, for things on screen that play a note. They are heard even when the music is silent. */
   const aside = work => { band = kit = effects; work(); band = music; kit = drums; };
+  for (const name of REAL) effect[name] = thing(name);
   return { play, drum, effect, mix, aside, noise, luck };
 }

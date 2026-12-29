@@ -55,4 +55,4 @@ ui.demo = (file, steps, { ground = q => bg('#e9e6f2'), w = W * .8, r = 22, y = H
   };
 };
 /** The clicks of ui.demo, each on its own frame and a little different from the last. */
-ui.presses = (steps, { with: name = 'thock', gain = .8 } = {}) => steps.filter(([, s]) => s.press).map(([t], i) => [name, t, { gain, ...(name === 'thock' ? { pitch: [1, 1.05, .97, 1.02][i % 4], big: 0 } : {}) }]);
+ui.presses = (steps, { with: name = 'toggle', gain = .8 } = {}) => steps.filter(([, s]) => s.press).map(([t], i) => [name, t, { gain, ...(name === 'thock' ? { pitch: [1, 1.05, .97, 1.02][i % 4], big: 0 } : {}) }]);

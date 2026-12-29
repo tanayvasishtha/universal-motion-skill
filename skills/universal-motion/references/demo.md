@@ -48,4 +48,4 @@ shot('the job', 160, ui.demo('before.png', STEPS, { ground: air('haze', [...]) }
 | 12 to 15 s | The result breaks out of the window |
 | last 3 s | The name in the same light, what it does, the address |
 
-**Sound:** quiet and dry. `ui.presses` puts one key on each press, and one warm note answers when the result arrives. `lofi`, `space`, or no music at all with `typed`. Nothing whooshes when the camera moves.
+**Sound:** quiet and dry. `ui.presses` puts a small real switch on each press, and one warm note answers when the result arrives. `lofi`, `space`, or no music at all with `objects` and the kit `controls`. `typed` only when people type. Nothing whooshes when the camera moves.
