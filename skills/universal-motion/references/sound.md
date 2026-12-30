@@ -69,16 +69,47 @@ tune: { style: 'found', kit: 'table', bpm: 112 }                  // the same th
 | `table` | wood blocks, dice, chips | food, family, calm products |
 | `controls` | switches, locks, a door | apps, settings, machines, cameras |
 | `water` | drops, wood, a cup | drinks, baths, weather, care |
+| `garage` | a ratchet, hammers, a catch, a heavy crate | builders, cars, developers, anything fixed or shipped |
+| `desk` | a packet opened, a drawer, switches, a book, a watch | offices, files, planning, writing |
+| `pocket` | coins, keys, leather, a lock | money, travel, phones, everyday things |
+| `dealer` | cards, chips, coins, a shuffle | choices, offers, games |
+| `dice` | dice that rattle and land, wood, a crate | luck, risk, startups, games |
+| `driver` | a seat belt, leather, a catch, car doors | cars, delivery, travel |
+| `watchmaker` | a watch, a small ratchet, switches | time, detail, craft, settings |
+| `kitchen` | glasses, a cup, wood, a drawer | food, homes, mornings |
+| `quarry` | pebbles, twigs, steps, hammers | outdoors, sport, ideas with weight |
 
-`cast` changes who plays what: `{ kit: 'library', cast: { big: 'blocks' } }`. `word` is the name: it is said at the end with one touch for each syllable, `from` seconds into the last shot. `say: 'letters'` sets it down letter by letter, for a name that is typed on screen.
+`cast` changes who plays what: `{ kit: 'library', cast: { big: 'blocks' } }`. `word` is the name: it is set down letter by letter, `from` seconds into the last shot. `say: 'syllables'` says it instead, one touch for each syllable.
+
+**Choose by ear, not by name.** `motion.mjs takes my-film` puts five soundtracks under the same picture, in `out/takes`: its own kit, its own kit with other hands, and the kits that differ most from it. `takes my-film 8` makes eight. Give them to the person, let them pick, and write down what it says: `kit: 'desk'`, or `take: 2`. Nothing is rendered again, so it is quick. **Do this whenever somebody says the sound is boring, or cannot say what they want.**
 
 **What the engine already does for you, so leave it room:**
 
-- **It is one phrase.** A cut that is held is stronger than a quick one, and no two beside each other are equal.
-- **One moment is the biggest,** and it comes out of silence. The engine takes the shot with `climax: true`, else one with energy 4, else the last `thump` before the end. The cut in front of it stays silent if it is short. Smaller big moments are run into, in the rhythm of the name.
-- **Large things have weight.** The edge, then the body a hair behind it, then two small touches as it settles.
-- **They are in tune.** Wood, glass, switches and drops ring at a note. Each is moved by less than two semitones, to one that fits the film's `root`. `tuned: false` on a sound leaves it as it was recorded.
+- **No cut is only hit.** Between plain touches comes one that is played another way, and never the same way twice in a row. `ways: false` keeps every touch plain.
+
+| way | what happens | needs |
+|---|---|---|
+| pair | out and back, like a switch | a shot over a third of a second |
+| stack | two things at once, one a hair behind the other | nothing |
+| run | three small ones hurry into the cut | half a second in front of it |
+| slide | it is pulled into place and stops on the cut | .6 seconds in front of it |
+| flow | cards are shuffled, or dice rattle, and land on the cut | .8 seconds, and a kit that has it |
+
+- **One moment is the biggest,** with a second, lower body behind it. The engine takes the shot with `climax: true`, else one with energy 4, else the last `thump` before the end. Big moments are run into by three light touches.
 - **It does not bite.** What sticks out around 3 kHz is turned down.
+- **Another film, another table.** The kit and the hands come from the name in `word`, so two films do not sound alike, and one film always sounds the same.
+
+`feel: 'phrase'` is for quiet, slow, spoken films. It is softer, no two touches are equal, the cut in front of the biggest moment is left silent, large things settle after they land, the name is said in syllables, and whatever rings is moved to a note that fits `root`. For a launch or anything quick, leave it out: the plain feel is crisper.
+
+### Think of a sound as a thing and what happens to it
+
+People who sell sound libraries sort them this way, and it is a good way to think. First the material: wood, metal, paper, leather, glass, stone. Then what happens to it. Most dull soundtracks use one column of this table, the first.
+
+| hit | handled | pulled | torn or cracked | works like a machine |
+|---|---|---|---|---|
+| `book` `blocks` `hammer` `crate` `doors` | `coins` `keyring` `chips` `leather` | `drag`, `drawer`, `cards` | `packet` `twig` | `ratchet` `lock` `catch` `buckle` `watch` `toggle` |
+
+A film with four sounds from four columns feels rich. A film with four sounds from the first feels like somebody hitting a table. Two more habits worth stealing: **put the loudest part of a sound on the cut, and not its beginning** (the engine does it for every recording), and **do not give every cut a sound**.
 
 A band gets the same treatment. When no shot says anything about its `music`, the engine writes the shape itself: small, growing, a held breath, one opening, a soft landing. Your own numbers are always better, because you know what the film is about.
 
@@ -108,7 +139,8 @@ shot('from above', beat(5, 6), draw, { music: { of: 'stone', far: .55, size: .35
 | | |
 |---|---|
 | `['knock', t, { of, size, hard, far }]` | One touch. `of` is `wood` `stone` `metal` `glass` `card` `leather`. `size` 0 is a coin and 1 a table. `hard` 0 is a fingertip and 1 a nail. `far` 0 is in your hand and 1 across the street |
-| `['book', t, { size, far, pitch, pan, long }]` | A recording of a real thing: `cards` `pages` `book` `blocks` `dice` `chips` `leather` `cloth` `steps` `lock` `tools` `toggle` `doors` `cup` `drops`. Each has several takes and never plays the same one twice in a row. `size` over .6 is a heavy one. `long: .08` cuts it short, for runs. Leather and some doors creak before they land: `clean: true` leaves that out, for a hit that has to come out of silence |
+| `['book', t, { size, far, pitch, pan, long }]` | A recording of a real thing: `cards` `pages` `book` `blocks` `dice` `chips` `leather` `cloth` `steps` `lock` `tools` `toggle` `doors` `cup` `drops` `ratchet` `coins` `keyring` `glasses` `pebbles` `drawer` `buckle` `watch` `packet` `catch` `hammer` `hinge` `crate` `twig`. Each has several takes and never plays the same one twice in a row. `size` over .6 is a heavy one. `long: .08` cuts it short, for runs. Leather and some doors creak before they land: `clean: true` leaves that out, for a hit that has to come out of silence |
+| `['shuffle', t, { lead }]` `['rattle', t, { lead }]` | A movement that **lands** on `t`: cards shuffled, dice in a hand. It is heard for `lead` seconds before it, .7 when you do not say, and grows. The dry way to build up to something |
 | `['own', t, { file: 'my-door.mp3' }]` | Your own recording, from the film's folder. The best sound there is, because nobody else has it |
 | `['drag', t, { of, time, size, pan }]` | Something is pulled over a surface for `time` seconds, and stops with a touch. It gets closer and louder while it is fast, like the thing on screen. `of` is any real thing: `leather` and `blocks` are heavy and soft, `cloth` and `pages` light, `steps` rough. `pan: [-.5, .5]` crosses the page, `stop: false` leaves out the end. **Use it wherever you would have reached for a whoosh** |
 | `['latch', t]` `['door', t]` `['wheels', t]` | Things made of several touches: a clasp, the door of a good car, two pairs of wheels over a joint in the road |
@@ -314,6 +346,7 @@ You cannot hear, so look:
 
 ```
 MOTION sound my-film      new sound under a rendered film, in seconds
+MOTION takes my-film      five soundtracks under the same film, to pick from by ear
 MOTION listen my-film     out/listen.png: the film, its loudness and every pitch, with a line on each cut
 ```
 

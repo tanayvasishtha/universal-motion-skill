@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dry } from './dry.mjs';
-import { climaxOf, names, score } from './sound.mjs';
+import { KITS, climaxOf, names, score, takesOf } from './sound.mjs';
 import { page, think, unfinished } from './think.mjs';
 import { hear, phrase, sharp, sync, speedOf, timing } from './hear.mjs';
 import { PER, WIDE, judge, glance } from './eye.mjs';
@@ -204,6 +204,13 @@ const commands = {
     if (String(was.cuts) !== String(info.cuts) || was.total !== info.total) stop('The shots have changed since the last render, so render the film again.');
     const next = path.join(out, 'next.mp4'); ffmpeg(['-i', mp4, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '320k', '-t', String(info.total / FPS), '-movflags', '+faststart', next]); cpSync(next, mp4); rmSync(next); writeFileSync(path.join(out, 'film.json'), JSON.stringify({ ...info, words: was.words, read: was.read })); console.log(mp4);
   }),
+  // The same film with several soundtracks, to choose from by ear: takes my-film, or takes my-film 8. Your film is not changed.
+  takes: () => withFilm(async (chrome, url, out, dir) => {
+    const mp4 = path.join(out, 'film.mp4'), info = tasteOf((await chrome.page(url)).info, dir), to = path.join(out, 'takes'), tune = info.tune ?? {}, many = Math.max(2, Math.min(names.kits.length, Math.round(+rest[0]) || 5)); if (info.music || !['objects', 'found'].includes(tune.style)) stop("Takes are for a film that is played on real things: tune: { style: 'objects' } or 'found'."); if (tune.cast) console.log('This film has a cast of its own. The takes use whole kits instead.');
+    const was = existsSync(mp4) && JSON.parse(readFileSync(path.join(out, 'film.json'), 'utf8')), seen = was && String(was.cuts) === String(info.cuts) && was.total === info.total; mkdirSync(to, { recursive: true });
+    takesOf(tune, info.cuts, many).forEach(({ kit, take }, i) => { const file = path.join(to, `${i + 1}-${kit}${take > 1 ? `-take-${take}` : ''}`), wav = level(mix({ ...info, tune: { ...tune, cast: undefined, kit, take } }, dir, to, []), -17), end = file + (seen ? '.mp4' : '.wav'); if (seen) ffmpeg(['-i', mp4, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '320k', '-t', String(info.total / FPS), '-movflags', '+faststart', end]); else cpSync(wav, end); console.log(`${end}\n     ${[...new Set([KITS[kit].cut, KITS[kit].big].flat())].join(', ')}. To keep it: kit: '${kit}'${take > 1 ? `, take: ${take}` : ''}`); });
+    for (const f of ['tune.wav', 'tune-level.wav']) rmSync(path.join(to, f), { force: true }); if (!seen) console.log('No film of these shots is rendered yet, so these are the sounds alone.');
+  }),
   // Every music style as it grows from its held notes to the whole band, and one of each effect, to choose from by ear: sounds my-sounds
   sounds: () => {
     const dir = path.resolve(folder ?? stop('Name a folder for the sounds.')), speed = { cinema: 84, pulse: 118, beat: 92, space: 90, chip: 140, folk: 104, lofi: 78, calm: 76, neon: 116, rush: 150, house: 120, waltz: 150, jazz: 132 }; mkdirSync(dir, { recursive: true });
@@ -277,4 +284,4 @@ const commands = {
   },
 };
 if (+process.versions.node.split('.')[0] < 22) stop('Universal Motion needs Node 22 or newer.');
-await (commands[command] ?? (() => stop('Use: motion.mjs think <folder> "what it is about", motion.mjs brand <folder> <site>, motion.mjs new <folder> own | scene | launch | product | demo | edit | manifesto | aesthetic | words | data | still | pencil | pixel | paper, motion.mjs dry | sheet | strip | frame | render | clear | sound | listen | sync | judge | check <folder>, motion.mjs keys <folder>, motion.mjs sounds <folder>, or motion.mjs beats <song>')))();
+await (commands[command] ?? (() => stop('Use: motion.mjs think <folder> "what it is about", motion.mjs brand <folder> <site>, motion.mjs new <folder> own | scene | launch | product | demo | edit | manifesto | aesthetic | words | data | still | pencil | pixel | paper, motion.mjs dry | sheet | strip | frame | render | clear | sound | takes | listen | sync | judge | check <folder>, motion.mjs keys <folder>, motion.mjs sounds <folder>, or motion.mjs beats <song>')))();

@@ -131,7 +131,7 @@ What is in the kit:
 - **From the inside**, `sights.js`: `glsl(inside({ hole, view, light, glow }), q, colours)`. You are a small thing in a big one, looking out: a letter in a letterbox, a coin in a jar. What passes the opening is the story, and the light changes with it. `examples/toast`.
 - **The picture hears the music**, `moves.js`: `hear.hit('kick')`, `hear.until('snare')`, `hear.level('low')`. See step 3.
 - **By hand**, `handmade.js`: `pen.line` `pen.scribble` `pen.tremble` for pencil, `paper.sheet` `paper.round` `paper.torn` `paper.grain` for cut paper, `pixel(g => ...)` for big pixels, with `g.fade` for skies.
-- **Sound**, `sound.mjs`: sixteen bands, eight kits of real recorded things and a mechanical keyboard that follow the film, and instruments and effects that things on screen can play. See step 3.
+- **Sound**, `sound.mjs`: sixteen bands, seventeen kits of real recorded things and a mechanical keyboard that follow the film, and instruments and effects that things on screen can play. See step 3.
 - **One shape in any material**, `matter.js`: `matter(path, { as: 'dust' })` makes a solid out of an SVG path, in dust, dots, letters, lines, fur, shards or tiles. It turns in space, and `loose` blows it apart or brings it together.
 - **Keys made of something**: `MOTION keys my-film` models an icon in 3D, in fur, denim, glass, chrome, knit, candy, puffer, paper, marble or sequins, in any colour. `realKey()` presses it. Read `references/materials.md`.
 - **Type**, `moves.js`: `say.rise`, `say.drop`, `say.swap`, `say.marker`, `say.strike`. Lines shrink to fit the page. Any language works: Chinese and Japanese move word by word without spaces, Arabic comes in from the right, and Hindi letters stay joined. Give `fonts` one that has the letters.
@@ -203,6 +203,7 @@ MOTION render my-film 60    the same at 60 pictures a second, for very smooth mo
 MOTION render my-film 30 1  with one browser, on a small computer. Otherwise up to four share the work
 MOTION clear my-film        out/film.webm with nothing behind it, to lay over other footage or a web page. Leave out bg()
 MOTION sound my-film        new sound under the same pictures, in seconds
+MOTION takes my-film        five soundtracks under the same pictures, for a film with real things
 MOTION listen my-film       out/listen.png: the film, its loudness and every pitch in one picture
 MOTION sync my-film         how many moves land on a sound, how many would by luck, and what to move. Works before a render too
 MOTION judge my-film        the art director: what makes it look cheap, and out/judge.jpg
@@ -213,7 +214,7 @@ Every `FIX` has to go, or be explained. A `LOOK` is a question: answer it. The l
 
 `sync` compares two numbers: how many moves are on a sound, and how many would be by luck. Close together, the music is only wallpaper: let the main moves `arrive`, and give the tune `follow: 1`. For jumps it should say 20 ms or less. A jump with no sound near it is fine if it was meant, so go through the list once. For anything late, move the sound to the moment of contact and not to the start of the move, or let the picture `hear` it.
 
-You cannot hear the sound, so look at `listen.png` and answer every `LOOK` in its table. Do at least two rounds of `sound` and `listen`. Then tell them you cannot hear, and ask them to play it once.
+You cannot hear the sound, so look at `listen.png` and answer every `LOOK` in its table. Do at least two rounds of `sound` and `listen`. Then tell them you cannot hear, and ask them to play it once. If the film is played on real things, run `takes` and let them pick by ear.
 
 **Then judge it.** Run `judge`, read `references/judge.md`, and score the film. Below 16 of 20 it goes back to step 2, and that is normal: the first render is a sketch. If you can start a helper, let it judge instead of you, in the way that page describes. Nearly every film that looks expensive was rebuilt once.
 

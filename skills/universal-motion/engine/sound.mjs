@@ -33,7 +33,7 @@ const OPENS = { strings: .4, pad: .25, choir: .6, brass: .18 };
 
 /**
  * Kits: things that would lie on one table. first, cut, big and end say who plays which moment, type is one letter of the name, voice says it, settle is what a large thing does after it lands, and beat is who plays low, back and small when they are a drum kit.
- * tune.kit picks one. Without it the film gets one of its own, always the same for that film, so two films do not sound alike.
+ * run is the small thing that hurries into a cut, and flow a movement that lands on one, such as cards that are shuffled. tune.kit picks a kit. Without it the film gets one of its own, always the same for that film, so two films do not sound alike.
  */
 export const KITS = {
   cards: { first: 'book', cut: ['cards', 'chips', 'cards', 'dice'], big: 'book', end: 'book', type: 'cards', voice: 'dice', settle: 'cards', beat: ['book', 'cards', 'chips'] },
@@ -44,7 +44,24 @@ export const KITS = {
   table: { first: 'blocks', cut: ['blocks', 'dice', 'blocks', 'chips'], big: 'blocks', end: 'book', type: 'dice', voice: 'blocks', settle: 'dice', beat: ['blocks', 'dice', 'chips'] },
   controls: { first: 'toggle', cut: ['toggle', 'lock', 'toggle', 'chips'], big: 'lock', end: 'doors', type: 'toggle', voice: 'toggle', settle: 'lock', beat: ['doors', 'toggle', 'toggle'] },
   water: { first: 'drops', cut: ['drops', 'blocks', 'drops', 'cup'], big: 'blocks', end: 'drops', type: 'drops', voice: 'cup', settle: 'drops', beat: ['blocks', 'drops', 'dice'] },
+  garage: { first: 'catch', cut: ['ratchet', 'hammer', 'catch', 'tools', 'hammer'], big: 'crate', end: 'doors', type: 'ratchet', voice: 'hammer', settle: 'tools', run: 'ratchet', beat: ['crate', 'hammer', 'ratchet'] },
+  desk: { first: 'drawer', cut: ['packet', 'toggle', 'book', 'catch', 'pages'], big: 'drawer', end: 'drawer', type: 'watch', voice: 'toggle', settle: 'packet', run: 'watch', flow: 'shuffle', beat: ['drawer', 'book', 'watch'] },
+  pocket: { first: 'keyring', cut: ['coins', 'leather', 'lock', 'keyring', 'toggle'], big: 'doors', end: 'lock', type: 'toggle', voice: 'coins', settle: 'keyring', run: 'toggle', beat: ['doors', 'lock', 'coins'] },
+  dealer: { first: 'shuffle', cut: ['cards', 'chips', 'coins', 'cards', 'dice'], big: 'book', end: 'book', type: 'chips', voice: 'chips', settle: 'coins', run: 'chips', flow: 'shuffle', beat: ['book', 'cards', 'chips'] },
+  dice: { first: 'dice', cut: ['dice', 'blocks', 'chips', 'blocks'], big: 'crate', end: 'book', type: 'dice', voice: 'blocks', settle: 'dice', run: 'dice', flow: 'rattle', beat: ['crate', 'blocks', 'dice'] },
+  driver: { first: 'doors', cut: ['buckle', 'leather', 'toggle', 'catch'], big: 'doors', end: 'buckle', type: 'toggle', voice: 'buckle', settle: 'leather', run: 'ratchet', beat: ['doors', 'buckle', 'toggle'] },
+  watchmaker: { first: 'catch', cut: ['watch', 'ratchet', 'toggle', 'catch'], big: 'lock', end: 'catch', type: 'watch', voice: 'watch', settle: 'ratchet', run: 'watch', beat: ['drawer', 'toggle', 'watch'] },
+  kitchen: { first: 'cup', cut: ['glasses', 'blocks', 'cup', 'drawer'], big: 'drawer', end: 'crate', type: 'blocks', voice: 'glasses', settle: 'cup', run: 'blocks', beat: ['drawer', 'cup', 'glasses'] },
+  quarry: { first: 'pebbles', cut: ['pebbles', 'twig', 'steps', 'hammer'], big: 'crate', end: 'pebbles', type: 'twig', voice: 'pebbles', settle: 'twig', run: 'pebbles', beat: ['crate', 'pebbles', 'twig'] },
 };
+/**
+ * How a cut is touched. The same thing hit again and again tires people, however many recordings there are, so between plain touches comes one that is played another way: a pair (out and back), a stack (two things at once), a run (three small
+ * ones that hurry into it), a slide (it is pulled into place) or a flow (cards that are shuffled, dice that rattle, and land on the cut). A quick cut only gets what it has room for, and no way is used twice in a row.
+ * Gives a function that is asked once for each small cut: how long the shot before it was, how long it is itself, and what lies on the table. It always answers the same for one film and one take.
+ */
+export const WAYS = { pair: (wait, time) => time > .32, stack: () => true, run: wait => wait > .5, slide: (wait, time, what) => wait > .6 && what.real, flow: (wait, time, what) => wait > .8 && what.flow };
+function hands(word, take) { let n = 17 + take * 7919; for (const c of String(word ?? '')) n = (n * 31 + c.codePointAt(0)) % 2147483647; for (let k = 0; k < 5; k++) n = n * 16807 % 2147483647; let last = 'pair', plain = true, used = {};
+  return (wait, time, what) => { if (plain) { plain = false; return 'touch'; } const can = Object.keys(WAYS).filter(w => w !== last && WAYS[w](wait, time, what)), least = Math.min(...can.map(w => used[w] ?? 0)), some = can.filter(w => (used[w] ?? 0) === least); if (!some.length) return 'touch'; n = n * 16807 % 2147483647; last = some[n % some.length]; used[last] = (used[last] ?? 0) + 1; plain = true; return last; }; }
 /** How a name is said: one touch for each syllable, as [seconds, how strong]. The first of each word leans. Letters of languages without spaces count one by one. */
 export function spoken(name, step = .16) {
   const words = String(name ?? '').replace(/([a-z])([A-Z])/g, '$1 $2').split(/[\s\-_./]+/).filter(Boolean), said = []; let t = 0;
@@ -55,7 +72,14 @@ export function spoken(name, step = .16) {
 export function climaxOf(shots) { const last = shots.length - 1, mine = shots.findIndex(s => s.climax); if (mine >= 0) return mine; const four = shots.findIndex((s, i) => i && i < last && s.thump && (s.music?.energy ?? s.music) === 4); if (four > 0) return four; for (let i = last - 1; i > 0; i--) if (shots[i].thump) return i; return -1; }
 /** What never: takes away. Names of sounds, and what is filtered out of the whole film. A line in taste.md does the same for every film beside it. */
 export const NEVER = { air: ['whoosh', 'rise', 'wind', 'whisper', 'wings', 'crash', 'shaker', 'brush'], weather: ['rain', 'sea', 'wave', 'wind', 'deep'], boom: ['hit', 'thunder', 'sub', 'slam', 'taiko', 'stomp', 'horn'], high: ['bell', 'shimmer', 'ding', 'tick', 'birds', 'crickets', 'coin', 'spoon', 'zap', 'crash'], keys: ['thock', 'typing'], games: ['coin', 'jump', 'zap', 'burst'], music: [] };
-const kitOf = (tune, cuts) => { if (tune.kit) return KITS[need(Object.keys(KITS), tune.kit, 'kit')]; let h = cuts.length * 7; for (const c of String(tune.word ?? '')) h = (h * 31 + c.codePointAt(0)) % 9973; return KITS[['cards', 'library', 'workshop', 'wardrobe', 'street', 'table', 'controls'][h % 7]]; };
+const kitOf = (tune, cuts) => { if (tune.kit) return KITS[need(Object.keys(KITS), tune.kit, 'kit')]; let h = cuts.length * 7; for (const c of String(tune.word ?? '')) h = (h * 31 + c.codePointAt(0)) % 9973; const all = Object.keys(KITS).filter(k => k !== 'water'); return KITS[all[h % all.length]]; };
+/** The name of the kit a film gets. */
+export const kitName = (tune, cuts) => Object.keys(KITS).find(k => KITS[k] === kitOf(tune, cuts));
+/** Other ways to play the same film: its own kit with other hands, then the kits that share the least with what was already heard. Gives [{ kit, take }, ...]. */
+export function takesOf(tune, cuts, many = 5) {
+  const own = kitName(tune, cuts), from = Math.max(1, Math.round(tune.take ?? 1)), all = [{ kit: own, take: from }, { kit: own, take: from + 1 }].slice(0, many), things = k => [KITS[k].cut, KITS[k].big, KITS[k].first].flat(), heard = things(own), left = Object.keys(KITS).filter(k => k !== own);
+  while (all.length < many && left.length) { const same = k => things(k).filter(t => heard.includes(t)).length / things(k).length, next = left.reduce((a, b) => same(b) < same(a) ? b : a); left.splice(left.indexOf(next), 1); heard.push(...things(next)); all.push({ kit: next, take: 1 }); } return all;
+}
 /** Beats for things on a table, in sixteenths. Two bars of one, then the next, so nobody hears a loop. */
 const GROOVES = [{ low: [0, 6, 10], back: [4, 12], small: [2, 3, 7, 8, 11, 14, 15] }, { low: [0, 3, 10], back: [4, 12, 15], small: [2, 6, 7, 8, 11, 14] }, { low: [0, 7, 8], back: [4, 11, 12], small: [2, 3, 6, 10, 14, 15] }];
 
@@ -188,12 +212,33 @@ const STYLES = {
     if (word.length) key(from + step * word.length + .14, .8, { pan: .3, big: .6, pitch: .95 });
   } },
   // No music. The film is made of things: each cut is a real object that is touched, and a big moment is the largest of them closing. Like a phrase, it leans on the first beat, answers softer, and never plays the same touch twice.
-  // It is one phrase: a cut that is held is stronger, no two beside each other are equal, small touches hurry into a hit in the rhythm of the name, the biggest moment comes out of silence, and large things settle after they land. The name is said at the end, one touch for each syllable.
+  // Between plain touches comes one that is played another way (see WAYS), unless tune.ways is false. tune.take: 2, 3 and so on play the same film again with other hands.
+  // tune.feel: 'phrase' is quieter and more spoken: a cut that is held is stronger, no two beside each other are equal, small touches hurry into a hit in the rhythm of the name, the biggest moment comes out of silence, and large things settle after they land. The name is said at the end, one touch for each syllable.
   // tune.cast is who plays what: { cut: [...], big: 'door', first: 'latch', end: 'latch' }, each a sound or a material, such as 'latch' or 'stone'. A shot moves the microphone with music: { far: 0 to 1 }, and picks its own thing with music: { of: 'glass' }, or false for none.
   objects: { scale: MAJOR, root: 220, room: 'room', close: 'wide', go({ effect, cuts, last, tune }) {
     const kit = tune.kit || !tune.cast ? kitOf(tune, cuts) : null, cast = { ...(kit ?? { cut: ['card', 'wood', 'stone', 'wood'], big: 'door', first: 'latch', end: 'door', type: 'key' }), ...tune.cast }, PLACE = [-.22, .16, -.08, .26, .04], RISE = [1, 1.06, .95, 1.12, 1.02, .9];
     const touch = (what, t, g, more = {}) => what === false || what == null ? null : what === 'key' ? effect.thock(t, g, 0, { touch: tune.touch, up: 0, ...more, big: more.size > .6 ? 1 : 0 }) : matter.includes(what) && !(kit && REAL.includes(what)) ? effect.knock(t, g, 0, { of: what, ...more }) : need(Object.keys(effect), what, 'thing') && effect[what](t, g, .4, { f: last.v.map(() => 220), ...more });
-    const list = [cast.cut].flat(), name = spoken(tune.word, .15), quiet = kit?.settle ?? list.at(-1);
+    const take = Math.max(1, Math.round(tune.take ?? 1)), all = [cast.cut].flat(), list = all.map((_, i) => all[(i + take - 1) % all.length]), name = spoken(tune.word, .15), quiet = kit?.settle ?? list.at(-1), side = take % 2 ? 1 : -1;
+    if (tune.feel !== 'phrase') {
+      const way = hands(tune.word, take), run = cast.run ?? all[0]; let small = 0;
+      cuts.forEach(({ t, time, thump, far = 0, of, size, climax }, i) => {
+        const wait = i ? cuts[i - 1].time : 0;
+        // Hands get ready before something large: three light touches that hurry into it.
+        if (thump) { small = 0; if (kit && wait > .55) [.36, .22, .11].forEach((d, k) => touch(run, t - d, .17 + .08 * k, { size: .2, long: .09, pan: side * (.3 - .2 * k), pitch: 1 + .04 * k })); touch(of ?? (i ? cast.big : cast.first), t, climax ? 1.3 : 1.15, { far, size: size ?? (climax ? .9 : .75), lead: climax ? .012 : Math.max(.12, wait * .8) });
+          // The one biggest moment has a second, lower body right behind the first, so nothing else in the film is as large.
+          if (climax && i) touch(kit ? cast.big : of ?? cast.big, t + .007, .95, { far, size: 1, pitch: .8, pan: -.1, lead: .012 }); return; }
+        const k = small++, what = of ?? list[k % list.length], g = (k % 2 ? .62 : .84) * clamp(.75 + time * .4, .7, 1.05), pan = side * PLACE[i % 5], pitch = RISE[(i + take - 1) % 6], more = { far, size: size ?? (k % 2 ? .3 : .5), hard: .5 + .12 * (k % 3), pitch, pan, lead: Math.max(.12, wait * .8) };
+        const how = what === false || !kit || tune.ways === false ? 'touch' : way(wait, time, { real: REAL.includes(what), flow: cast.flow });
+        if (how === 'run') [.2, .12, .055].forEach((d, n) => touch(run, t - d, g * (.2 + .09 * n), { far, size: .15, long: .07, pan: pan + side * (.24 - .1 * n), pitch: 1.02 + .05 * n }));
+        if (how === 'slide') effect.drag(t - .3, g * .8, 0, { of: what, time: .3, size: more.size, far, pan: [pan - side * .35, pan], pitch, stop: false });
+        if (how === 'flow') effect[cast.flow](t, g * .62, 0, { far, size: .4, pan: pan - side * .15, lead: Math.min(.7, wait * .75), long: .03 });
+        touch(what, t, g, more);
+        if (how === 'stack') touch(list[(k + 1) % list.length], t + .011, g * .5, { far, size: .55, pan: -pan, pitch: pitch * .92, long: .16 });
+        if (how === 'pair') touch(what, t + Math.min(.12, time * .3), g * .42, { far, size: .2, long: .1, pan: pan + side * .16, pitch: pitch * 1.09 });
+      });
+      touch(last.of ?? cast.end, last.t, 1.3, { size: .85, far: last.far ?? 0, pitch: .96 });
+      if (tune.say !== 'syllables') return letters(); return syllables();
+    }
     // Something large does not only hit. The body is a hair behind the edge, and then it settles: two small touches, further apart and softer each time.
     const land = (what, t, g, more, deep) => { touch(what, t, g, more); if (deep) { touch(kit ? cast.big : what, t + .006, g * .6, { ...more, size: 1, pitch: .8, pan: -.1 }); [[.13, .2], [.31, .1]].forEach(([d, s], k) => touch(quiet, t + d, g * s, { size: .3 - .1 * k, long: .12, far: more.far, pan: .25 - .4 * k, pitch: .95 })); } };
     let small = 0, before = 0; cuts.forEach(({ t, time, thump, far = 0, of, size, climax }, i) => {
@@ -208,10 +253,11 @@ const STYLES = {
       touch(of ?? list[k % list.length], t, g, { far, size: size ?? clamp(g * 1.1 - .4, .15, .58), hard: .4 + .35 * g, pitch: RISE[i % 6], pan: PLACE[i % 5] });
       if (kit && time > .7 && g > .7) touch(quiet, t + .15, g * .13, { size: .2, long: .1, far, pan: -PLACE[i % 5] }); });
     land(last.of ?? cast.end, last.t, 1.15, { size: .8, far: last.far ?? 0, pitch: .96 }, false);
-    // The name is said: one touch for each syllable, and the last one is let go with a clasp. say: 'letters' sets it down letter by letter, for a name that is typed on screen.
-    if (tune.say !== 'letters') { const from = last.t + (tune.from ?? .5); name.forEach(([d, g], k) => touch(k === name.length - 1 && name.length > 1 ? quiet : kit?.voice ?? list[0], from + d, .14 + .54 * g, { size: g > .9 ? .42 : .25, long: .16, pan: -.25 + .5 * k / Math.max(1, name.length - 1), pitch: g > .9 ? 1 : 1.06 })); return; }
-    const word = [...String(tune.word ?? '')], from = last.t + (tune.from ?? .3), step = Math.min(.045, .9 / Math.max(1, word.length)); word.forEach((c, i) => c !== ' ' && touch(cast.type, from + step * (i + [0, .12, -.1, .06, .14, -.06, .1][i % 7]), c !== c.toLowerCase() ? .6 : .4, { size: .12, long: .07, pan: -.4 + .8 * i / Math.max(1, word.length - 1), pitch: 1 + .012 * (i % 4) }));
-    if (word.length) touch(kit ? cast.cut.at(-1) : 'latch', from + step * word.length + .14, .6, { size: .25, pan: .2 });
+    // The name is set down letter by letter, and let go with a clasp. say: 'syllables' says it instead, one touch for each syllable. A phrase does that by itself, unless say is 'letters'.
+    if (tune.say !== 'letters') syllables(); else letters();
+    function syllables() { const from = last.t + (tune.from ?? .5); name.forEach(([d, g], k) => touch(k === name.length - 1 && name.length > 1 ? quiet : kit?.voice ?? list[0], from + d, .14 + .54 * g, { size: g > .9 ? .42 : .25, long: .16, pan: -.25 + .5 * k / Math.max(1, name.length - 1), pitch: g > .9 ? 1 : 1.06 })); }
+    function letters() { const word = [...String(tune.word ?? '')], from = last.t + (tune.from ?? .3), step = Math.min(.045, .9 / Math.max(1, word.length)); word.forEach((c, i) => c !== ' ' && touch(cast.type, from + step * (i + [0, .12, -.1, .06, .14, -.06, .1][i % 7]), c !== c.toLowerCase() ? .6 : .4, { size: .12, long: .07, pan: -.4 + .8 * i / Math.max(1, word.length - 1), pitch: 1 + .012 * (i % 4) }));
+      if (word.length) touch(kit ? all.at(-1) : 'latch', from + step * word.length + .14, .6, { size: .25, pan: .2 }); }
   } },
   // A beat played on real things: the kit is what lies on the table. A plucked bass walks under it unless tune.bass is false. energy: 1 is a few small touches, 2 brings the low one and the bass, 3 the back beat, 4 fills every gap.
   found: { scale: DORIAN, root: 196, chords: [0, 0, 3, 4], room: 'room', close: 'wide', from: 1, human: .003, go({ play, effect, beat, bars, each, cuts, last, energy, tune, hz }) {
@@ -223,7 +269,7 @@ const STYLES = {
       if (tune.bass !== false) [[0, b.c[0], 1.5], [6, b.c[0], .5], [10, b.c[2], 1.4]].forEach(([k, n, long]) => { const t = b.t - b.from + k / 4 * beat; if (t > b.t - .02 && t < b.t + b.time - .05) play.upright(t, hz(n) / 2, k ? .07 : .095, beat * long * .7); }); });
     cuts.forEach(({ t, thump, far = 0, of }, i) => thump ? effect[kit.big](t, 1.2, 0, { size: .9, far }) : effect[of ?? accents[i % accents.length]](t, 1.05, 0, { size: .5, far, pan: i % 2 ? .2 : -.2 }));
     effect[kit.end](last.t, 1.3, 0, { size: .85 }); if (tune.bass !== false) play.upright(last.t, hz(last.c[0]) / 2, .11, 1.2);
-    if (tune.say !== 'letters') { spoken(tune.word, .15).forEach(([d, g], k, a) => effect[k && k === a.length - 1 ? accents.at(-1) : accents[0]](last.t + (tune.from ?? .5) + d, .3 + .34 * g, 0, { size: g > .9 ? .42 : .25, long: .16, pan: -.25 + .5 * k / Math.max(1, a.length - 1) })); return; }
+    if (tune.say === 'syllables') { spoken(tune.word, .15).forEach(([d, g], k, a) => effect[k && k === a.length - 1 ? accents.at(-1) : accents[0]](last.t + (tune.from ?? .5) + d, .3 + .34 * g, 0, { size: g > .9 ? .42 : .25, long: .16, pan: -.25 + .5 * k / Math.max(1, a.length - 1) })); return; }
     const word = [...String(tune.word ?? '')], from = last.t + (tune.from ?? .3), step = Math.min(.045, .9 / Math.max(1, word.length)); word.forEach((c, i) => c !== ' ' && effect[kit.type](from + step * i, .36, 0, { size: .12, long: .07, pan: -.4 + .8 * i / Math.max(1, word.length - 1) }));
   } },
   // Effects only.
@@ -253,7 +299,8 @@ function shape(shots) {
 }
 /** What each shot asks of the band, with the gaps filled in. */
 function read(shots, tune) {
-  const arc = shape(shots); return shots.map((s, i) => { const m = typeof s.music === 'number' ? { energy: s.music } : s.music ?? {}, style = need(names.styles, m.style ?? tune.style ?? 'mallet', 'music style'), mood = m.mood ?? tune.mood; // Energy is a step, 0 to 4. A little more than nothing is held notes, played softly, and never silence.
+  // Things and keys are not a band: a quiet shot still gets its touch, so the shape is only for music and for a beat.
+  const arc = ['objects', 'typed', 'none'].includes(tune.style) ? [] : shape(shots); return shots.map((s, i) => { const m = typeof s.music === 'number' ? { energy: s.music } : s.music ?? {}, style = need(names.styles, m.style ?? tune.style ?? 'mallet', 'music style'), mood = m.mood ?? tune.mood; // Energy is a step, 0 to 4. A little more than nothing is held notes, played softly, and never silence.
     const asks = m.energy ?? arc[i] ?? (s.quiet ? 2 : 3), energy = asks > 0 ? Math.min(4, Math.max(1, Math.round(asks))) : 0, soft = asks > 0 && asks < 1 ? .6 : 1; return { muffle: 20000, key: 0, ...m, volume: Array.isArray(m.volume) ? m.volume.map((v, i) => i < 2 ? v * soft : v) : (m.volume ?? 1) * soft, energy, style, mood, part: `${style} ${mood ?? ''}` }; });
 }
 
@@ -271,7 +318,7 @@ export function score({ cuts, shots, total, tune }, { only, notes, moves = [], d
   let low = root; while (low > 58) low /= 2;
   // The nearest of the five notes that never clash, in the film's key. A thing is moved by less than two semitones, so it still sounds like itself.
   const five = (tune.mood ?? (home.scale === MINOR ? 'dark' : '')) === 'dark' ? [0, 3, 5, 7, 10] : FIVE, near = f => { const s = 12 * Math.log2(f / root), o = Math.floor(s / 12); let best = 1e9; for (const k of [-1, 0, 1]) for (const n of five) { const v = (o + k) * 12 + n; if (Math.abs(v - s) < Math.abs(best - s)) best = v; } return root * 2 ** (best / 12); };
-  const desk = studio(length, { room: need(rooms, tune.room ?? home.room ?? 'hall', 'room'), beat, low, key: only === 'effects' && !tune.root ? null : near }), { play, drum, effect, noise } = desk;
+  const desk = studio(length, { room: need(rooms, tune.room ?? home.room ?? 'hall', 'room'), beat, low, key: (only === 'effects' || (dry(tune.style) && tune.feel !== 'phrase')) && !tune.root ? null : near }), { play, drum, effect, noise } = desk;
   for (const shelf of [play, drum, effect]) for (const name of Object.keys(shelf)) if (gone.has(name)) shelf[name] = (t, g) => note('never', t, 0, name);
   const at = t => Math.max(0, start.findLastIndex(c => c <= t + .02)), scaleOf = i => tune.scale ?? (asked[i].mood === 'dark' ? MINOR : asked[i].mood === 'bright' ? MAJOR : STYLES[asked[i].style].scale);
   const tone = (n, scale) => root * 2 ** ((scale[((n % scale.length) + scale.length) % scale.length] + 12 * Math.floor(n / scale.length)) / 12), hzAt = (n, i) => tone(n, scaleOf(i)) * 2 ** (asked[i].key / 12);
@@ -340,7 +387,7 @@ export function score({ cuts, shots, total, tune }, { only, notes, moves = [], d
   // A silence runs a hair into a shot without music, unless something is heard right on that cut. The picture never hears what the ear can't.
   const first = i => [shots[i]?.sound ?? []].flat(Array.isArray(shots[i]?.sound) ? 1 : 0).some(v => !Array.isArray(v) || (v[1] ?? 0) < .04), gaps = asked.flatMap((m, i) => m.stop ? [[stop[i] - m.stop, stop[i] + (asked[i + 1]?.energy === 0 && !shots[i + 1].thump && !first(i + 1) ? .03 : -.004)]] : []);
   if (notes) notes.splice(0, notes.length, ...notes.filter(n => !gaps.some(([a, b]) => n[1] > a - .005 && n[1] < b - .005)));
-  return wav(sieve(desk.mix({ parts, warm: home.warm ?? 0, close: asked.every(m => STYLES[m.style].close) && home.close, volume: curve('volume', (a, b, p) => a + (b - a) * p), top: curve('muffle', (a, b, p) => a * (b / a) ** p),
+  return wav(sieve(desk.mix({ parts, warm: home.warm ?? 0, close: asked.every(m => STYLES[m.style].close) && home.close, even: tune.feel === 'phrase', volume: curve('volume', (a, b, p) => a + (b - a) * p), top: curve('muffle', (a, b, p) => a * (b / a) ** p),
     // bend: the whole chord climbs or sinks, in semitones: 5, or [0, 7], or [0, 7, seconds]. stop: the last part of the shot, in seconds, is dead silent.
     bends: asked.flatMap((m, i) => { if (m.bend == null) return []; const [a, b, time = stop[i] - start[i]] = Array.isArray(m.bend) ? m.bend : [0, m.bend]; return [{ from: start[i], to: stop[i], at: t => a + (b - a) * clamp((t - start[i]) / time) ** 1.6 }]; }), gaps }), never));
 }

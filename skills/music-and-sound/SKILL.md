@@ -5,7 +5,7 @@ description: "Makes music, sound effects and sound logos in code, on their own o
 
 # Music and sound
 
-A sound studio in code: twenty instruments, fourteen drums, forty effects, 81 recordings of real things, four rooms, a mix engineer and a pair of ears. It works on its own, and it shares one engine with the video skills. That engine is in the folder beside this one, `../universal-motion`. If it is not there, run `npx skills add tanayvasishtha/universal-motion-skill --skill universal-motion` first.
+A sound studio in code: twenty instruments, fourteen drums, forty effects, 173 recordings of real things, four rooms, a mix engineer and a pair of ears. It works on its own, and it shares one engine with the video skills. That engine is in the folder beside this one, `../universal-motion`. If it is not there, run `npx skills add tanayvasishtha/universal-motion-skill --skill universal-motion` first.
 
 `AUDIO` below stands for `node ../universal-motion/engine/audio.mjs`. Paths are from this skill's own folder.
 

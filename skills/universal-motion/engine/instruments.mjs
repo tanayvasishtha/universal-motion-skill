@@ -19,10 +19,10 @@ const MATTER = (() => { let n = 77; const next = () => (n = n * 16807 % 21474836
 export const matter = Object.keys(MATTER);
 
 /**
- * Real things, recorded: 81 takes of 15 things in real.ogg, all of them CC0 (sounds/real.md says from whom). real.json has the takes of each as [first sample, length, where the hit is, 1 if it is a heavy one, the note it rings at in Hz or 0].
+ * Real things, recorded: 173 takes of 31 things in real.ogg, all of them CC0 or public domain (sounds/real.md says from whom). real.json has the takes of each as [first sample, length, where the hit is, 1 if it is a heavy one, the note it rings at in Hz or 0].
  * Who opens the files is not decided here. sound.mjs does it in Node. A page can do it too: realFrom(() => ({ samples, takes })).
  */
-export const REAL = ['cards', 'pages', 'book', 'blocks', 'dice', 'chips', 'leather', 'cloth', 'steps', 'lock', 'tools', 'toggle', 'doors', 'cup', 'drops'];
+export const REAL = ['cards', 'pages', 'book', 'blocks', 'dice', 'chips', 'leather', 'cloth', 'steps', 'lock', 'tools', 'toggle', 'doors', 'cup', 'drops', 'ratchet', 'coins', 'keyring', 'glasses', 'pebbles', 'drawer', 'buckle', 'watch', 'packet', 'catch', 'hammer', 'hinge', 'shuffle', 'rattle', 'crate', 'twig'];
 let shelf = null, open = () => { throw new Error('The recordings are not loaded. Call realFrom first.'); }, openOwn = open;
 export const realFrom = (all, own) => { shelf = null; open = all; if (own) openOwn = own; };
 
@@ -51,11 +51,11 @@ export function studio(length, { room = 'hall', beat = .5, low = 48, key = null 
   /** A sawtooth with its corners rounded, so high notes stay clean. */
   const saw = f => { let p = luck(); return (k = 1) => { const d = f * k / RATE; p += d; if (p >= 1) p--; const x = p < d ? p / d : p > 1 - d ? (p - 1) / d : 0; return 2 * p - 1 - (p < d ? 2 * x - x * x - 1 : p > 1 - d ? x * x + 2 * x + 1 : 0); }; };
   /** Plays one recorded take, so that its hit is on t. A softer touch is also duller, as it is in the world, and so is one that is far away. size 1 is heavy and slow, 0 is small and quick. long cuts it short, in seconds. */
-  const tape = (x, [from, count, hit, , rings = 0], t, g, { size: big = .4, far: away = 0, pitch = 1, pan = 0, long = 9, tuned = true, clean = false } = {}) => {
-    // clean: a thing that creaks before it lands starts right at the landing, so nothing is heard before it.
-    if (clean) { const skip = Math.max(0, hit - Math.round(.012 * RATE)); from += skip; count -= skip; hit -= skip; }
+  const tape = (x, [from, count, hit, , rings = 0], t, g, { size: big = .4, far: away = 0, pitch = 1, pan = 0, long = 9, tuned = true, clean = false, lead = clean ? .012 : 9 } = {}) => {
+    // lead: how many seconds of it may be heard before its hit. A shuffle or a rattle grows for up to a second and lands on t. clean leaves out all of it, so a thing that creaks before it lands starts right at the landing.
+    const skip = Math.max(0, hit - Math.round(lead * RATE)), grow = skip && lead > .05 ? lead * .6 : 0; from += skip; count -= skip; hit -= skip;
     const free = pitch * 2 ** ((.4 - big) * .3) * (1 + noise() * .025), speed = rings && key && tuned ? key(rings * free) / rings : free, time = Math.min(count / RATE / speed, long + hit / RATE / speed), top = dull(15000 * (.3 + .7 * Math.min(1, g)) * (1 - .8 * clamp(away))), at = i => i < count && i >= 0 ? x[from + i] : 0;
-    voice(effects, t - hit / RATE / speed, time, s => { const p = s * RATE * speed, i = Math.floor(p), k = p - i, a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2); return top(b + .5 * k * (c - a + k * (2 * a - 5 * b + 4 * c - d + k * (3 * (b - c) + d - a))), s) * Math.min(1, (time - s) / .012); }, { gain: .62 * g * (1 - .5 * away), pan, wet: .05 + .4 * away });
+    voice(effects, t - hit / RATE / speed, time, s => { const p = s * RATE * speed, i = Math.floor(p), k = p - i, a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2); return top(b + .5 * k * (c - a + k * (2 * a - 5 * b + 4 * c - d + k * (3 * (b - c) + d - a))), s) * Math.min(1, (time - s) / .012) * (grow ? Math.min(1, s / grow) : 1); }, { gain: .62 * g * (1 - .5 * away), pan, wet: .05 + .4 * away });
   };
   /** A thing with several takes. The last one is never played twice, and a heavy touch gets a heavy take. */
   const lately = {}, thing = name => (t, g, _, { take, ...more } = {}) => { shelf ??= open(); const all = shelf.takes[name], heavy = all.filter(v => v[3]), light = all.filter(v => !v[3]), some = (more.size ?? .4) > .6 ? heavy.length ? heavy : light : light.length ? light : heavy, free = some.length > 1 ? some.filter(v => v !== lately[name]) : some; tape(shelf.samples, lately[name] = take == null ? free[Math.floor(luck() * free.length) % free.length] : all[take % all.length], t, g, more); };
@@ -226,7 +226,7 @@ export function studio(length, { room = 'hall', beat = .5, low = 48, key = null 
    */
   /** Moves the pitch of a stretch of sound and keeps its length: two short pieces of tape take turns, each fading in as the other fades out. */
   const shift = (o, from, to, ratio) => { const long = Math.round(.085 * RATE), start = Math.max(0, from - long), was = o.slice(start, to); let p = 0; for (let i = Math.max(0, from); i < Math.min(size, to); i++) { const r = ratio(i); p += (r - 1) / long; p -= Math.floor(p); let v = 0; for (const h of [p, (p + .5) % 1]) { const at = i - start - (1 - h) * long, k = Math.floor(at), part = at - k; v += Math.sin(Math.PI * h) ** 2 * ((was[k] ?? 0) * (1 - part) + (was[k + 1] ?? 0) * part); } o[i] = v; } };
-  const mix = ({ volume, top, parts = [], warm = 0, bends = [], gaps = [], close = false }) => {
+  const mix = ({ volume, top, parts = [], warm = 0, bends = [], gaps = [], close = false, even = false }) => {
     for (const b of bends) for (const pair of [music, hall, repeat]) for (const o of pair) shift(o, Math.round(b.from * RATE), Math.round(b.to * RATE), i => 2 ** (b.at(i / RATE) / 12));
     // A dead stop: nothing at all is heard, and the room forgets what was in it.
     const off = new Uint8Array(size); for (const [a, b] of gaps) off.fill(1, Math.max(0, Math.round(a * RATE)), Math.round(b * RATE));
@@ -259,10 +259,10 @@ export function studio(length, { room = 'hall', beat = .5, low = 48, key = null 
     // 'wide' keeps a light touch light and a heavy one heavy.
     if (close) { for (const o of out) { const a = filter(150, 2, 1.4), b = filter(150, 2, 1.4), top = dull(12000); for (let i = 0; i < size; i++) o[i] = top(b(a(o[i]))); }
       // Real things can bite around 3 kHz, where ears are sharpest. When the whole film has too much there, that range is turned down by as much as it sticks out, and nothing else is touched.
-      if (close === 'wide') { const w = Math.tan(Math.PI * 3000 / RATE), k = 1.5, a1 = 1 / (1 + w * (w + k)), a2 = w * a1, a3 = w * a2, split = (o, f) => { let p = 0, q = 0; for (let i = 0; i < size; i++) { const v3 = o[i] - q, v1 = a1 * p + a2 * v3, v2 = q + a2 * p + a3 * v3; p = 2 * v1 - p; q = 2 * v2 - q; f(i, k * v1); } }; let some = 1e-12, rest = 1e-12; for (const o of out) split(o, (i, v) => { some += v * v; rest += (o[i] - v) ** 2; }); const g = clamp(Math.sqrt(.082 * rest / some), .4, 1); if (g < 1) for (const o of out) split(o, (i, v) => { o[i] -= v * (1 - g); }); }
+      if (close === 'wide') { const w = Math.tan(Math.PI * 3000 / RATE), k = 1.5, a1 = 1 / (1 + w * (w + k)), a2 = w * a1, a3 = w * a2, split = (o, f) => { let p = 0, q = 0; for (let i = 0; i < size; i++) { const v3 = o[i] - q, v1 = a1 * p + a2 * v3, v2 = q + a2 * p + a3 * v3; p = 2 * v1 - p; q = 2 * v2 - q; f(i, k * v1); } }; let some = 1e-12, rest = 1e-12; for (const o of out) split(o, (i, v) => { some += v * v; rest += (o[i] - v) ** 2; }); const g = clamp(Math.sqrt((even ? .082 : .17) * rest / some), .4, 1); if (g < 1) for (const o of out) split(o, (i, v) => { o[i] -= v * (1 - g); }); }
       const long = Math.round(.004 * RATE), env = new Float32Array(size); let e = 0, top = 1e-6; const next = new Float32Array(Math.ceil(size / long) + 2); for (let i = 0; i < size; i++) { const v = Math.max(Math.abs(out[0][i]), Math.abs(out[1][i])), k = i / long | 0; if (v > next[k]) next[k] = v; if (v > top) top = v; }
       for (let i = 0; i < size; i++) { const k = i / long | 0, goal = Math.max(next[k], next[k + 1], k ? next[k - 1] : 0) / top; e += .05 * (goal - e); env[i] = Math.max(e, .02) ** (close === 'wide' ? -.16 : -.36); }
-      let most = 1e-6; for (const o of out) for (let i = 0; i < size; i++) { o[i] *= env[i]; most = Math.max(most, Math.abs(o[i])); } for (const o of out) for (let i = 0; i < size; i++) o[i] = .84 * Math.tanh(o[i] * (close === 'wide' ? 1.7 : 3.9) / most) * Math.min(1, (size - i) / (.3 * RATE)); return out; }
+      let most = 1e-6; for (const o of out) for (let i = 0; i < size; i++) { o[i] *= env[i]; most = Math.max(most, Math.abs(o[i])); } for (const o of out) for (let i = 0; i < size; i++) o[i] = .84 * Math.tanh(o[i] * (close === 'wide' ? even ? 1.7 : 2.5 : 3.9) / most) * Math.min(1, (size - i) / (.3 * RATE)); return out; }
     // Mastering. Four bands are weighed and nudged towards the balance of a finished record, so it also works on a phone. warm keeps soft music soft.
     const [k0, k1, k2] = [170, 750, 2800].map(hz => 1 - Math.exp(-TAU * hz / RATE)), power = [0, 0, 0, 0], eq = [1, 1, 1, 1];
     const bands = write => { for (const o of out) { let a = 0, b = 0, c = 0; for (let i = 0; i < size; i++) { let x = o[i]; a += k0 * (x - a); x -= a; b += k1 * (x - b); x -= b; c += k2 * (x - c); x -= c; if (write) o[i] = a * eq[0] + b * eq[1] + c * eq[2] + x * eq[3]; else { power[0] += a * a; power[1] += b * b; power[2] += c * c; power[3] += x * x; } } } };

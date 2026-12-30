@@ -101,8 +101,9 @@ It is all made in code, so there is nothing to license:
 - **Sixteen bands and a mechanical keyboard**, from a hard drop and strings in a great hall to a jazz club, a music box and an old games machine
 - **Chords that change on the cut**, that climb, stop dead and drop with the picture
 - **Instruments that things on screen can play**, always in key, and forty effects
-- **81 recordings of real things**, from cards and books to locks and doors, in eight kits. They can follow the cuts, or play a beat. Yours work too
-- **Real sounds with some taste.** They play one phrase and not a click on every cut: the last hit before the big moment is left out, the big moment is the loudest, and the name at the end is said in its own rhythm. Wood and glass are tuned to the film
+- **173 recordings of 31 real things**, from cards, coins and keys to ratchets, drawers and doors, in seventeen kits. They can follow the cuts, or play a beat. Yours work too
+- **No cut is only hit.** One is a click and its answer, the next is pulled into place, a third comes at the end of a shuffle. The big moment is always the loudest
+- **Several soundtracks for one film.** `takes` plays the same picture five ways, and you pick by ear
 - **Your taste, kept.** Write `never: air, boom` in a file called `taste.md`, and no film beside it has them again
 - **A drummer who listens.** Hits lean and breathe, and every fourth bar ends with a turn
 - **Mixed and mastered for you**, wide in headphones and whole on a phone, at the loudness video sites play at, and kept easy on the ears
@@ -210,6 +211,7 @@ $MOTION render my-film     # my-film/out/film.mp4
 $MOTION render my-film 60  # the same at 60 pictures a second
 $MOTION clear my-film      # see-through, to lay over a page or other footage
 $MOTION sound my-film      # new sound under the same pictures
+$MOTION takes my-film      # five soundtracks under the same pictures, to pick from
 $MOTION listen my-film     # the film, its loudness and every pitch in one picture
 $MOTION sync my-film       # is it on the music, or only next to it?
 $MOTION judge my-film      # an art director: what looks cheap, and how to fix it
