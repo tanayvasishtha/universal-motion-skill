@@ -11,11 +11,12 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RATE, REAL, clamp, matter, realFrom, rooms, studio } from './instruments.mjs';
+import { RATE, REAL, clamp, handsFrom, matter, realFrom, rooms, studio } from './instruments.mjs';
 
 // The recordings are opened the first time one is played.
 const HERE = path.dirname(fileURLToPath(import.meta.url)), decode = file => { const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-ac', '1', '-ar', String(RATE), '-f', 'f32le', '-'], { maxBuffer: 2 ** 28 }); if (r.error || r.status) throw new Error(`ffmpeg could not open the sound ${file}.`); return new Float32Array(r.stdout.buffer.slice(r.stdout.byteOffset, r.stdout.byteOffset + (r.stdout.length & ~3))); };
 const mine = new Map(); let folder = '.';
+handsFrom(() => readFileSync(path.join(HERE, 'hands.wasm')));
 realFrom(() => ({ samples: decode(path.join(HERE, 'real.ogg')), takes: JSON.parse(readFileSync(path.join(HERE, 'real.json'), 'utf8')).takes }), file => { const from = path.resolve(folder, file); if (!mine.has(from)) mine.set(from, level(decode(from))); return mine.get(from); });
 /** Their own recording: from its first sound on, with its loudest moment as loud as ours. */
 function level(x) { let top = 1e-6; for (const v of x) top = Math.max(top, Math.abs(v)); let a = 0; while (a < x.length && Math.abs(x[a]) < top * .06) a++; const y = x.slice(Math.max(0, a - 48)); let e = 0, most = 1e-9; for (let i = 0; i < y.length; i++) { e += (y[i] ** 2 - e) / 1500; most = Math.max(most, e); } const g = Math.min(.95 / top, .16 / Math.sqrt(most)); return y.map((v, i) => v * g * Math.min(1, i / 48)); }
@@ -56,10 +57,12 @@ export const KITS = {
 };
 /**
  * How a cut is touched. The same thing hit again and again tires people, however many recordings there are, so between plain touches comes one that is played another way: a pair (out and back), a stack (two things at once), a run (three small
- * ones that hurry into it), a slide (it is pulled into place) or a flow (cards that are shuffled, dice that rattle, and land on the cut). A quick cut only gets what it has room for, and no way is used twice in a row.
+ * ones that hurry into it), a slide (it is pulled into place), a drop (it is let go, lands, and lands again) or a flow (cards that are shuffled, dice that rattle, and land on the cut). A quick cut only gets what it has room for, and no way is used twice in a row.
  * Gives a function that is asked once for each small cut: how long the shot before it was, how long it is itself, and what lies on the table. It always answers the same for one film and one take.
  */
-export const WAYS = { pair: (wait, time) => time > .32, stack: () => true, run: wait => wait > .5, slide: (wait, time, what) => wait > .6 && what.real, flow: (wait, time, what) => wait > .8 && what.flow };
+/** What can be dropped without anybody getting worried. */
+const SMALL = ['blocks', 'dice', 'chips', 'coins', 'keyring', 'pebbles', 'tools', 'buckle', 'cup', 'hammer', 'glasses'];
+export const WAYS = { pair: (wait, time) => time > .32, stack: () => true, run: wait => wait > .5, slide: (wait, time, what) => wait > .6 && what.real, drop: (wait, time, what) => time > .6 && what.small, flow: (wait, time, what) => wait > .8 && what.flow };
 function hands(word, take) { let n = 17 + take * 7919; for (const c of String(word ?? '')) n = (n * 31 + c.codePointAt(0)) % 2147483647; for (let k = 0; k < 5; k++) n = n * 16807 % 2147483647; let last = 'pair', plain = true, used = {};
   return (wait, time, what) => { if (plain) { plain = false; return 'touch'; } const can = Object.keys(WAYS).filter(w => w !== last && WAYS[w](wait, time, what)), least = Math.min(...can.map(w => used[w] ?? 0)), some = can.filter(w => (used[w] ?? 0) === least); if (!some.length) return 'touch'; n = n * 16807 % 2147483647; last = some[n % some.length]; used[last] = (used[last] ?? 0) + 1; plain = true; return last; }; }
 /** How a name is said: one touch for each syllable, as [seconds, how strong]. The first of each word leans. Letters of languages without spaces count one by one. */
@@ -228,11 +231,11 @@ const STYLES = {
           // The one biggest moment has a second, lower body right behind the first, so nothing else in the film is as large.
           if (climax && i) touch(kit ? cast.big : of ?? cast.big, t + .007, .95, { far, size: 1, pitch: .8, pan: -.1, lead: .012 }); return; }
         const k = small++, what = of ?? list[k % list.length], g = (k % 2 ? .62 : .84) * clamp(.75 + time * .4, .7, 1.05), pan = side * PLACE[i % 5], pitch = RISE[(i + take - 1) % 6], more = { far, size: size ?? (k % 2 ? .3 : .5), hard: .5 + .12 * (k % 3), pitch, pan, lead: Math.max(.12, wait * .8) };
-        const how = what === false || !kit || tune.ways === false ? 'touch' : way(wait, time, { real: REAL.includes(what), flow: cast.flow });
+        const how = what === false || !kit || tune.ways === false ? 'touch' : way(wait, time, { real: REAL.includes(what), small: SMALL.includes(what), flow: cast.flow });
         if (how === 'run') [.2, .12, .055].forEach((d, n) => touch(run, t - d, g * (.2 + .09 * n), { far, size: .15, long: .07, pan: pan + side * (.24 - .1 * n), pitch: 1.02 + .05 * n }));
         if (how === 'slide') effect.drag(t - .3, g * .8, 0, { of: what, time: .3, size: more.size, far, pan: [pan - side * .35, pan], pitch, stop: false });
         if (how === 'flow') effect[cast.flow](t, g * .62, 0, { far, size: .4, pan: pan - side * .15, lead: Math.min(.7, wait * .75), long: .03 });
-        touch(what, t, g, more);
+        if (how === 'drop') effect.drop(t, g, 0, { ...more, of: what, gap: Math.min(.14, time * .16) }); else touch(what, t, g, more);
         if (how === 'stack') touch(list[(k + 1) % list.length], t + .011, g * .5, { far, size: .55, pan: -pan, pitch: pitch * .92, long: .16 });
         if (how === 'pair') touch(what, t + Math.min(.12, time * .3), g * .42, { far, size: .2, long: .1, pan: pan + side * .16, pitch: pitch * 1.09 });
       });
@@ -318,7 +321,7 @@ export function score({ cuts, shots, total, tune }, { only, notes, moves = [], d
   let low = root; while (low > 58) low /= 2;
   // The nearest of the five notes that never clash, in the film's key. A thing is moved by less than two semitones, so it still sounds like itself.
   const five = (tune.mood ?? (home.scale === MINOR ? 'dark' : '')) === 'dark' ? [0, 3, 5, 7, 10] : FIVE, near = f => { const s = 12 * Math.log2(f / root), o = Math.floor(s / 12); let best = 1e9; for (const k of [-1, 0, 1]) for (const n of five) { const v = (o + k) * 12 + n; if (Math.abs(v - s) < Math.abs(best - s)) best = v; } return root * 2 ** (best / 12); };
-  const desk = studio(length, { room: need(rooms, tune.room ?? home.room ?? 'hall', 'room'), beat, low, key: (only === 'effects' || (dry(tune.style) && tune.feel !== 'phrase')) && !tune.root ? null : near }), { play, drum, effect, noise } = desk;
+  const desk = studio(length, { room: need(rooms, tune.room ?? home.room ?? 'hall', 'room'), beat, low, fresh: tune.fresh !== false, key: (only === 'effects' || (dry(tune.style) && tune.feel !== 'phrase')) && !tune.root ? null : near }), { play, drum, effect, noise } = desk;
   for (const shelf of [play, drum, effect]) for (const name of Object.keys(shelf)) if (gone.has(name)) shelf[name] = (t, g) => note('never', t, 0, name);
   const at = t => Math.max(0, start.findLastIndex(c => c <= t + .02)), scaleOf = i => tune.scale ?? (asked[i].mood === 'dark' ? MINOR : asked[i].mood === 'bright' ? MAJOR : STYLES[asked[i].style].scale);
   const tone = (n, scale) => root * 2 ** ((scale[((n % scale.length) + scale.length) % scale.length] + 12 * Math.floor(n / scale.length)) / 12), hzAt = (n, i) => tone(n, scaleOf(i)) * 2 ** (asked[i].key / 12);

@@ -103,6 +103,7 @@ It is all made in code, so there is nothing to license:
 - **Instruments that things on screen can play**, always in key, and forty effects
 - **173 recordings of 31 real things**, from cards, coins and keys to ratchets, drawers and doors, in seventeen kits. They can follow the cuts, or play a beat. Yours work too
 - **No cut is only hit.** One is a click and its answer, the next is pulled into place, a third comes at the end of a shuffle. The big moment is always the loudest
+- **No touch is a copy.** Every knock strikes the recorded thing in a new place, as a hand does. That part is written in [Blood](skills/universal-motion/engine/hands.blood) and comes ready to use, so there is nothing to install
 - **Several soundtracks for one film.** `takes` plays the same picture five ways, and you pick by ear
 - **Your taste, kept.** Write `never: air, boom` in a file called `taste.md`, and no film beside it has them again
 - **A drummer who listens.** Hits lean and breathe, and every fourth bar ends with a turn

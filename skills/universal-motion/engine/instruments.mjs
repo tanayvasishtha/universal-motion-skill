@@ -1,4 +1,6 @@
 // Every instrument, effect and room, made from arithmetic. sound.mjs decides what plays when.
+import { handsFrom, letGo, newTouch } from './hands.mjs';
+export { handsFrom };
 export const RATE = 48000, TAU = Math.PI * 2;
 export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const value = (x, s) => typeof x === 'function' ? x(s) : x;
@@ -19,15 +21,17 @@ const MATTER = (() => { let n = 77; const next = () => (n = n * 16807 % 21474836
 export const matter = Object.keys(MATTER);
 
 /**
- * Real things, recorded: 173 takes of 31 things in real.ogg, all of them CC0 or public domain (sounds/real.md says from whom). real.json has the takes of each as [first sample, length, where the hit is, 1 if it is a heavy one, the note it rings at in Hz or 0].
+ * Real things, recorded: 173 takes of 31 things in real.ogg, all of them CC0 or public domain (sounds/real.md says from whom). real.json has the takes of each as [first sample, length, where the hit is, 1 if it is a heavy one, the note it rings at in Hz or 0, its tones as Hz and width, its closest relative or -1].
  * Who opens the files is not decided here. sound.mjs does it in Node. A page can do it too: realFrom(() => ({ samples, takes })).
  */
+/** Movements, not touches: they are played as they were recorded. */
+const MOVING = ['shuffle', 'rattle'];
 export const REAL = ['cards', 'pages', 'book', 'blocks', 'dice', 'chips', 'leather', 'cloth', 'steps', 'lock', 'tools', 'toggle', 'doors', 'cup', 'drops', 'ratchet', 'coins', 'keyring', 'glasses', 'pebbles', 'drawer', 'buckle', 'watch', 'packet', 'catch', 'hammer', 'hinge', 'shuffle', 'rattle', 'crate', 'twig'];
 let shelf = null, open = () => { throw new Error('The recordings are not loaded. Call realFrom first.'); }, openOwn = open;
 export const realFrom = (all, own) => { shelf = null; open = all; if (own) openOwn = own; };
 
 /** A studio with everything set up. room is one of the rooms, beat is in seconds, and low is the note that kicks and hits are tuned to. key gets a pitch and gives the nearest one that fits: real things that ring are tuned to it, so wood and glass belong to the same film. */
-export function studio(length, { room = 'hall', beat = .5, low = 48, key = null } = {}) {
+export function studio(length, { room = 'hall', beat = .5, low = 48, key = null, fresh = true } = {}) {
   const size = Math.ceil(length * RATE), bus = () => [new Float32Array(size), new Float32Array(size)];
   const music = bus(), drums = bus(), effects = bus(), hall = bus(), far = bus(), repeat = bus(), kicks = [];
   let band = music, kit = drums;
@@ -58,7 +62,9 @@ export function studio(length, { room = 'hall', beat = .5, low = 48, key = null 
     voice(effects, t - hit / RATE / speed, time, s => { const p = s * RATE * speed, i = Math.floor(p), k = p - i, a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2); return top(b + .5 * k * (c - a + k * (2 * a - 5 * b + 4 * c - d + k * (3 * (b - c) + d - a))), s) * Math.min(1, (time - s) / .012) * (grow ? Math.min(1, s / grow) : 1); }, { gain: .62 * g * (1 - .5 * away), pan, wet: .05 + .4 * away });
   };
   /** A thing with several takes. The last one is never played twice, and a heavy touch gets a heavy take. */
-  const lately = {}, thing = name => (t, g, _, { take, ...more } = {}) => { shelf ??= open(); const all = shelf.takes[name], heavy = all.filter(v => v[3]), light = all.filter(v => !v[3]), some = (more.size ?? .4) > .6 ? heavy.length ? heavy : light : light.length ? light : heavy, free = some.length > 1 ? some.filter(v => v !== lately[name]) : some; tape(shelf.samples, lately[name] = take == null ? free[Math.floor(luck() * free.length) % free.length] : all[take % all.length], t, g, more); };
+  // Every touch is a new one: hands.mjs strikes the same thing somewhere else, and a hard touch is also a sharper one. A shuffle, a rattle, a take somebody asked for, and fresh: false stay as they were recorded.
+  let hand = 40503; const cut = ([a, n, hit, , , tones]) => ({ x: shelf.samples.subarray(a, a + n), hit, tones }), anew = (all, v, g, { hard, pitch = 1 }) => { hand = Math.imul(hand, 48271) + 11 >>> 0; const kin = all[v[6]], m = newTouch(cut(v), kin && hand % 5 > 2 ? cut(kin) : null, hand, { move: 6, hard: clamp((hard ?? .5) * .5 + .12 + .26 * Math.min(1.2, g), .2, .8) }); return m && [m.x, [0, m.x.length, m.land, v[3], v[4]]]; };
+  const lately = {}, thing = name => (t, g, _, { take, fresh: mine = fresh, ...more } = {}) => { shelf ??= open(); const all = shelf.takes[name], heavy = all.filter(v => v[3]), light = all.filter(v => !v[3]), some = (more.size ?? .4) > .6 ? heavy.length ? heavy : light : light.length ? light : heavy, free = some.length > 1 ? some.filter(v => v !== lately[name]) : some; const v = lately[name] = take == null ? free[Math.floor(luck() * free.length) % free.length] : all[take % all.length], m = mine && take == null && !MOVING.includes(name) ? anew(all, v, g, more) : null; tape(m ? m[0] : shelf.samples, m ? m[1] : v, t, g, more); };
   const env = (s, rise, fall) => Math.min(1, s / rise) * Math.exp(-s * fall);
   const held = (s, time, rise, fall = .4) => Math.sin(Math.PI / 2 * Math.min(1, s / rise)) ** 2 * Math.min(1, (time - s) / Math.min(fall, time / 3));
   const player = () => { const speed = 4.7 + luck() * 1.3, from = luck() * TAU; return (s, deep) => 1 + deep * Math.min(1, s / .7) * Math.sin(TAU * speed * s + from); };
@@ -180,6 +186,9 @@ export function studio(length, { room = 'hall', beat = .5, low = 48, key = null 
       for (let s = .01; s < time - .02;) { const p = s / time, fast = Math.sin(Math.PI * p ** .6) ** 1.3, [from, count, hit] = all[Math.floor(luck() * all.length) % all.length], piece = Math.round(.045 * RATE), room = Math.max(1, Math.min(count - hit, .12 * RATE) - piece), a = from + hit + Math.floor(luck() * room); tape(shelf.samples, [a, piece, Math.round(.012 * RATE)], t + s, g * .5 * fast ** 1.5 * (.6 + .5 * luck()), { size: big, far: Math.max(away, .42 - .2 * fast), pan: clamp(side[0] + (side[1] - side[0]) * p, -1, 1), pitch: pitch * (.58 + .24 * fast), tuned: false }); s += .011 + .03 * (1 - fast) + .008 * luck(); }
       if (stop) effect[of](t + time, g * .75, 0, { size: big, far: away, pan: side[1], pitch });
     },
+    // Something small is let go: it lands on t, lands again, softer and quicker, and lies still. of is the thing. tumble does not bounce but rolls: the knocks come slower and slower until it rests.
+    drop: (t, g, _, { of = 'dice', gap = .13, stretch = .62, keep = .46, fresh: mine = fresh, ...more } = {}) => { if (!REAL.includes(of)) throw new Error(`Nothing called '${of}' to drop. Use one of: ${REAL.join(', ')}`); shelf ??= open(); const all = shelf.takes[of], light = all.filter(v => !v[3]), some = light.length ? light : all, v = some[Math.floor(luck() * some.length) % some.length]; hand = Math.imul(hand, 48271) + 11 >>> 0; const m = mine && letGo(cut(v), hand, { gap, stretch, keep, hard: .55 }); if (m) tape(m.x, [0, m.x.length, m.land, 0, v[4]], t, g, more); else [0, gap, gap * (1 + stretch)].forEach((d, i) => effect[of](t + d, g * keep ** i, 0, { ...more, fresh: mine, long: i ? .08 : more.long })); },
+    tumble: (t, g, _, more = {}) => effect.drop(t, g, 0, { gap: .07, stretch: 1.17, keep: .8, ...more }),
     // A recording of their own: { file: 'my-door.mp3' }, from the film's folder. It starts at its first sound and is as loud as the rest.
     own: (t, g, _, { file, ...more } = {}) => { if (!file) throw new Error("The effect own needs a file: ['own', 0, { file: 'my-door.mp3' }]."); const x = openOwn(file); tape(x, [0, x.length, 0], t, g, more); },
     // Two parts that catch: a lighter, a clasp, a seat belt. The small one gives, the large one closes, and it settles.

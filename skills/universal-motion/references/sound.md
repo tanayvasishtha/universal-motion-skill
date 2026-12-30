@@ -93,9 +93,11 @@ tune: { style: 'found', kit: 'table', bpm: 112 }                  // the same th
 | stack | two things at once, one a hair behind the other | nothing |
 | run | three small ones hurry into the cut | half a second in front of it |
 | slide | it is pulled into place and stops on the cut | .6 seconds in front of it |
+| drop | something small is let go: it lands on the cut, lands again, softer and quicker, and lies still | a shot over .6 seconds, and something small |
 | flow | cards are shuffled, or dice rattle, and land on the cut | .8 seconds, and a kit that has it |
 
 - **One moment is the biggest,** with a second, lower body behind it. The engine takes the shot with `climax: true`, else one with energy 4, else the last `thump` before the end. Big moments are run into by three light touches.
+- **No touch is ever a copy.** The engine strikes the recorded thing again in another place, so each of its own tones comes out a little louder or softer, and a hard touch is also a sharper one. `fresh: false` plays the recordings as they are, for the whole film in `tune` or for one sound. A take you ask for by number is never changed.
 - **It does not bite.** What sticks out around 3 kHz is turned down.
 - **Another film, another table.** The kit and the hands come from the name in `word`, so two films do not sound alike, and one film always sounds the same.
 
@@ -141,6 +143,8 @@ shot('from above', beat(5, 6), draw, { music: { of: 'stone', far: .55, size: .35
 | `['knock', t, { of, size, hard, far }]` | One touch. `of` is `wood` `stone` `metal` `glass` `card` `leather`. `size` 0 is a coin and 1 a table. `hard` 0 is a fingertip and 1 a nail. `far` 0 is in your hand and 1 across the street |
 | `['book', t, { size, far, pitch, pan, long }]` | A recording of a real thing: `cards` `pages` `book` `blocks` `dice` `chips` `leather` `cloth` `steps` `lock` `tools` `toggle` `doors` `cup` `drops` `ratchet` `coins` `keyring` `glasses` `pebbles` `drawer` `buckle` `watch` `packet` `catch` `hammer` `hinge` `crate` `twig`. Each has several takes and never plays the same one twice in a row. `size` over .6 is a heavy one. `long: .08` cuts it short, for runs. Leather and some doors creak before they land: `clean: true` leaves that out, for a hit that has to come out of silence |
 | `['shuffle', t, { lead }]` `['rattle', t, { lead }]` | A movement that **lands** on `t`: cards shuffled, dice in a hand. It is heard for `lead` seconds before it, .7 when you do not say, and grows. The dry way to build up to something |
+| `['drop', t, { of, gap, stretch, keep }]` | A small thing is let go and **lands** on `t`, then bounces until it lies still. `of` is any recorded thing, `gap` the seconds to the second landing, `stretch` how much shorter every wait is, `keep` how much force is left each time |
+| `['tumble', t, { of }]` | It rolls: the knocks come slower and slower until it rests |
 | `['own', t, { file: 'my-door.mp3' }]` | Your own recording, from the film's folder. The best sound there is, because nobody else has it |
 | `['drag', t, { of, time, size, pan }]` | Something is pulled over a surface for `time` seconds, and stops with a touch. It gets closer and louder while it is fast, like the thing on screen. `of` is any real thing: `leather` and `blocks` are heavy and soft, `cloth` and `pages` light, `steps` rough. `pan: [-.5, .5]` crosses the page, `stop: false` leaves out the end. **Use it wherever you would have reached for a whoosh** |
 | `['latch', t]` `['door', t]` `['wheels', t]` | Things made of several touches: a clasp, the door of a good car, two pairs of wheels over a joint in the road |

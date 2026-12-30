@@ -1,0 +1,268 @@
+/// A recording is one touch. These functions make another touch of the same thing out of it.
+/// What a hand changes: where the thing is struck (each of its tones gets louder or softer), how hard (the top of the first
+/// moment), and what the edge of the sound belongs to (one touch can begin like one recording and ring like another).
+/// Everything is worked out from the numbers that come in, so the same film always sounds the same, on every computer.
+namespace hands
+
+pub const RATE: f32 = 48000.0
+
+/// Small random numbers. The state is never 0.
+@overflow(wrap)
+fn turn(s: u32) -> u32 {
+    let x: u32 = s
+    x = x ^ (x << 13u32)
+    x = x ^ (x >> 17u32)
+    x ^ (x << 5u32)
+}
+
+@overflow(wrap)
+fn begin(seed: u32) -> u32 {
+    let x: u32 = (seed ^ 0x9e3779b9u32) * 0x85ebca6bu32
+    x = turn(x | 1u32)
+    turn(x)
+}
+
+/// From -1 to 1.
+fn side(s: u32) -> f32 { (s >> 8u32).to_f32() / 8388608.0 - 1.0 }
+
+fn at(x: [f32], i: i64) -> f32 {
+    if i < 0i64 || i >= x.len().to_i64() { 0.0 } else { x[i.to_u64()] }
+}
+
+/// The recording at a place between two samples.
+fn between(x: [f32], p: f32) -> f32 {
+    let i: i64 = std.f32.floor(p).to_i64()
+    let k: f32 = p - i.to_f32()
+    let a: f32 = at(x, i - 1i64)
+    let b: f32 = at(x, i)
+    let c: f32 = at(x, i + 1i64)
+    let d: f32 = at(x, i + 2i64)
+    b + 0.5 * k * (c - a + k * (2.0 * a - 5.0 * b + 4.0 * c - d + k * (3.0 * (b - c) + d - a)))
+}
+
+/// The energy of the loudest fortieth of a second.
+fn loudest(x: [f32], n: u64) -> f32 {
+    let wide: u64 = 1200
+    let sum: f32 = 0.0
+    let most: f32 = 0.0
+    for i in 0..n {
+        sum = sum + x[i] * x[i]
+        if i >= wide { sum = sum - x[i - wide] * x[i - wide] }
+        if sum > most { most = sum }
+    }
+    most
+}
+
+/// How far it sticks out at most.
+fn height(x: [f32], n: u64) -> f32 {
+    let most: f32 = 0.0
+    for i in 0..n { most = std.f32.max(most, std.f32.max(x[i], 0.0 - x[i])) }
+    most
+}
+
+/// One tone of the thing, made louder or softer by db.
+fn retune(mut x: [f32], n: u64, hz: f32, width: f32, db: f32) {
+    let w: f32 = std.f32.TAU * std.f32.min(hz, 15000.0) / RATE
+    let q: f32 = std.f32.clamp(hz / std.f32.max(width, 1.0), 0.6, 14.0)
+    let big: f32 = std.f32.exp(db * 0.05756463)
+    let alpha: f32 = std.f32.sin(w) / (2.0 * q)
+    let a0: f32 = 1.0 + alpha / big
+    let b0: f32 = (1.0 + alpha * big) / a0
+    let b1: f32 = -2.0 * std.f32.cos(w) / a0
+    let b2: f32 = (1.0 - alpha * big) / a0
+    let a2: f32 = (1.0 - alpha / big) / a0
+    let u: f32 = 0.0
+    let v: f32 = 0.0
+    for i in 0..n {
+        let s: f32 = x[i]
+        let y: f32 = b0 * s + u
+        u = b1 * s - b1 * y + v
+        v = b2 * s - a2 * y
+        x[i] = y
+    }
+}
+
+/// How one touch is made. hit_a and hit_b are where the two recordings land, speed how fast they are played, move how many dB
+/// a tone may change, hard from 0 (a fingertip) over .5 (as it was recorded) to 1 (a nail), edge the seconds that belong to
+/// the first recording, and before the seconds that may be heard in front of the hit.
+@derive(Copy)
+pub struct Way { hit_a: f32, hit_b: f32, speed: f32, move_db: f32, hard: f32, edge: f32, before: f32 }
+
+/// Writes one new touch and gives how long it is and where it lands, in samples.
+pub fn strike(a: [f32], b: [f32], tones: [f32], mut out: [f32], way: Way, seed: u32) -> (u64, u64) {
+    let speed: f32 = std.f32.clamp(way.speed, 0.25, 4.0)
+    let lead: f32 = std.f32.min(way.hit_a / speed, way.before * RATE)
+    let two: bool = b.len() > 0
+    let tail: f32 = if two { (b.len().to_f32() - way.hit_b) / speed } else { (a.len().to_f32() - way.hit_a) / speed }
+    let n: u64 = std.num.min(std.f32.max(lead + tail, 0.0).to_u64(), out.len())
+    let land: u64 = std.num.min(lead.to_u64(), n)
+    let from: f32 = lead + way.edge * RATE
+    let long: f32 = std.f32.max(way.edge * RATE, 48.0)
+    // What the level has to be: that of the first recording, as it was.
+    let want: f32 = 0.0
+    for i in 0..n {
+        let t: f32 = i.to_f32() - lead
+        out[i] = between(a, way.hit_a + t * speed)
+    }
+    want = loudest(out, n)
+    let tall: f32 = height(out, n)
+    if two {
+        for i in 0..n {
+            let t: f32 = i.to_f32() - lead
+            let k: f32 = std.f32.clamp((i.to_f32() - from) / long, 0.0, 1.0)
+            if k > 0.0 {
+                // Equal power, since the two know nothing of each other.
+                let (s, c) = std.f32.sin_cos(k * std.f32.HALF_PI)
+                out[i] = out[i] * c + between(b, way.hit_b + t * speed) * s
+            }
+        }
+    }
+    let r: u32 = begin(seed)
+    let m: u64 = tones.len() / 2
+    for j in 0..m {
+        r = turn(r)
+        let u: f32 = side(r)
+        r = turn(r)
+        // Two throws added: small changes are common, large ones rare.
+        retune(mut out, n, tones[j * 2] * speed, tones[j * 2 + 1] * speed, (u + side(r)) * 0.5 * way.move_db * 1.6)
+    }
+    // Harder means more top in the first moment, softer less. After the edge the thing rings as it always does.
+    let low: f32 = 0.0
+    let k: f32 = 1.0 - std.f32.exp(0.0 - std.f32.TAU * 2100.0 / RATE)
+    let top: f32 = (way.hard - 0.5) * 1.5
+    for i in 0..n {
+        let x: f32 = out[i]
+        low = low + k * (x - low)
+        let past: f32 = std.f32.max(i.to_f32() - lead, 0.0) / (0.018 * RATE)
+        let much: f32 = top * (0.35 + 0.65 * std.f32.exp(0.0 - past))
+        out[i] = x + (x - low) * much
+    }
+    let have: f32 = loudest(out, n)
+    let now: f32 = height(out, n)
+    if have > 0.0 && want > 0.0 && now > 0.0 {
+        // As loud as the recording, and never taller: a light touch that sticks out would sound like a hard one.
+        let g: f32 = std.f32.min((want / have).sqrt(), tall / now)
+        for i in 0..n { out[i] = out[i] * g }
+    }
+    // Never ends with a click.
+    let fade: u64 = std.num.min(n, 240u64)
+    for i in 0..fade { out[n - 1 - i] = out[n - 1 - i] * i.to_f32() / 240.0 }
+    (n, land)
+}
+
+/// How a thing behaves after the first touch. gap is the time to the second one, in seconds, and stretch what happens to it each time:
+/// under 1 it is dropped and settles, above 1 it rolls and comes to rest. keep is how much of the force is left each time.
+@derive(Copy)
+pub struct Fall { gap: f32, stretch: f32, keep: f32, most: u32 }
+
+/// A thing that is let go. Every touch in it is a new one, and the light ones are also the soft ones.
+pub fn let_go(a: [f32], tones: [f32], mut out: [f32], way: Way, fall: Fall, seed: u32) -> (u64, u64) {
+    let tmp: Vec<f32> = Vec.filled<f32>(out.len(), 0.0)
+    let r: u32 = begin(seed)
+    let when: f32 = 0.0
+    let gap: f32 = std.f32.max(fall.gap, 0.012)
+    let force: f32 = 1.0
+    let land: u64 = 0
+    let end: u64 = 0
+    let none: Vec<f32> = Vec.new<f32>()
+    for i in 0..out.len() { out[i] = 0.0 }
+    let i: u32 = 0
+    while i < fall.most && force > 0.03 && gap >= 0.012 {
+        r = turn(r)
+        let mine: u32 = r
+        r = turn(r)
+        let wobble: f32 = side(r)
+        let first: bool = i == 0u32
+        let w = Way { hard: std.f32.max(way.hard * (0.4 + 0.6 * force), 0.02), before: if first { way.before } else { 0.002 }, ..way }
+        let (n, l) = strike(a, none.view_of(), tones, mut tmp.items.slice_mut(0, out.len()), w, mine)
+        if first { land = l }
+        let start: f32 = land.to_f32() + when * RATE - l.to_f32()
+        let s: u64 = std.f32.max(start, 0.0).to_u64()
+        // A thing that is about to land again does not ring on.
+        let ring: f32 = if first { 1.0 } else { std.f32.max(gap * 1.8, 0.03) * RATE }
+        for j in 0..n {
+            if s + j >= out.len() { break }
+            let past: f32 = std.f32.max(j.to_f32() - l.to_f32(), 0.0)
+            let k: f32 = if first { 1.0 } else { std.f32.exp(0.0 - past / ring * 2.2) }
+            out[s + j] = out[s + j] + tmp[j] * force * k
+            end = std.num.max(end, s + j + 1)
+        }
+        when = when + gap * (1.0 + 0.09 * wobble)
+        gap = gap * fall.stretch
+        force = force * fall.keep * (1.0 + 0.12 * wobble)
+        i = i + 1
+    }
+    (end, land)
+}
+
+fn way_of(p: [f32]) -> Way { Way { hit_a: p[0], hit_b: p[1], speed: p[2], move_db: p[3], hard: p[4], edge: p[5], before: p[6] } }
+
+/// The length in the low half, and where it lands in the high half. 0 when something is wrong with what came in.
+@export("um_touch")
+pub fn um_touch(a: [f32], b: [f32], tones: [f32], p: [f32], mut out: [f32], seed: u32) -> u64 {
+    if p.len() < 7 || a.len() == 0 { return 0 }
+    let (n, land) = strike(a, b, tones, mut out, way_of(p), seed)
+    n | (land << 32u64)
+}
+
+@export("um_let_go")
+pub fn um_let_go(a: [f32], tones: [f32], p: [f32], mut out: [f32], seed: u32) -> u64 {
+    if p.len() < 11 || a.len() == 0 { return 0 }
+    let (n, land) = let_go(a, tones, mut out, way_of(p), Fall { gap: p[7], stretch: p[8], keep: p[9], most: std.f32.clamp(p[10], 1.0, 24.0).to_u32() }, seed)
+    n | (land << 32u64)
+}
+
+// Tests
+
+fn knock(n: u64) -> Vec<f32> {
+    let v: Vec<f32> = Vec.new<f32>()
+    for i in 0..n {
+        let t: f32 = (i.to_f32() - 200.0) / RATE
+        v.push(if t < 0.0 { 0.0 } else { 0.5 * std.f32.exp(0.0 - 40.0 * t) * std.f32.sin(std.f32.TAU * 600.0 * t) })
+    }
+    v
+}
+
+fn plain() -> Way { Way { hit_a: 200.0, hit_b: 0.0, speed: 1.0, move_db: 0.0, hard: 0.5, edge: 0.01, before: 9.0 } }
+
+test "with nothing to change it is the recording" {
+    let a = knock(6000)
+    let out: Vec<f32> = Vec.filled<f32>(9000, 0.0)
+    let none: Vec<f32> = Vec.new<f32>()
+    let (n, land) = strike(a, none, [600.0f32, 20.0f32], mut out.items.slice_mut(0, 9000), plain(), 7)
+    assert n == 6000
+    assert land == 200
+    for i in 0..5700u64 { assert std.f32.max(out[i] - a[i], a[i] - out[i]) < 0.0005 }
+}
+
+test "another seed is another touch, as loud as the first, and the same seed is the same touch" {
+    let a = knock(6000)
+    let none: Vec<f32> = Vec.new<f32>()
+    let x: Vec<f32> = Vec.filled<f32>(6000, 0.0)
+    let y: Vec<f32> = Vec.filled<f32>(6000, 0.0)
+    let z: Vec<f32> = Vec.filled<f32>(6000, 0.0)
+    let w = Way { move_db: 8.0, hard: 0.7, ..plain() }
+    let t = [600.0f32, 60.0f32, 1900.0f32, 200.0f32]
+    let _ = strike(a, none, t, mut x.items.slice_mut(0, 6000), w, 1)
+    let _ = strike(a, none, t, mut y.items.slice_mut(0, 6000), w, 2)
+    let _ = strike(a, none, t, mut z.items.slice_mut(0, 6000), w, 1)
+    let far: f32 = 0.0
+    for i in 0..6000u64 {
+        assert x[i] == z[i]
+        far = far + (x[i] - y[i]) * (x[i] - y[i])
+    }
+    assert far > 0.001
+    let level: f32 = loudest(x, 6000) / loudest(a, 6000)
+    assert level > 0.5 && level < 1.02
+    assert height(x, 6000) < height(a, 6000) * 1.001
+    assert height(y, 6000) < height(a, 6000) * 1.001
+}
+
+test "a thing that is dropped lands more than once and then lies still" {
+    let a = knock(4000)
+    let out: Vec<f32> = Vec.filled<f32>(48000, 0.0)
+    let (n, land) = let_go(a, [600.0f32, 60.0f32], mut out.items.slice_mut(0, 48000), plain(), Fall { gap: 0.12, stretch: 0.6, keep: 0.55, most: 9 }, 3)
+    assert land == 200
+    assert n > 12000 && n < 40000
+    for i in n..48000u64 { assert out[i] == 0.0 }
+}
