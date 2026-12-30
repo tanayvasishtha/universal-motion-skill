@@ -12,9 +12,17 @@ npx skills add tanayvasishtha/universal-motion-skill
 
 Pick all of them when it asks, since they share one engine. Then ask: *"make a launch video for my app, here is the site."*
 
+## It thinks before it picks a style
+
+We gave three agents the same request, for an app that finds a quiet table. All three came back with a dark café lit by amber lamps. So now the skill has to think first. It writes down the obvious film and gives it away. It finds the verb, what your thing really *does*, and asks: **what if the film did that too?** If the answer fits none of the styles below, it makes a new look for that one film, with its own material, its own way to move and its own sound.
+
+**[One sentence](videos/onesentence.mp4)** is what came out for *"most meetings could be one sentence"*. A meeting blocks the day, so every meeting is a blind that drops in front of a window. Pull one up, and only its last line is left. [The thinking](skills/universal-motion/examples/onesentence/idea.md) is one page, and [how it works](skills/universal-motion/references/think.md) is another.
+
+![One sentence](videos/onesentence.webp)
+
 ## Twelve styles, twelve skills, and one for sound
 
-Ask for one by name, or say what you need and it picks for you.
+When a style is the right answer, it is ready. Ask for one by name, or say what you need.
 
 | | |
 |---|---|
@@ -94,6 +102,8 @@ It is all made in code, so there is nothing to license:
 - **Chords that change on the cut**, that climb, stop dead and drop with the picture
 - **Instruments that things on screen can play**, always in key, and forty effects
 - **81 recordings of real things**, from cards and books to locks and doors, in eight kits. They can follow the cuts, or play a beat. Yours work too
+- **Real sounds with some taste.** They play one phrase and not a click on every cut: the last hit before the big moment is left out, the big moment is the loudest, and the name at the end is said in its own rhythm. Wood and glass are tuned to the film
+- **Your taste, kept.** Write `never: air, boom` in a file called `taste.md`, and no film beside it has them again
 - **A drummer who listens.** Hits lean and breathe, and every fourth bar ends with a turn
 - **Mixed and mastered for you**, wide in headphones and whole on a phone, at the loudness video sites play at, and kept easy on the ears
 - **Or your own song.** It finds the beat, so the cuts can land on it
@@ -139,7 +149,7 @@ Then it is measured. `sync` says how many moves are on a sound, and how many wou
 - **True sizes.** One move from the Earth to the Sun, or from a flat to a tower, with every size worked out from your numbers.
 - **A strict art director.** Every film is judged before you see it: flat endings, dull openings, slide show timing. Below 16 of 20, your agent has to go back and do better.
 - **An idea first.** The guide makes your agent find one only your product could own, then checks every shot against it.
-- **Never the same film twice.** Twelve looks, and a list of tired things it may not put on screen.
+- **Never the same film twice.** Twelve looks, a new one when none of them fits, and a list of tired things it may not put on screen.
 
 ## How to ask
 
@@ -187,9 +197,11 @@ A larger model goes further, above all when it can look at its own pictures. Wha
 
 ```bash
 MOTION="node skills/universal-motion/engine/motion.mjs"
+$MOTION think my-film "what it is about"   # six cards to think with, and a page to fill in
+$MOTION think my-film        # again, without words: is the idea still the one everybody has?
 $MOTION brand my-film https://example.com   # its colours, letters, logo and words, from its own site
 $MOTION new my-film        # one small world, for an idea with nothing to film yet
-$MOTION new my-film launch # or product, demo, edit, aesthetic, words, data, still, pencil, pixel, paper, manifesto
+$MOTION new my-film launch # or product, demo, edit, aesthetic, words, data, still, pencil, pixel, paper, manifesto, own
 $MOTION dry my-film        # does it run, and is it dull? No browser needed, and it names the line
 $MOTION try my-film 120 GLOW .3 .6 .9   # one number at three values, side by side
 $MOTION sheet my-film      # every shot in one picture

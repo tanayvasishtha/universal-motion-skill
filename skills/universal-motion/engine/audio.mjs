@@ -57,7 +57,7 @@ const COMMANDS = {
     console.log(`\nWeight: bass ${r.low}%, middle ${r.mid}%, air ${r.high}%. ${r.sharp.toFixed(0)} dB around 3 kHz.\nBiggest changes: ${steps.map(([t, d]) => `${d > 0 ? 'opens' : 'drops away'} at ${t.toFixed(1)}s (${d > 0 ? '+' : ''}${d.toFixed(0)} dB)`).join(', ') || 'none, it is an even bed'}.\nSilences: ${quiet.map(([t, d]) => `${t.toFixed(2)}s for ${d.toFixed(2)}s`).join(', ') || 'none'}.\n\nThis is how it is built, and that is all you may take. Its notes, its hook and its recording belong to somebody. Next: references/steal.md`);
   },
   effect: () => {
-    if (!names.effects.includes(file)) stop(`Pick an effect: ${names.effects.join(', ')}`); let more; try { more = rest[0] ? JSON.parse(rest[0]) : {}; } catch { stop("Options are JSON, such as '{\"big\":1}'."); } const to = path.resolve(rest[1] ?? `${file}.wav`), close = file === 'thock' || names.real.includes(file), wait = ['whoosh', 'rise', 'swell', 'roll'].includes(file) ? 60 : 6;
+    if (!names.effects.includes(file)) stop(`Pick an effect: ${names.effects.join(', ')}`); let more; try { more = rest[0] ? JSON.parse(rest[0]) : {}; } catch { stop("Options are JSON, such as '{\"big\":1}'."); } const to = path.resolve(rest[1] ?? `${file}.wav`), close = ['thock', 'drag', 'latch', 'door'].includes(file) || names.real.includes(file), wait = ['whoosh', 'rise', 'swell', 'roll'].includes(file) ? 60 : 6;
     writeFileSync(to, score({ cuts: [0, 105], total: 120, tune: { style: close ? 'typed' : 'none' }, shots: [{ name: file, frames: 105, music: 0, sound: [[file, wait / 30, more]] }, { name: 'end', frames: 15, music: 0 }] })); console.log(to);
   },
 };

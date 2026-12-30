@@ -32,19 +32,29 @@ const HELD = ['pad', 'strings', 'saws', 'choir', 'brass', 'flute'];
 const OPENS = { strings: .4, pad: .25, choir: .6, brass: .18 };
 
 /**
- * Kits: things that would lie on one table. first, cut, big and end say who plays which moment, type is one letter of the name, and beat is who plays low, back and small when they are a drum kit.
+ * Kits: things that would lie on one table. first, cut, big and end say who plays which moment, type is one letter of the name, voice says it, settle is what a large thing does after it lands, and beat is who plays low, back and small when they are a drum kit.
  * tune.kit picks one. Without it the film gets one of its own, always the same for that film, so two films do not sound alike.
  */
 export const KITS = {
-  cards: { first: 'book', cut: ['cards', 'chips', 'cards', 'dice'], big: 'book', end: 'book', type: 'cards', beat: ['book', 'cards', 'chips'] },
-  library: { first: 'book', cut: ['pages', 'blocks', 'book', 'pages'], big: 'doors', end: 'book', type: 'blocks', beat: ['doors', 'book', 'pages'] },
-  workshop: { first: 'lock', cut: ['tools', 'blocks', 'lock', 'blocks'], big: 'doors', end: 'lock', type: 'toggle', beat: ['doors', 'blocks', 'toggle'] },
-  wardrobe: { first: 'leather', cut: ['cloth', 'leather', 'lock', 'leather'], big: 'leather', end: 'lock', type: 'cloth', beat: ['leather', 'steps', 'lock'] },
-  street: { first: 'doors', cut: ['steps', 'lock', 'steps', 'toggle'], big: 'doors', end: 'doors', type: 'steps', beat: ['doors', 'steps', 'toggle'] },
-  table: { first: 'blocks', cut: ['blocks', 'dice', 'blocks', 'chips'], big: 'blocks', end: 'book', type: 'dice', beat: ['blocks', 'dice', 'chips'] },
-  controls: { first: 'toggle', cut: ['toggle', 'lock', 'toggle', 'chips'], big: 'lock', end: 'doors', type: 'toggle', beat: ['doors', 'toggle', 'toggle'] },
-  water: { first: 'drops', cut: ['drops', 'blocks', 'drops', 'cup'], big: 'blocks', end: 'drops', type: 'drops', beat: ['blocks', 'drops', 'dice'] },
+  cards: { first: 'book', cut: ['cards', 'chips', 'cards', 'dice'], big: 'book', end: 'book', type: 'cards', voice: 'dice', settle: 'cards', beat: ['book', 'cards', 'chips'] },
+  library: { first: 'book', cut: ['pages', 'blocks', 'book', 'pages'], big: 'doors', end: 'book', type: 'blocks', voice: 'blocks', settle: 'pages', beat: ['doors', 'book', 'pages'] },
+  workshop: { first: 'lock', cut: ['tools', 'blocks', 'lock', 'blocks'], big: 'doors', end: 'lock', type: 'toggle', voice: 'blocks', settle: 'tools', beat: ['doors', 'blocks', 'toggle'] },
+  wardrobe: { first: 'leather', cut: ['cloth', 'leather', 'lock', 'leather'], big: 'leather', end: 'lock', type: 'cloth', voice: 'leather', settle: 'lock', beat: ['leather', 'steps', 'lock'] },
+  street: { first: 'doors', cut: ['steps', 'lock', 'steps', 'toggle'], big: 'doors', end: 'doors', type: 'steps', voice: 'steps', settle: 'lock', beat: ['doors', 'steps', 'toggle'] },
+  table: { first: 'blocks', cut: ['blocks', 'dice', 'blocks', 'chips'], big: 'blocks', end: 'book', type: 'dice', voice: 'blocks', settle: 'dice', beat: ['blocks', 'dice', 'chips'] },
+  controls: { first: 'toggle', cut: ['toggle', 'lock', 'toggle', 'chips'], big: 'lock', end: 'doors', type: 'toggle', voice: 'toggle', settle: 'lock', beat: ['doors', 'toggle', 'toggle'] },
+  water: { first: 'drops', cut: ['drops', 'blocks', 'drops', 'cup'], big: 'blocks', end: 'drops', type: 'drops', voice: 'cup', settle: 'drops', beat: ['blocks', 'drops', 'dice'] },
 };
+/** How a name is said: one touch for each syllable, as [seconds, how strong]. The first of each word leans. Letters of languages without spaces count one by one. */
+export function spoken(name, step = .16) {
+  const words = String(name ?? '').replace(/([a-z])([A-Z])/g, '$1 $2').split(/[\s\-_./]+/).filter(Boolean), said = []; let t = 0;
+  for (const w of words) { const plain = w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), latin = /^[a-z0-9']+$/.test(plain), n = Math.min(5, latin ? Math.max(1, ((w.endsWith('e') ? plain.replace(/(?<=[^aeiouy])e$/, '') : plain).match(/[aeiouy]+|\d/g) ?? ['']).length) : Math.ceil([...w].length / (/[\u3000-\u9fff\uac00-\ud7af]/.test(w) ? 1 : 2.4))); for (let k = 0; k < n && said.length < 9; k++) { said.push([t, k ? .62 + .05 * (k % 2) : 1]); t += step; } t += step * .55; }
+  return said;
+}
+/** The one moment a film is about: the shot with climax: true, else one with energy 4, else the last hit before the end. -1 when there is none. */
+export function climaxOf(shots) { const last = shots.length - 1, mine = shots.findIndex(s => s.climax); if (mine >= 0) return mine; const four = shots.findIndex((s, i) => i && i < last && s.thump && (s.music?.energy ?? s.music) === 4); if (four > 0) return four; for (let i = last - 1; i > 0; i--) if (shots[i].thump) return i; return -1; }
+/** What never: takes away. Names of sounds, and what is filtered out of the whole film. A line in taste.md does the same for every film beside it. */
+export const NEVER = { air: ['whoosh', 'rise', 'wind', 'whisper', 'wings', 'crash', 'shaker', 'brush'], weather: ['rain', 'sea', 'wave', 'wind', 'deep'], boom: ['hit', 'thunder', 'sub', 'slam', 'taiko', 'stomp', 'horn'], high: ['bell', 'shimmer', 'ding', 'tick', 'birds', 'crickets', 'coin', 'spoon', 'zap', 'crash'], keys: ['thock', 'typing'], games: ['coin', 'jump', 'zap', 'burst'], music: [] };
 const kitOf = (tune, cuts) => { if (tune.kit) return KITS[need(Object.keys(KITS), tune.kit, 'kit')]; let h = cuts.length * 7; for (const c of String(tune.word ?? '')) h = (h * 31 + c.codePointAt(0)) % 9973; return KITS[['cards', 'library', 'workshop', 'wardrobe', 'street', 'table', 'controls'][h % 7]]; };
 /** Beats for things on a table, in sixteenths. Two bars of one, then the next, so nobody hears a loop. */
 const GROOVES = [{ low: [0, 6, 10], back: [4, 12], small: [2, 3, 7, 8, 11, 14, 15] }, { low: [0, 3, 10], back: [4, 12, 15], small: [2, 6, 7, 8, 11, 14] }, { low: [0, 7, 8], back: [4, 11, 12], small: [2, 3, 6, 10, 14, 15] }];
@@ -178,16 +188,28 @@ const STYLES = {
     if (word.length) key(from + step * word.length + .14, .8, { pan: .3, big: .6, pitch: .95 });
   } },
   // No music. The film is made of things: each cut is a real object that is touched, and a big moment is the largest of them closing. Like a phrase, it leans on the first beat, answers softer, and never plays the same touch twice.
+  // It is one phrase: a cut that is held is stronger, no two beside each other are equal, small touches hurry into a hit in the rhythm of the name, the biggest moment comes out of silence, and large things settle after they land. The name is said at the end, one touch for each syllable.
   // tune.cast is who plays what: { cut: [...], big: 'door', first: 'latch', end: 'latch' }, each a sound or a material, such as 'latch' or 'stone'. A shot moves the microphone with music: { far: 0 to 1 }, and picks its own thing with music: { of: 'glass' }, or false for none.
   objects: { scale: MAJOR, root: 220, room: 'room', close: 'wide', go({ effect, cuts, last, tune }) {
     const kit = tune.kit || !tune.cast ? kitOf(tune, cuts) : null, cast = { ...(kit ?? { cut: ['card', 'wood', 'stone', 'wood'], big: 'door', first: 'latch', end: 'door', type: 'key' }), ...tune.cast }, PLACE = [-.22, .16, -.08, .26, .04], RISE = [1, 1.06, .95, 1.12, 1.02, .9];
     const touch = (what, t, g, more = {}) => what === false || what == null ? null : what === 'key' ? effect.thock(t, g, 0, { touch: tune.touch, up: 0, ...more, big: more.size > .6 ? 1 : 0 }) : matter.includes(what) && !(kit && REAL.includes(what)) ? effect.knock(t, g, 0, { of: what, ...more }) : need(Object.keys(effect), what, 'thing') && effect[what](t, g, .4, { f: last.v.map(() => 220), ...more });
-    let small = 0; cuts.forEach(({ t, time, thump, far = 0, of, size }, i) => {
-      // Hands get ready before something large: three light touches that hurry into it.
-      if (thump) { small = 0; if (kit && i && cuts[i - 1].time > .55) [.36, .22, .11].forEach((d, k) => touch([cast.cut].flat()[0], t - d, .17 + .08 * k, { size: .2, long: .09, pan: .3 - .2 * k, pitch: 1 + .04 * k })); touch(of ?? (i ? cast.big : cast.first), t, 1.15, { far, size: size ?? .75 }); return; }
-      const k = small++, list = [cast.cut].flat(); touch(of ?? list[k % list.length], t, (k % 2 ? .62 : .84) * clamp(.75 + time * .4, .7, 1.05), { far, size: size ?? (k % 2 ? .3 : .5), hard: .5 + .12 * (k % 3), pitch: RISE[i % 6], pan: PLACE[i % 5] }); });
-    touch(last.of ?? cast.end, last.t, 1.3, { size: .85, far: last.far ?? 0, pitch: .96 });
-    // The name is set down letter by letter, and the last one is let go with a clasp.
+    const list = [cast.cut].flat(), name = spoken(tune.word, .15), quiet = kit?.settle ?? list.at(-1);
+    // Something large does not only hit. The body is a hair behind the edge, and then it settles: two small touches, further apart and softer each time.
+    const land = (what, t, g, more, deep) => { touch(what, t, g, more); if (deep) { touch(kit ? cast.big : what, t + .006, g * .6, { ...more, size: 1, pitch: .8, pan: -.1 }); [[.13, .2], [.31, .1]].forEach(([d, s], k) => touch(quiet, t + d, g * s, { size: .3 - .1 * k, long: .12, far: more.far, pan: .25 - .4 * k, pitch: .95 })); } };
+    let small = 0, before = 0; cuts.forEach(({ t, time, thump, far = 0, of, size, climax }, i) => {
+      const next = cuts[i + 1];
+      if (thump) { small = 0; before = 1.1; const wait = i ? cuts[i - 1].time : 0;
+        // The biggest moment comes out of nothing. The others are run into: three light touches, in the rhythm of the name if it has one.
+        if (kit && i && !climax && wait > .55) { const run = name.length > 2 ? name.slice(0, 3).map(([d], k, a) => (a[2][0] + .13 - d) * .85) : [.36, .22, .11]; run.forEach((d, k) => touch(list[0], t - d, .15 + .08 * k, { size: .2, long: .09, pan: .3 - .2 * k, pitch: 1 + .04 * k })); }
+        land(of ?? (i ? cast.big : cast.first), t, climax ? 1.35 : i ? .95 : 1.05, { far, size: size ?? (climax ? .95 : .7), clean: !!climax }, climax); return; }
+      // The cut in front of the biggest moment is left silent, unless it is long enough to be a thought of its own.
+      if (next?.climax && small > 1 && time < .8) { small++; return; }
+      const k = small++; let g = clamp(.42 + .5 * Math.min(1, time / .9), .42, .92) * (k ? 1 : 1.08); if (Math.abs(g - before) < .16) g = before > .66 ? before - .27 : before + .24; before = g;
+      touch(of ?? list[k % list.length], t, g, { far, size: size ?? clamp(g * 1.1 - .4, .15, .58), hard: .4 + .35 * g, pitch: RISE[i % 6], pan: PLACE[i % 5] });
+      if (kit && time > .7 && g > .7) touch(quiet, t + .15, g * .13, { size: .2, long: .1, far, pan: -PLACE[i % 5] }); });
+    land(last.of ?? cast.end, last.t, 1.15, { size: .8, far: last.far ?? 0, pitch: .96 }, false);
+    // The name is said: one touch for each syllable, and the last one is let go with a clasp. say: 'letters' sets it down letter by letter, for a name that is typed on screen.
+    if (tune.say !== 'letters') { const from = last.t + (tune.from ?? .5); name.forEach(([d, g], k) => touch(k === name.length - 1 && name.length > 1 ? quiet : kit?.voice ?? list[0], from + d, .14 + .54 * g, { size: g > .9 ? .42 : .25, long: .16, pan: -.25 + .5 * k / Math.max(1, name.length - 1), pitch: g > .9 ? 1 : 1.06 })); return; }
     const word = [...String(tune.word ?? '')], from = last.t + (tune.from ?? .3), step = Math.min(.045, .9 / Math.max(1, word.length)); word.forEach((c, i) => c !== ' ' && touch(cast.type, from + step * (i + [0, .12, -.1, .06, .14, -.06, .1][i % 7]), c !== c.toLowerCase() ? .6 : .4, { size: .12, long: .07, pan: -.4 + .8 * i / Math.max(1, word.length - 1), pitch: 1 + .012 * (i % 4) }));
     if (word.length) touch(kit ? cast.cut.at(-1) : 'latch', from + step * word.length + .14, .6, { size: .25, pan: .2 });
   } },
@@ -201,13 +223,14 @@ const STYLES = {
       if (tune.bass !== false) [[0, b.c[0], 1.5], [6, b.c[0], .5], [10, b.c[2], 1.4]].forEach(([k, n, long]) => { const t = b.t - b.from + k / 4 * beat; if (t > b.t - .02 && t < b.t + b.time - .05) play.upright(t, hz(n) / 2, k ? .07 : .095, beat * long * .7); }); });
     cuts.forEach(({ t, thump, far = 0, of }, i) => thump ? effect[kit.big](t, 1.2, 0, { size: .9, far }) : effect[of ?? accents[i % accents.length]](t, 1.05, 0, { size: .5, far, pan: i % 2 ? .2 : -.2 }));
     effect[kit.end](last.t, 1.3, 0, { size: .85 }); if (tune.bass !== false) play.upright(last.t, hz(last.c[0]) / 2, .11, 1.2);
+    if (tune.say !== 'letters') { spoken(tune.word, .15).forEach(([d, g], k, a) => effect[k && k === a.length - 1 ? accents.at(-1) : accents[0]](last.t + (tune.from ?? .5) + d, .3 + .34 * g, 0, { size: g > .9 ? .42 : .25, long: .16, pan: -.25 + .5 * k / Math.max(1, a.length - 1) })); return; }
     const word = [...String(tune.word ?? '')], from = last.t + (tune.from ?? .3), step = Math.min(.045, .9 / Math.max(1, word.length)); word.forEach((c, i) => c !== ' ' && effect[kit.type](from + step * i, .36, 0, { size: .12, long: .07, pan: -.4 + .8 * i / Math.max(1, word.length - 1) }));
   } },
   // Effects only.
   none: { scale: MAJOR, root: 220, go() {} },
 };
 const kinds = studio(.01);
-export const names = { styles: Object.keys(STYLES), kits: Object.keys(KITS), real: REAL, effects: Object.keys(kinds.effect), instruments: [...Object.keys(kinds.play), ...Object.keys(kinds.drum)], play: Object.keys(kinds.play), drum: Object.keys(kinds.drum), rooms };
+export const names = { never: Object.keys(NEVER), styles: Object.keys(STYLES), kits: Object.keys(KITS), real: REAL, effects: Object.keys(kinds.effect), instruments: [...Object.keys(kinds.play), ...Object.keys(kinds.drum)], play: Object.keys(kinds.play), drum: Object.keys(kinds.drum), rooms };
 const need = (list, name, what) => { if (!list.includes(name)) throw new Error(`No ${what} called '${name}'. Use one of: ${list.join(', ')}`); return name; };
 
 /** A drummer leans on some sixteenths and barely touches others, and plays a little louder as four bars go by. */
@@ -223,10 +246,15 @@ const JOIN_SOUNDS = { whip: [['whoosh', .5, .7]], dive: [['whoosh', .5, .6]], do
 /** Who plays along with the picture in each style, when the tune says follow. Never anything high or hard. */
 const FOLLOW = { neon: 'pluck', pulse: 'mallet', house: 'keys', rush: 'pluck', drive: 'bow', cinema: 'bow', beat: 'keys', space: 'vibes', lofi: 'keys', calm: 'piano', velvet: 'piano', folk: 'string', waltz: 'box', jazz: 'vibes', chip: 'pulse', mallet: 'mallet' };
 
+/** A shape for a film that says nothing about its music: it begins small, grows, holds its breath, opens once, and lands softly. Everybody playing all the time is a loop, not a score. */
+function shape(shots) {
+  const last = shots.length - 1; if (last < 3 || shots.some(s => s.music != null || s.quiet)) return []; let top = climaxOf(shots); if (top < 1) { const all = shots.reduce((a, s) => a + s.frames, 0); let t = 0, best = -1; shots.forEach((s, i) => { const near = 1 - Math.abs(t / all - .6) * 2, v = near * s.frames ** .5; if (i > 1 && i < last && v > best) { best = v; top = i; } t += s.frames; }); }
+  return shots.map((_, i) => i === top ? 4 : i === top - 1 && top > 2 ? 1 : i === last ? 2 : i > top ? 3 : i === 0 ? (shots[0].thump ? 2 : 1) : Math.min(3, 1 + Math.ceil(2 * i / Math.max(1, top - 1))));
+}
 /** What each shot asks of the band, with the gaps filled in. */
 function read(shots, tune) {
-  return shots.map(s => { const m = typeof s.music === 'number' ? { energy: s.music } : s.music ?? {}, style = need(names.styles, m.style ?? tune.style ?? 'mallet', 'music style'), mood = m.mood ?? tune.mood; // Energy is a step, 0 to 4. A little more than nothing is held notes, played softly, and never silence.
-    const asks = m.energy ?? (s.quiet ? 2 : 3), energy = asks > 0 ? Math.min(4, Math.max(1, Math.round(asks))) : 0, soft = asks > 0 && asks < 1 ? .6 : 1; return { muffle: 20000, key: 0, ...m, volume: Array.isArray(m.volume) ? m.volume.map((v, i) => i < 2 ? v * soft : v) : (m.volume ?? 1) * soft, energy, style, mood, part: `${style} ${mood ?? ''}` }; });
+  const arc = shape(shots); return shots.map((s, i) => { const m = typeof s.music === 'number' ? { energy: s.music } : s.music ?? {}, style = need(names.styles, m.style ?? tune.style ?? 'mallet', 'music style'), mood = m.mood ?? tune.mood; // Energy is a step, 0 to 4. A little more than nothing is held notes, played softly, and never silence.
+    const asks = m.energy ?? arc[i] ?? (s.quiet ? 2 : 3), energy = asks > 0 ? Math.min(4, Math.max(1, Math.round(asks))) : 0, soft = asks > 0 && asks < 1 ? .6 : 1; return { muffle: 20000, key: 0, ...m, volume: Array.isArray(m.volume) ? m.volume.map((v, i) => i < 2 ? v * soft : v) : (m.volume ?? 1) * soft, energy, style, mood, part: `${style} ${mood ?? ''}` }; });
 }
 
 /** The whole soundtrack as a stereo WAV file. With only: 'effects' the music is left out, to lay over a song. Pass notes: [] and it comes back full of [name, seconds, loudness, pitch], so the picture can follow. */
@@ -234,9 +262,17 @@ export function score({ cuts, shots, total, tune }, { only, notes, moves = [], d
   folder = dir;
   const note = (name, t, g, hz) => { if (notes && t >= 0) notes.push([name, t, g ?? .1, hz]); };
   if (only === 'effects') { tune = { ...tune, style: 'none', lead: null }; shots = shots.map(s => ({ ...s, music: undefined })); }
+  // never: what they do not want to hear, ever. A band that is not allowed becomes real things, and a sound that is not allowed is not played.
+  const never = [tune.never ?? []].flat(); never.forEach(n => need(Object.keys(NEVER), n, 'word for never')); const gone = new Set(never.flatMap(n => NEVER[n])), dry = s => STYLES[s]?.close || s === 'none';
+  if (never.includes('music') || never.includes('keys')) { const other = s => (never.includes('music') && !dry(s ?? 'mallet')) || (never.includes('keys') && s === 'typed') ? 'objects' : s; tune = { ...tune, style: other(tune.style), ...(never.includes('music') ? { lead: null, follow: dry(tune.style) ? tune.follow : 0 } : {}) }; shots = shots.map(s => s.music?.style ? { ...s, music: { ...s.music, style: other(s.music.style) } } : s); }
+  if (never.includes('air')) tune = { ...tune, air: false };
+  const peak = climaxOf(shots);
   const asked = read(shots, tune), base = STYLES[asked[0].style], home = STYLES[tune.style ?? 'mallet'], length = total / FPS, end = cuts.at(-1) / FPS, beat = 60 / (tune.bpm ?? 120), root = tune.root ?? home.root ?? base.root, start = cuts.map(c => c / FPS), stop = shots.map((s, i) => start[i] + s.frames / FPS);
   let low = root; while (low > 58) low /= 2;
-  const desk = studio(length, { room: need(rooms, tune.room ?? home.room ?? 'hall', 'room'), beat, low }), { play, drum, effect, noise } = desk;
+  // The nearest of the five notes that never clash, in the film's key. A thing is moved by less than two semitones, so it still sounds like itself.
+  const five = (tune.mood ?? (home.scale === MINOR ? 'dark' : '')) === 'dark' ? [0, 3, 5, 7, 10] : FIVE, near = f => { const s = 12 * Math.log2(f / root), o = Math.floor(s / 12); let best = 1e9; for (const k of [-1, 0, 1]) for (const n of five) { const v = (o + k) * 12 + n; if (Math.abs(v - s) < Math.abs(best - s)) best = v; } return root * 2 ** (best / 12); };
+  const desk = studio(length, { room: need(rooms, tune.room ?? home.room ?? 'hall', 'room'), beat, low, key: only === 'effects' && !tune.root ? null : near }), { play, drum, effect, noise } = desk;
+  for (const shelf of [play, drum, effect]) for (const name of Object.keys(shelf)) if (gone.has(name)) shelf[name] = (t, g) => note('never', t, 0, name);
   const at = t => Math.max(0, start.findLastIndex(c => c <= t + .02)), scaleOf = i => tune.scale ?? (asked[i].mood === 'dark' ? MINOR : asked[i].mood === 'bright' ? MAJOR : STYLES[asked[i].style].scale);
   const tone = (n, scale) => root * 2 ** ((scale[((n % scale.length) + scale.length) % scale.length] + 12 * Math.floor(n / scale.length)) / 12), hzAt = (n, i) => tone(n, scaleOf(i)) * 2 ** (asked[i].key / 12);
 
@@ -262,7 +298,7 @@ export function score({ cuts, shots, total, tune }, { only, notes, moves = [], d
     const kit = seat(drum, 3, false), fill = FILLS[asked[i0].style], meter = style.meter ?? 4;
     // The turn: a few quick hits that lead out of every fourth bar, never the same twice in a row.
     if (fill && meter === 4) anchors.forEach((a, k) => { const to = Math.min(end, anchors[k + 1] ?? end); for (let n = 3; a + (n + 1) * 4 * beat <= to + .02; n += 4) TURNS[(k + (n >> 2)) % TURNS.length].forEach(([b, g]) => { const t = a + (n * 4 + b) * beat; if (!(asked[at(t)].without ?? []).includes('fill')) kit[fill[0]](t, LOUD[fill[0]] * fill[1] * g, ...(fill[0] === 'brush' ? [beat * .3] : [])); }); });
-    style.go({ play: seat(play, 2, true), drum: kit, effect: Object.fromEntries(Object.entries(effect).map(([name, f]) => [name, (t, ...rest) => { if (!wants(name, t, style.from ?? 2)) return; if (style.close) note(name, t, rest[0]); f(t, ...rest); }])), beat, length, tune, last: { ...last, far: asked[finish].far, of: asked[finish].of }, cuts: start.slice(0, -1).map((t, i) => ({ ...chordAt(t), t, time: stop[i] - t, thump: shots[i].thump, far: asked[i].far, of: asked[i].of, size: asked[i].size })).filter((c, i) => mine(i)), bars, beats, each, energy: t => asked[at(t)].energy, hz: n => tone(n, scaleOf(i0)) });
+    style.go({ play: seat(play, 2, true), drum: kit, effect: Object.fromEntries(Object.entries(effect).map(([name, f]) => [name, (t, ...rest) => { if (!wants(name, t, style.from ?? 2)) return; if (style.close) note(name, t, rest[0]); f(t, ...rest); }])), beat, length, tune, last: { ...last, far: asked[finish].far, of: asked[finish].of }, cuts: start.slice(0, -1).map((t, i) => ({ ...chordAt(t), t, time: stop[i] - t, thump: shots[i].thump, far: asked[i].far, of: asked[i].of, size: asked[i].size, climax: i === peak })).filter((c, i) => mine(i)), bars, beats, each, energy: t => asked[at(t)].energy, hz: n => tone(n, scaleOf(i0)) });
   }
 
   // The last chord is held under the name, very softly, until the picture ends.
@@ -304,9 +340,14 @@ export function score({ cuts, shots, total, tune }, { only, notes, moves = [], d
   // A silence runs a hair into a shot without music, unless something is heard right on that cut. The picture never hears what the ear can't.
   const first = i => [shots[i]?.sound ?? []].flat(Array.isArray(shots[i]?.sound) ? 1 : 0).some(v => !Array.isArray(v) || (v[1] ?? 0) < .04), gaps = asked.flatMap((m, i) => m.stop ? [[stop[i] - m.stop, stop[i] + (asked[i + 1]?.energy === 0 && !shots[i + 1].thump && !first(i + 1) ? .03 : -.004)]] : []);
   if (notes) notes.splice(0, notes.length, ...notes.filter(n => !gaps.some(([a, b]) => n[1] > a - .005 && n[1] < b - .005)));
-  return wav(desk.mix({ parts, warm: home.warm ?? 0, close: asked.every(m => STYLES[m.style].close) && home.close, volume: curve('volume', (a, b, p) => a + (b - a) * p), top: curve('muffle', (a, b, p) => a * (b / a) ** p),
+  return wav(sieve(desk.mix({ parts, warm: home.warm ?? 0, close: asked.every(m => STYLES[m.style].close) && home.close, volume: curve('volume', (a, b, p) => a + (b - a) * p), top: curve('muffle', (a, b, p) => a * (b / a) ** p),
     // bend: the whole chord climbs or sinks, in semitones: 5, or [0, 7], or [0, 7, seconds]. stop: the last part of the shot, in seconds, is dead silent.
-    bends: asked.flatMap((m, i) => { if (m.bend == null) return []; const [a, b, time = stop[i] - start[i]] = Array.isArray(m.bend) ? m.bend : [0, m.bend]; return [{ from: start[i], to: stop[i], at: t => a + (b - a) * clamp((t - start[i]) / time) ** 1.6 }]; }), gaps }));
+    bends: asked.flatMap((m, i) => { if (m.bend == null) return []; const [a, b, time = stop[i] - start[i]] = Array.isArray(m.bend) ? m.bend : [0, m.bend]; return [{ from: start[i], to: stop[i], at: t => a + (b - a) * clamp((t - start[i]) / time) ** 1.6 }]; }), gaps }), never));
+}
+/** no boom takes out what is below 110 Hz, and no high softens what is above 5,000. */
+function sieve(sides, never) {
+  for (const o of sides) { if (never.includes('boom')) for (let r = 0; r < 2; r++) { let a = 0; const k = 1 - Math.exp(-2 * Math.PI * 80 / RATE); for (let i = 0; i < o.length; i++) { a += k * (o[i] - a); o[i] -= a; } } if (never.includes('high')) for (let r = 0; r < 2; r++) { let a = 0; const k = 1 - Math.exp(-2 * Math.PI * 7000 / RATE); for (let i = 0; i < o.length; i++) { a += k * (o[i] - a); o[i] = a; } } }
+  return sides;
 }
 
 /** Two sides of sound as a WAV file. */

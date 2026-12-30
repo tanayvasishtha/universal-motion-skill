@@ -21,4 +21,6 @@ You can still write the film. Read `../CHAT.md`, which has all you need in one p
 
 ## If you tend to play it safe
 
+Do the thinking in `think.md` in writing, before you open a starter or an example, and fill in every line of `idea.md`. It is the first thing a hurried model leaves empty, and `dry` tells you when you did.
+
 Some models hand over the starter with new words in it. The starter is there to show how a file is built. Before you render, compare: if your shots are the starter's shots, you have not begun. Draw the one shot nobody asked for.

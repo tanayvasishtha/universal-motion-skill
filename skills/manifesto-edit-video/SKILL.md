@@ -9,7 +9,7 @@ One style of Universal Motion: one belief, said with machines and drums. The eng
 
 **Start with this question:** What do they believe that a sensible person could disagree with? If nobody could, it is a slogan. Ask again.
 
-1. Read `../universal-motion/SKILL.md`. Skip its step 1, since the style is chosen.
+1. Read `../universal-motion/SKILL.md`. The style is chosen, so leave out the table in its step 1. **Do the thinking in that step all the same:** `node ../universal-motion/engine/motion.mjs think my-film "what it is about"`, and `../universal-motion/references/think.md`. A style says how a film is made and never what happens in it.
 2. Read `../universal-motion/references/manifesto.md`, the full guide to this style, and `../universal-motion/references/sound.md`.
 3. Read `../universal-motion/references/monument.md` and `../universal-motion/examples/permission/film.js` for words as large as buildings, or `../universal-motion/examples/faster/film.js` for black and white machines. Your film should be as rich as those and look nothing like them.
 4. `node ../universal-motion/engine/motion.mjs new my-film manifesto`, in the folder where the film should live, then follow steps 2 to 5 of the main guide: make it, score it, look hard, render, listen and check.

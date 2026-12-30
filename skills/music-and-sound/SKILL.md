@@ -32,7 +32,7 @@ You may take its speed, shape, weight and space. Never its notes, its hook or it
 
 When nobody can agree on the music, try none. One real thing from the screen, and silence around it, often says more.
 
-Is it a film without music? Take a kit of real things, `objects`, or let them play a beat, `found`. Then read "Taste: cast the sounds like actors" in `../universal-motion/references/sound.md`: every sound gets a material, a size and a distance.
+Is it a film without music? Take a kit of real things, `objects`, or let them play a beat, `found`. Then read "Taste: cast the sounds like actors" in `../universal-motion/references/sound.md`: every sound gets a material, a size and a distance. For something that slides or is pulled there is `drag`, in place of a whoosh. What they never want to hear goes in one line, `never: air, boom, high`, and the engine obeys it: "What they never want to hear" in the same guide.
 
 ## 3. Make three, far apart
 

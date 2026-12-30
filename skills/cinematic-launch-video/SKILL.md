@@ -9,7 +9,7 @@ One style of Universal Motion: a keynote-style product reveal. The engine, guide
 
 **Start with this question:** What does the product do in the one second it comes alive? Build the film around that second.
 
-1. Read `../universal-motion/SKILL.md`. Skip its step 1, since the style is chosen.
+1. Read `../universal-motion/SKILL.md`. The style is chosen, so leave out the table in its step 1. **Do the thinking in that step all the same:** `node ../universal-motion/engine/motion.mjs think my-film "what it is about"`, and `../universal-motion/references/think.md`. A style says how a film is made and never what happens in it.
 2. Read `../universal-motion/references/launch.md`, the full guide to this style, and `../universal-motion/references/sound.md`.
 3. Read `../universal-motion/examples/dusk/film.js`. Your film should be as rich as that one and look nothing like it.
 4. `node ../universal-motion/engine/motion.mjs new my-film launch`, in the folder where the film should live, then follow steps 2 to 5 of the main guide: make it, score it, look hard, render, listen and check.

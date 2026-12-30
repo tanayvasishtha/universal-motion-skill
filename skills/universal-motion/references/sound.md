@@ -70,7 +70,17 @@ tune: { style: 'found', kit: 'table', bpm: 112 }                  // the same th
 | `controls` | switches, locks, a door | apps, settings, machines, cameras |
 | `water` | drops, wood, a cup | drinks, baths, weather, care |
 
-`cast` changes who plays what: `{ kit: 'library', cast: { big: 'blocks' } }`. `word` and `from` set the name down letter by letter.
+`cast` changes who plays what: `{ kit: 'library', cast: { big: 'blocks' } }`. `word` is the name: it is said at the end with one touch for each syllable, `from` seconds into the last shot. `say: 'letters'` sets it down letter by letter, for a name that is typed on screen.
+
+**What the engine already does for you, so leave it room:**
+
+- **It is one phrase.** A cut that is held is stronger than a quick one, and no two beside each other are equal.
+- **One moment is the biggest,** and it comes out of silence. The engine takes the shot with `climax: true`, else one with energy 4, else the last `thump` before the end. The cut in front of it stays silent if it is short. Smaller big moments are run into, in the rhythm of the name.
+- **Large things have weight.** The edge, then the body a hair behind it, then two small touches as it settles.
+- **They are in tune.** Wood, glass, switches and drops ring at a note. Each is moved by less than two semitones, to one that fits the film's `root`. `tuned: false` on a sound leaves it as it was recorded.
+- **It does not bite.** What sticks out around 3 kHz is turned down.
+
+A band gets the same treatment. When no shot says anything about its `music`, the engine writes the shape itself: small, growing, a held breath, one opening, a soft landing. Your own numbers are always better, because you know what the film is about.
 
 **One sound on everything is the fastest way to tire people.** A keyboard is right for a film about typing, and wrong as a habit. If the last film you made was typed, this one is not. `render` and `sound` say so when one sound does most of the work.
 
@@ -98,8 +108,9 @@ shot('from above', beat(5, 6), draw, { music: { of: 'stone', far: .55, size: .35
 | | |
 |---|---|
 | `['knock', t, { of, size, hard, far }]` | One touch. `of` is `wood` `stone` `metal` `glass` `card` `leather`. `size` 0 is a coin and 1 a table. `hard` 0 is a fingertip and 1 a nail. `far` 0 is in your hand and 1 across the street |
-| `['book', t, { size, far, pitch, pan, long }]` | A recording of a real thing: `cards` `pages` `book` `blocks` `dice` `chips` `leather` `cloth` `steps` `lock` `tools` `toggle` `doors` `cup` `drops`. Each has several takes and never plays the same one twice in a row. `size` over .6 is a heavy one. `long: .08` cuts it short, for runs |
+| `['book', t, { size, far, pitch, pan, long }]` | A recording of a real thing: `cards` `pages` `book` `blocks` `dice` `chips` `leather` `cloth` `steps` `lock` `tools` `toggle` `doors` `cup` `drops`. Each has several takes and never plays the same one twice in a row. `size` over .6 is a heavy one. `long: .08` cuts it short, for runs. Leather and some doors creak before they land: `clean: true` leaves that out, for a hit that has to come out of silence |
 | `['own', t, { file: 'my-door.mp3' }]` | Your own recording, from the film's folder. The best sound there is, because nobody else has it |
+| `['drag', t, { of, time, size, pan }]` | Something is pulled over a surface for `time` seconds, and stops with a touch. It gets closer and louder while it is fast, like the thing on screen. `of` is any real thing: `leather` and `blocks` are heavy and soft, `cloth` and `pages` light, `steps` rough. `pan: [-.5, .5]` crosses the page, `stop: false` leaves out the end. **Use it wherever you would have reached for a whoosh** |
 | `['latch', t]` `['door', t]` `['wheels', t]` | Things made of several touches: a clasp, the door of a good car, two pairs of wheels over a joint in the road |
 | `['fall', t, { size, far, pan }]` | Something enormous comes down: weight, the ground that gives, then pieces that keep falling. Once or twice in a film. `of` as in `knock` |
 | `cast` | Who plays the cuts, the big moments, the first and the last. `'key'` is the mechanical keyboard, so keys and things can share a film |
@@ -113,6 +124,32 @@ Five decisions, in this order:
 5. **What can go?** Take out one sound in three. The ones left get better.
 
 It stays dry and short on purpose: nothing here rings like a bell, breathes like air or booms like a trailer.
+
+### What they never want to hear
+
+People know what they hate long before they know what they want. When somebody says "no airy sounds" or "it hurts", write it down once and the engine obeys, in this film and in every one after it:
+
+```js
+tune: { style: 'objects', never: ['air', 'boom'] }
+```
+
+Or one line in `taste.md`, beside the film or in the folder above all of them:
+
+```
+never: air, boom, high
+```
+
+| | takes away |
+|---|---|
+| `air` | whooshes, risers, wind, whispers, cymbals, shakers and brushes |
+| `weather` | rain, sea, waves, wind |
+| `boom` | trailer hits, thunder and deep bass, and everything under about 110 Hz |
+| `high` | bells, shimmer, dings, ticks, birds and coins, and it softens the top of everything else |
+| `keys` | the mechanical keyboard and typing |
+| `games` | coins, jumps and zaps |
+| `music` | every band. Real things play instead |
+
+Nothing takes the place of a sound that was left out, and `render` says which ones those were. If the picture needs one there, choose something they do like.
 
 ## 3. Conduct it, shot by shot
 
@@ -281,6 +318,8 @@ MOTION listen my-film     out/listen.png: the film, its loudness and every pitch
 ```
 
 Read the picture from left to right with the film above it. The big moment should look like one. When something falls on screen, a line should fall below it. A silence is black. Then read the table and answer every `LOOK`. Turn things by their numbers, and do at least two rounds.
+
+For a film without music it also listens for taste, as far as that can be measured: does anything lean, is the loudest hit the moment the film is about, does it come out of silence, does the film hold its breath once, is it a person who plays or a metronome? All of them can say `ok` and it can still be dull. None of them replaces a person who listens.
 
 ## Rules
 

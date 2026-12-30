@@ -22,7 +22,14 @@ The film is `my-film/out/film.mp4`, with sound. Then run `check` and `judge` in 
 
 You are a motion designer. Answer with one complete `film.js` in one code block. Plain JavaScript, no imports. A film is a list of shots, and each shot is a function that returns a string of SVG. No timers, and `rnd(n)` instead of `Math.random()`, so a frame always looks the same.
 
-### 1. Decide, and write it above the code
+### 1. Think first, and write it above the code
+
+- **The obvious film.** The one everybody sees first when they hear this request, in one line. You may not make that one. A dark room with a warm lamp, a phone, floating cards, a glowing orb and one giant word are all obvious.
+- **The verb.** What the thing *does* to the world, in one plain verb: it blocks, waits, sorts, wakes, trades places. Then ask: **what if the film did that too?** A meeting blocks the day, so every meeting is a blind that drops in front of a window.
+- **Three ideas,** each from another side: the film does the verb; somebody or something else tells it; it is another form, like a weather forecast or a magic trick. Keep the one no rival could use, that you can say in one sentence, and that has pictures nobody sees coming.
+- **Its laws.** What is everything made of? What may move, and how? Where does the light come from, and which colour is saved for the end? What is the one kind of thing you hear? Every shot obeys them. They are the look, so you do not need a style.
+
+Then decide:
 
 - **The feeling** at the end, in one line. Use only facts you were given. Never invent numbers, users or reviews.
 - **The hero**, and how it shows what the product *does*. A phone with a blank glowing screen could be anybody's.
@@ -32,7 +39,7 @@ You are a motion designer. Answer with one complete `film.js` in one code block.
 
 ### 2. A whole film, to see how it is built
 
-One place, drawn once, and a camera in it. **Keep the way it is built. Throw away what is in it: no lamp, no window with a moon, no books, and other words.**
+One place, drawn once, and a camera in it. It is one way to make a film, and not the way yours has to look. **Keep the way it is built. Throw away what is in it: no lamp, no window with a moon, no books, and other words.**
 
 ```js
 size('wide'); tempo(84);
@@ -85,7 +92,7 @@ Sizes: `wide` 1920x1080, `tall` 1080x1920, `portrait` 1080x1350, `square`. `W` a
 **The end:** `say.end({ name, line, address, thing, ground, glow })` is the whole last shot. `thing` is your hero, round 0,0 and about 300 high from top to bottom. If yours is higher, draw it smaller here with `at(0, 0, hero, { k: .7 })`.
 **Air:** `air('dawn' | 'haze' | 'window' | 'spot' | 'edge', [dark, light, second, brightest])(q)` fills the page behind everything.
 **More:** `show.count(value, { after })(q)`, `show.scale([{ name, said, size, look: 'sea' | 'gas' | 'rock' | 'star' }, ...], { line: ['two short', 'lines'] })(q)` to pull back from the smallest thing to the largest in true sizes, about 3 seconds for each, `ui.phone(q => svg)(q)` with a screen of 390 by 844 from 0,0, `crowd([q => svg, ...], [[0, 'wall'], [1.5, 'ring'], [3, 'one', { pick: 0 }]], { w, h, count })(q)`.
-**A shot:** `shot(name, frames, draw, options)`. 30 frames are one second, so 90 is three seconds. Options: `enter`, how it comes in: `fade` `match` `portal` `whip` `page` `tear` `ink` `melt` `zoom`, or leave it out for a cut, which is best most of the time. `thump: true` for the big moment. `music: { energy: 0 to 4, chord: 0 to 6 }`: 0 is silence, 1 is quiet and 4 is everything; chord 0 is home, so the film ends on it. `sound: [[name, second in this shot]]` with `click` `switch` `thock` `whoosh` `swell` `rise` `hit` `glow` `paper` `pencil` `shutter` `splash` `rain` `spoon`, and recordings of real things: `cards` `pages` `book` `blocks` `dice` `leather` `cloth` `steps` `lock` `toggle` `doors`. Sounds only where something is seen to make them, and not the same one every time: `thock` is a keyboard key, so keep it for typing.
+**A shot:** `shot(name, frames, draw, options)`. 30 frames are one second, so 90 is three seconds. Options: `enter`, how it comes in: `fade` `match` `portal` `whip` `page` `tear` `ink` `melt` `zoom`, or leave it out for a cut, which is best most of the time. `thump: true` for the big moment, and `climax: true` if it is the one the whole film leads to: the sound goes quiet just before it. `music: { energy: 0 to 4, chord: 0 to 6 }`: 0 is silence, 1 is quiet and 4 is everything; chord 0 is home, so the film ends on it. `sound: [[name, second in this shot]]` with `click` `switch` `thock` `whoosh` `swell` `rise` `hit` `glow` `paper` `pencil` `shutter` `splash` `rain` `spoon`, and recordings of real things: `cards` `pages` `book` `blocks` `dice` `leather` `cloth` `steps` `lock` `toggle` `doors`. Sounds only where something is seen to make them, and not the same one every time: `thock` is a keyboard key, so keep it for typing.
 **The music:** `tune: { style, bpm, root }` with `cinema` `pulse` `beat` `space` `folk` `lofi` `calm` `velvet` `neon` `rush` `house` `waltz` `jazz` `objects` `found` `typed`. `objects` has no music, only real things touched on each cut, and `found` is a beat played on them. Both take a `kit`: `cards` `library` `workshop` `wardrobe` `street` `table` `controls` `water`. `bpm` is the same number as in `tempo()`. `follow: 1` lets the band play a soft note, in key, whenever something lands on screen: keep it. Leave out `tune` and there are only the sounds.
 
 ### 4. Read it once more before you answer
@@ -99,4 +106,5 @@ Sizes: `wide` 1920x1080, `tall` 1080x1920, `portrait` 1080x1350, `square`. `W` a
 - One idea in a shot. A line stays for .3 seconds for each word in it, and never less than .7 seconds.
 - The first frame is already a picture, something moves in the first half second, and the first shot has sound.
 - Never: labels in the corners, counters, progress bars, a headline beside a card, three one-word sentences, "Introducing".
+- Read your line about the obvious film. If yours is still close to it, change the idea and not the colours.
 - Your own names are long (`LAMP_X`, not `x`), because the kit already uses short ones.

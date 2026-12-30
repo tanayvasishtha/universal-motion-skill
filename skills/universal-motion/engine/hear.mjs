@@ -57,3 +57,18 @@ export function speedOf(x, rate) {
   for (let bpm = 70; bpm < 180; bpm += .25) { const gap = 60 / bpm * step; for (let p = 0; p < gap; p += 2) { let sum = 0, count = 0; for (let t = p; t < n; t += gap) { const i = Math.round(t); sum += Math.max(rise[i] ?? 0, rise[i + 1] ?? 0, rise[i - 1] ?? 0) - mean; count++; } const score = sum / count * Math.sqrt(count); if (score > best.score) best = { score, bpm, first: p / step }; } }
   return best.score > 0 ? best : null;
 }
+/**
+ * Taste, as far as it can be measured. x is mono sound, cuts and shots come from the film. Gives [[ok, what], ...].
+ * It asks what a sound designer would ask: does anything lean, is there one biggest moment and is it where the film has its own, does it ever hold its breath, and is it a person or a machine that plays?
+ */
+export function phrase(x, rate, cuts, shots, peak) {
+  const FPS = 30, long = x.length / rate, hits = onsets(bands(x, rate).all, { least: 5, apart: .07 }), out = [], say = (ok, text) => out.push([ok, text]); if (hits.length < 6 || long < 5) return out;
+  const loud = hits.map(([t]) => { let e = 1e-9, n = 0; for (let i = t * rate | 0; i < Math.min(x.length, (t + .07) * rate); i++) { e += x[i] ** 2; n++; } return 10 * Math.log10(e / Math.max(1, n)); }), order = loud.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]), mid = order[order.length >> 1][0], gaps = hits.slice(1).map((h, i) => h[0] - hits[i][0]);
+  const spread = order[Math.floor(order.length * .1)][0] - order[Math.floor(order.length * .8)][0]; say(spread > 5, spread > 5 ? `Hits lean: ${spread.toFixed(0)} dB between a strong one and a soft one.` : `Every hit is about as strong as the next (${spread.toFixed(0)} dB apart), like a machine. Make two in three softer, or leave one out.`);
+  if (peak > 0) { const from = cuts[peak] / FPS, to = Math.min(from + 1.2, (cuts[peak + 1] ?? x.length / rate * FPS) / FPS), its = order.slice(0, 3).find(([, i]) => hits[i][0] > from - .12 && hits[i][0] < to), near = !!its, a = near ? hits[its[1]][0] : from, b = hits[order[0][1]][0], where = shots.findLastIndex((_, i) => cuts[i] / FPS <= b + .02); say(near, near ? `The loudest moment is the big one, "${shots[peak].name}".` : `The big moment is "${shots[peak].name}", but the loudest hit is at ${b.toFixed(1)}s, in "${shots[where]?.name}". Make that one softer, or say which shot it is about with climax: true.`);
+    const wait = a - Math.max(0, ...hits.filter(h => h[0] < Math.min(a, from + .35) - .05 && h[0] < Math.max(from, a - .3)).map(h => h[0])); if (near) say(wait >= .35, wait >= .35 ? `It comes out of ${wait.toFixed(1)}s without a hit.` : `Something hits ${wait.toFixed(2)}s before the big moment, so it does not come out of silence. Leave out the last touch before it.`); }
+  const rest = Math.max(...gaps, 0), need = Math.min(1, long / 14); say(rest >= need, rest >= need ? `It holds its breath once, for ${rest.toFixed(1)}s.` : `The longest pause is ${rest.toFixed(1)}s. A film that never holds its breath tires people. Leave one place empty for about a second.`);
+  const busy = hits.length / long; say(busy < 5.5, busy < 5.5 ? `${busy.toFixed(1)} hits a second.` : `${busy.toFixed(1)} hits a second is more than anybody can follow. Take out one in three.`);
+  const usual = [...gaps].sort((a, b) => a - b)[gaps.length >> 1], even = gaps.filter((g, i) => Math.abs(g - usual) < .02 && Math.abs(loud[i + 1] - loud[i]) < 2.5).length / Math.max(1, gaps.length); if (even > .5) say(false, `${Math.round(even * 100)}% of the hits come at the same distance and the same strength. That is a metronome.`);
+  return out;
+}

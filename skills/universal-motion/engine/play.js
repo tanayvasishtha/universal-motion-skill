@@ -40,7 +40,7 @@ window.ready = (async () => {
   for (const [name, src] of Object.entries(MEDIA.pictures ?? {})) PICTURES.set(name, await open(src));
   for (const [name, list] of Object.entries(MEDIA.clips ?? {})) CLIPS.set(name, await Promise.all(list.map(open)));
   if (window.HEARD_BEFORE) HEARD = window.HEARD_BEFORE; await frame(0);
-  return { total: TOTAL, width: W, height: H, mark: !!FILM.mark, cuts: CUTS, music: FILM.music, shots: FILM.shots.map(({ name, frames, alive, thump, quiet, sound, music, blur, enter, enterFrames, enterSound }) => ({ name, frames, sound, music, join: enter && { name: enter, frames: enterFrames ?? JOIN_FRAMES[enter] ?? 14, sound: enterSound }, blur: blur === true ? 99 : blur ?? 0, alive: !!alive, thump: !!thump, quiet: !!quiet })), tune: FILM.tune ?? {} };
+  return { total: TOTAL, width: W, height: H, mark: !!FILM.mark, cuts: CUTS, music: FILM.music, shots: FILM.shots.map(({ name, frames, alive, thump, climax, quiet, sound, music, blur, enter, enterFrames, enterSound }) => ({ name, frames, sound, music, join: enter && { name: enter, frames: enterFrames ?? JOIN_FRAMES[enter] ?? 14, sound: enterSound }, blur: blur === true ? 99 : blur ?? 0, alive: !!alive, thump: !!thump, climax: !!climax, quiet: !!quiet })), tune: FILM.tune ?? {} };
 })();
 ready.catch(e => { document.getElementById('name').textContent = e.message; });
 if (!location.hash.includes('render')) {
