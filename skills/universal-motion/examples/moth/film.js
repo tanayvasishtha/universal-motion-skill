@@ -14,7 +14,7 @@ const beatOf = (t, speed) => .16 + .84 * (.5 + .5 * Math.cos(t * speed));
 
 const flying = (c, t) => { const x = u => -1150 + u * 2100, y = u => 250 - Math.sin(u * 3.6 + .3) * 330 + u * 60; moth(c, x(t), y(t), 2.3 + t * 1.3, Math.atan2(y(t + .02) - y(t), x(t + .02) - x(t)) + Math.PI / 2, beatOf(t, 21)); };
 const crossing = (c, t) => moth(c, 520 - t * 980, 250 - t * 480 - Math.sin(t * 7) * 40, 1.5 + t * .9, -1.0 + Math.sin(t * 7) * .16, beatOf(t, 24));
-const swarm = (c, t) => { for (let i = 0; i < 26; i++) { const far = .42 + 1.25 * rnd(i + 4), a = i * 2.4 + t * (1.2 + rnd(i) * .9) , k = .55 + 1.7 * rnd(i + 9) * far, x = Math.cos(a) * far * 660, y = Math.sin(a) * far * 420; moth(c, x, y, k, Math.atan2(Math.cos(a) * 420, -Math.sin(a) * 660) + Math.PI / 2, beatOf(t + i, 23)); } };
+const mothCloud = (c, t) => { for (let i = 0; i < 26; i++) { const far = .42 + 1.25 * rnd(i + 4), a = i * 2.4 + t * (1.2 + rnd(i) * .9) , k = .55 + 1.7 * rnd(i + 9) * far, x = Math.cos(a) * far * 660, y = Math.sin(a) * far * 420; moth(c, x, y, k, Math.atan2(Math.cos(a) * 420, -Math.sin(a) * 660) + Math.PI / 2, beatOf(t + i, 23)); } };
 
 // The mark on the wing is an eye too.
 const wing = `
@@ -31,7 +31,7 @@ film({
     shot('moon', beat(7, 9), drawn(crossing, { under: sight.moon(), look: 'night', zoom: q => 1 + q * .12 }), { music: { energy: 2, chord: 0, muffle: 5000 }, sound: [['wings', .1, .6], ['bell', .1, { note: 7 }]] }),
     shot('wing', beat(9, 10), painted(wing, { look: 'heat', zoom: q => 1.25 - q * .4, turn: q => q * 10, grain: .3 }), { music: { energy: 3, chord: 5 } }),
     shot('eye again', beat(10, 11), painted(sight.eye('1.', '.12 + .16 * smoothstep(.1, .4, t)'), { zoom: q => 1.12 + q * .3, look: 'heat' }), { music: { energy: 3, chord: 6 } }),
-    shot('all of them', beat(11, 14), drawn(swarm, { echo: 5, gap: .04, zoom: q => 1 + q * .16 }), { music: { energy: 4, chord: [3, 4] }, sound: [['wings', 0, 1.6], ['whoosh', .2, .6], ['whoosh', .9, .6]] }),
+    shot('all of them', beat(11, 14), drawn(mothCloud, { echo: 5, gap: .04, zoom: q => 1 + q * .16 }), { music: { energy: 4, chord: [3, 4] }, sound: [['wings', 0, 1.6], ['whoosh', .2, .6], ['whoosh', .9, .6]] }),
     shot('they land', beat(14, 16), painted(sight.ripple(), { cut: .5, hard: .6 }), { music: 0, sound: [['wind', 0, .6], ['bell', .1, { note: 7, gain: .8 }], ['bell', .6, { note: 4, gain: .6 }]] }),
     shot('eclipse', beat(16, 19), painted(sight.eclipse(), { look: 'heat', zoom: q => 1 + q * .06 }), { thump: true, music: { energy: 3, chord: 5 }, sound: [['choir', 0, { note: [-2, 0, 2, 5], gap: 0, vowel: 'ah', rise: .2, gain: 1.2 }]] }),
     shot('make it move', beat(19, 21), q => bg(BONE) + say.rise('Make it move.', { y: 610, size: 230, c: NIGHT, gap: .1 })(q), { thump: true, music: { energy: 4, chord: 6 } }),

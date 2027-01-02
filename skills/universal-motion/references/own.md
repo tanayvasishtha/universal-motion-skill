@@ -9,6 +9,7 @@ Everything in the kit is a tool and not a look. Pick by what your world is made 
 | made of | begin with | because |
 |---|---|---|
 | light, glass, water, smoke, fabric, frost, sand, anything with a surface | `painted(glsl)` or `glsl()` | every pixel is worked out, so light falls on it and through it |
+| light itself: points that are one thing and then another | `swarm([...])`, `references/swarm.md` | nothing is swapped, so the whole film is one movement |
 | solid things you could hold | `toy({ things, coats })`, `studio`, `sculpt` | real shadows, and you can walk round it |
 | hundreds of small things that follow a rule | `drawn((c, q) => ...)` | a canvas takes thousands of lines, dots or scraps without slowing down |
 | paper, print, labels, tickets, signs, diagrams | plain SVG, with `form` and `pen` | sharp at any size, and words can live on it |

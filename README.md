@@ -30,6 +30,10 @@ When a style is the right answer, it is ready. Ask for one by name, or say what 
 | **[Cinematic edit](skills/cinematic-edit-video/SKILL.md)**<br>Your clips, or painted scenes, cut to a beat<br>![Storm](videos/storm.webp)<br>[watch](videos/storm.mp4) | **[Pencil explainer](skills/pencil-explainer-video/SKILL.md)**<br>A line that draws the answer<br>![Why is the sky blue?](videos/sky.webp)<br>[watch](videos/sky.mp4) |
 | **[Pixel game](skills/pixel-art-video/SKILL.md)**<br>An old video game about something real<br>![Monday](videos/monday.webp)<br>[watch](videos/monday.mp4) | **[Logo motion](skills/logo-motion-video/SKILL.md)**<br>The logo never moves. The world does<br>![He never moved](videos/filegizmo.webp)<br>[watch](videos/filegizmo.mp4) |
 
+**[Between two heartbeats](videos/second.mp4)** is one second, held open for thirty. A heart beats, and before it beats again there are 230 wingbeats of a bee, 44 flashes of lightning and four new people. It is [one cloud of 190,000 points of light](skills/universal-motion/references/swarm.md), so nothing is ever cut away: the heart flies apart and is the bee. 230 a second is also a note, and the music is in that key.
+
+![Between two heartbeats](videos/second.webp)
+
 **[Play](videos/play.mp4)** is one play button in fourteen materials, cut to a drop. Nothing in it was filmed, and the letters it is made of are the code that draws it.
 
 ![Play](videos/play.webp)

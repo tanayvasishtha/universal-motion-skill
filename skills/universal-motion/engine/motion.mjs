@@ -14,7 +14,7 @@ import { PER, WIDE, judge, glance } from './eye.mjs';
 import { reading } from './read.mjs';
 import { ask, report, tidy } from './brand.mjs';
 
-const DRY = ['typed', 'objects', 'found'], ENGINE = path.dirname(fileURLToPath(import.meta.url)), FPS = 30, PARTS = ['index.html', 'kit.js', 'moves.js', 'joins.js', 'look.js', 'sights.js', 'handmade.js', 'matter.js', 'sculpt.js', 'eyes.js', 'toy.js', 'stage.js', 'cast.js', 'clash.js', 'city.js', 'monument.js', 'lamplit.js', 'direct.js', 'actors.js', 'play.js', 'notes.js'];
+const DRY = ['typed', 'objects', 'found'], ENGINE = path.dirname(fileURLToPath(import.meta.url)), FPS = 30, PARTS = ['index.html', 'kit.js', 'moves.js', 'joins.js', 'look.js', 'sights.js', 'handmade.js', 'matter.js', 'sculpt.js', 'swarm.js', 'cutout.js', 'eyes.js', 'toy.js', 'stage.js', 'cast.js', 'clash.js', 'city.js', 'monument.js', 'lamplit.js', 'direct.js', 'actors.js', 'play.js', 'notes.js'];
 const [command, folder, ...rest] = process.argv.slice(2);
 const stop = message => { console.error(message); process.exit(1); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
